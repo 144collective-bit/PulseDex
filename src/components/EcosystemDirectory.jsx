@@ -13,15 +13,9 @@ import {
   Trash2,
   Compass,
   ArrowUpRight,
-  ExternalLink,
   Zap,
   Shield,
-  Droplets,
-  Layers,
   Sparkles,
-  Bookmark,
-  Activity,
-  Globe,
 } from 'lucide-react'
 import { useUserProfile } from '../context/UserProfileContext'
 import { safeExternalUrl } from '../utils/formatters'
