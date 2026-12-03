@@ -215,6 +215,20 @@ export function isBlockedAddress(value) {
   // 64:ff9b::/96 - NAT64, which translates to an arbitrary IPv4 destination.
   if (a === 0x0064 && b === 0xff9b) return true
 
+  /*
+   * Two more ways of writing an IPv4 address inside an IPv6 one, judged by
+   * the address they carry.
+   *
+   * 6to4 (2002::/16) holds it in the next 32 bits, and the IPv4-compatible
+   * form (::a.b.c.d, long deprecated, still parsed) holds it in the last 32.
+   * Either can name 127.0.0.1 or 10.0.0.1 on a network that routes it, and a
+   * list that covers the mapped form and not these has a door beside the
+   * door.
+   */
+  const dotted = (hi, lo) => `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`
+  if (a === 0x2002) return isBlockedAddress(dotted(b, groups[2]))
+  if (groups.slice(0, 6).every((g) => g === 0)) return isBlockedAddress(dotted(groups[6], groups[7]))
+
   return false
 }
 

@@ -69,6 +69,21 @@ describe('linksIn', () => {
 })
 
 describe('isBlockedAddress', () => {
+  // An IPv4 address written inside an IPv6 one is judged by the address it
+  // carries, in every form that can carry one.
+  it('refuses a private address wrapped in 6to4 or the IPv4-compatible form', () => {
+    expect(isBlockedAddress('2002:7f00:1::')).toBe(true) // 127.0.0.1
+    expect(isBlockedAddress('2002:a00:1::1')).toBe(true) // 10.0.0.1
+    expect(isBlockedAddress('2002:a9fe:a9fe::')).toBe(true) // 169.254.169.254
+    expect(isBlockedAddress('::127.0.0.1')).toBe(true)
+    expect(isBlockedAddress('::a00:1')).toBe(true)
+  })
+
+  it('still allows a public address in those forms, and ordinary IPv6', () => {
+    expect(isBlockedAddress('2002:808:808::')).toBe(false) // 8.8.8.8
+    expect(isBlockedAddress('2606:4700:4700::1111')).toBe(false)
+  })
+
   it('allows an ordinary public address', () => {
     expect(isBlockedAddress('93.184.216.34')).toBe(false)
     expect(isBlockedAddress('8.8.8.8')).toBe(false)

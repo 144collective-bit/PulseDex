@@ -1,4 +1,6 @@
 import { lookup } from 'node:dns/promises'
+import https from 'node:https'
+import { createBrotliDecompress, createGunzip, createInflate } from 'node:zlib'
 import {
   MAX_HTML_BYTES,
   checkPreviewTarget,
@@ -67,7 +69,7 @@ const MAX_HOPS = 3
 const USER_AGENT = 'PulseDexBot/1.0 (+https://pulsedex.net; link preview)'
 
 /**
- * Does this hostname resolve anywhere it should not?
+ * Where this hostname resolves, if everywhere it resolves is acceptable.
  *
  * Every address, not just the first. A hostname with one public A record and
  * one pointing at 10.0.0.1 is a hostname that resolves to 10.0.0.1 half the
@@ -76,26 +78,109 @@ const USER_AGENT = 'PulseDexBot/1.0 (+https://pulsedex.net; link preview)'
  * A lookup that fails means refused, not allowed. An unresolvable hostname is
  * not fetchable anyway, so the strict answer costs nothing.
  *
+ * Returns the address the request will then be made to, and that is the half
+ * of this that was missing. Checking a name and then handing the name to
+ * `fetch` resolves it twice, and whoever runs the name's DNS decides what the
+ * second answer is: public for the check, 127.0.0.1 for the connection. The
+ * check has to be about the address that is actually used, so the caller pins
+ * it - see pinnedGet.
+ *
  * @param {string} hostname
- * @returns {Promise<boolean>} true if it is safe to connect
+ * @returns {Promise<{ address: string, family: number }|null>}
  */
 async function resolvesPublicly(hostname) {
   let addresses
   try {
     addresses = await lookup(hostname, { all: true, verbatim: true })
   } catch {
-    return false
+    return null
   }
 
-  if (!Array.isArray(addresses) || addresses.length === 0) return false
-  return addresses.every((entry) => !isBlockedAddress(entry?.address))
+  if (!Array.isArray(addresses) || addresses.length === 0) return null
+  if (!addresses.every((entry) => !isBlockedAddress(entry?.address))) return null
+
+  const [first] = addresses
+  return { address: first.address, family: first.family === 6 ? 6 : 4 }
 }
 
 /** Both checks on one URL: its shape, then where it resolves. */
 async function allowed(raw) {
   const target = checkPreviewTarget(raw)
   if (!target.ok) return null
-  return (await resolvesPublicly(target.host)) ? target : null
+
+  const pin = await resolvesPublicly(target.host)
+  return pin ? { ...target, pin } : null
+}
+
+/**
+ * One GET, to the address that was checked and no other.
+ *
+ * `node:https` rather than `fetch`, for the one thing fetch does not offer:
+ * a say in where the connection goes. The `lookup` below answers with the
+ * address resolvesPublicly vetted, so there is no second resolution for
+ * anybody to answer differently. The hostname is still what is sent for SNI,
+ * for certificate verification and in the Host header, so the far end sees an
+ * ordinary request.
+ *
+ * Redirects are not followed - this API never does - which is what lets the
+ * caller check every hop.
+ *
+ * Exported for the one thing that needs to see it: a check that the request
+ * really does go to the pinned address.
+ *
+ * @param {{ url: string, pin: { address: string, family: number } }} target
+ * @param {AbortSignal} signal
+ */
+export function pinnedGet(target, signal) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(target.url)
+    const { address, family } = target.pin
+
+    const req = https.request(
+      {
+        protocol: 'https:',
+        // Brackets off an IPv6 literal, which is how the URL spells it and
+        // not how a socket wants it.
+        hostname: url.hostname.replace(/^\[|\]$/g, ''),
+        port: 443,
+        path: `${url.pathname}${url.search}`,
+        method: 'GET',
+        // A fresh socket each time. A pooled one would be keyed by hostname
+        // and could belong to an earlier resolution of it.
+        agent: false,
+        signal,
+        lookup: (_hostname, options, callback) => {
+          if (options && options.all) callback(null, [{ address, family }])
+          else callback(null, address, family)
+        },
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml',
+          'Accept-Encoding': 'gzip, br, deflate',
+          // No cookies and no Authorization header: this request carries no
+          // credentials of ours anywhere.
+        },
+      },
+      (res) => {
+        const header = (name) => {
+          const value = res.headers[name.toLowerCase()]
+          return Array.isArray(value) ? value[0] : (value ?? null)
+        }
+
+        resolve({
+          status: res.statusCode || 0,
+          ok: res.statusCode >= 200 && res.statusCode <= 299,
+          headers: { get: header },
+          /** Stop reading; for a response whose body is not wanted. */
+          discard: () => res.destroy(),
+          read: () => readCapped(res, header('content-encoding')),
+        })
+      },
+    )
+
+    req.on('error', reject)
+    req.end()
+  })
 }
 
 /**
@@ -107,40 +192,45 @@ async function allowed(raw) {
  * the only thing standing between a preview and that, since Content-Length is
  * a claim the sender makes.
  */
-async function readCapped(res) {
-  if (!res.body) return ''
+async function readCapped(res, encoding) {
+  /*
+   * Decompressed here, since nothing does it for us any more. The cap is on
+   * what comes out, not what came in - a few kilobytes of gzip can be a
+   * gigabyte of zeros, and it is the expanded size that lands in memory.
+   */
+  const coding = typeof encoding === 'string' ? encoding.trim().toLowerCase() : ''
+  const unpack =
+    coding === 'gzip' || coding === 'x-gzip'
+      ? createGunzip()
+      : coding === 'br'
+        ? createBrotliDecompress()
+        : coding === 'deflate'
+          ? createInflate()
+          : null
 
-  const reader = res.body.getReader()
+  const stream = unpack ? res.pipe(unpack) : res
+  // An error on the socket does not travel down a pipe by itself.
+  if (unpack) res.on('error', (err) => unpack.destroy(err))
+
   const chunks = []
   let total = 0
 
   try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      if (!value) continue
-
-      chunks.push(value)
-      total += value.length
+    for await (const chunk of stream) {
+      chunks.push(chunk)
+      total += chunk.length
       if (total >= MAX_HTML_BYTES) break
     }
   } finally {
-    // Tell the other end we are done, so a server still sending is not left
-    // streaming into a function that has stopped reading.
-    reader.cancel().catch(() => {})
+    // Hang up, so a server still sending is not left streaming into a
+    // function that has stopped reading.
+    res.destroy()
+    if (unpack) unpack.destroy()
   }
 
-  const joined = new Uint8Array(total)
-  let at = 0
-  for (const chunk of chunks) {
-    joined.set(chunk.subarray(0, Math.min(chunk.length, total - at)), at)
-    at += chunk.length
-    if (at >= total) break
-  }
-
-  // Lossy on purpose: a page in an encoding this misreads produces a wrong
-  // title, which is the same outcome as no title and not worth a decoder for.
-  return new TextDecoder('utf-8', { fatal: false }).decode(joined)
+  return new TextDecoder('utf-8', { fatal: false }).decode(
+    Buffer.concat(chunks, total).subarray(0, MAX_HTML_BYTES),
+  )
 }
 
 /**
@@ -170,24 +260,14 @@ export async function fetchPreview(raw) {
 
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
     try {
-      res = await fetch(target.url, {
-        /*
-         * Manual, so every hop is checked. With `redirect: 'follow'` the
-         * runtime would quietly take a 302 to http://169.254.169.254/ on our
-         * behalf, which is how a URL that passed on the way in reaches
-         * somewhere it should not - and the only observable result would be a
-         * preview, so nothing would look wrong.
-         */
-        redirect: 'manual',
-        headers: {
-          'User-Agent': USER_AGENT,
-          Accept: 'text/html,application/xhtml+xml',
-          // No cookies are ever sent - fetch sends none by default - and
-          // nothing here adds an Authorization header. Worth being explicit
-          // that this request carries no credentials of ours anywhere.
-        },
-        signal: deadline,
-      })
+      /*
+       * To the address that was checked, and without following redirects, so
+       * every hop is checked the same way. A 302 to http://169.254.169.254/
+       * taken on our behalf is how a URL that passed on the way in reaches
+       * somewhere it should not - and the only observable result would be a
+       * preview, so nothing would look wrong.
+       */
+      res = await pinnedGet(target, deadline)
     } catch (err) {
       console.error('link preview: fetch failed:', err?.message || err)
       return { ok: false }
@@ -207,22 +287,28 @@ export async function fetchPreview(raw) {
     try {
       next = new URL(location, target.url).toString()
     } catch {
+      res.discard()
       return { ok: false }
     }
 
     const checked = await allowed(next)
     if (!checked) {
       console.error('link preview: refused a redirect to', String(location).slice(0, 120))
+      res.discard()
       return { ok: false }
     }
 
+    res.discard()
     target = checked
     res = null
   }
 
   // Ran out of hops without a final response.
   if (!res) return { ok: false }
-  if (!res.ok) return { ok: false }
+  if (!res.ok) {
+    res.discard()
+    return { ok: false }
+  }
 
   /*
    * HTML only. A preview is read out of markup, so anything else is either
@@ -230,11 +316,14 @@ export async function fetchPreview(raw) {
    * a 400MB video would otherwise be read up to the cap for nothing.
    */
   const type = res.headers.get('content-type') || ''
-  if (!/^\s*(text\/html|application\/xhtml\+xml)/i.test(type)) return { ok: false }
+  if (!/^\s*(text\/html|application\/xhtml\+xml)/i.test(type)) {
+    res.discard()
+    return { ok: false }
+  }
 
   let html
   try {
-    html = await readCapped(res)
+    html = await res.read()
   } catch (err) {
     console.error('link preview: reading the body failed:', err?.message || err)
     return { ok: false }

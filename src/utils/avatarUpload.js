@@ -158,3 +158,55 @@ export function decodeAvatar(dataUrl, maxBytes = MAX_AVATAR_BYTES) {
 
   return { ok: true, bytes, type: signature.type, ext: signature.ext }
 }
+
+/**
+ * Is this URL an image this account uploaded to the post-image bucket?
+ *
+ * The check the publish path applies to an image URL that arrived in a
+ * request body. It used to ask only for https and a path segment named after
+ * the bucket, on the argument that nothing but our own upload endpoint could
+ * produce a URL of that shape. Anybody can: `https://elsewhere.example/
+ * post-images/x.jpg` is that shape, and accepting it let a post carry an image
+ * hosted wherever its author liked - which hands that host the IP address of
+ * every reader who scrolls past, and lets the picture be swapped after the
+ * post is up.
+ *
+ * So the origin is checked, against the Supabase project this deployment is
+ * itself configured with. That differs between production, preview and local,
+ * which is fine: the handler only ever runs in one of them and compares with
+ * its own. With no project configured nothing passes, because there is then
+ * no upload this could have come from.
+ *
+ * And the folder is checked against the poster's own address, which is where
+ * the upload endpoint put it. Without that, one account could attach another
+ * account's uploaded picture to its own post.
+ *
+ * @param {unknown} value the URL from the request
+ * @param {{ supabaseUrl?: string, bucket: string, address: string }} expected
+ * @returns {boolean}
+ */
+export function isOwnStoredImageUrl(value, { supabaseUrl, bucket, address } = {}) {
+  if (typeof value !== 'string' || value.length > 500) return false
+  if (typeof supabaseUrl !== 'string' || !bucket || typeof address !== 'string' || !address) {
+    return false
+  }
+
+  let url
+  let home
+  try {
+    url = new URL(value)
+    home = new URL(supabaseUrl)
+  } catch {
+    return false
+  }
+
+  if (url.protocol !== 'https:' || url.origin !== home.origin) return false
+  if (url.username || url.password || url.search || url.hash) return false
+
+  const prefix = `/storage/v1/object/public/${bucket}/${address.toLowerCase()}/`
+  if (!url.pathname.startsWith(prefix)) return false
+
+  // One file name and nothing else: no further folders, no dot segments that
+  // survived parsing as encoded text.
+  return /^[A-Za-z0-9._-]+$/.test(url.pathname.slice(prefix.length))
+}

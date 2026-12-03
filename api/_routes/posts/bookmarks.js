@@ -70,6 +70,9 @@ export default async function handler(req, res) {
 }
 
 /** A post id from a request, or null. */
+/** The most saved ids one request returns. */
+const MAX_SAVED_IDS = 2000
+
 function postId(value) {
   const id = Number(value)
   return Number.isSafeInteger(id) && id > 0 ? id : null
@@ -82,20 +85,32 @@ async function list(req, res, db, address) {
   // rather than an attempt to read the whole table in one request.
   const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 50) : 25
 
+  /*
+   * Every saved id, not just this page of them.
+   *
+   * The ids answer "have I saved this" for whatever post a feed is drawing,
+   * and a feed can scroll back to anything. When they stopped at the page
+   * limit, a post saved fifty-one saves ago showed an empty bookmark and the
+   * Saved tab's count stopped at fifty. An id is eight bytes; the bound below
+   * is there so the request has one, not because anybody is expected near it.
+   */
   const saved = await db
     .from('post_bookmarks')
     .select('post_id, created_at')
     .eq('address', address)
     .order('created_at', { ascending: false })
-    .limit(limit)
+    .limit(MAX_SAVED_IDS)
 
   if (saved.error) {
     console.error('bookmarks: read failed:', saved.error.message)
     return res.status(503).json({ error: 'Your saved posts could not be loaded.' })
   }
 
-  const ids = (saved.data || []).map((row) => row.post_id)
-  if (ids.length === 0) return res.status(200).json({ posts: [], ids: [] })
+  const allIds = (saved.data || []).map((row) => row.post_id)
+  if (allIds.length === 0) return res.status(200).json({ posts: [], ids: [] })
+
+  // The posts themselves are still a page: the newest `limit` of them.
+  const ids = allIds.slice(0, limit)
 
   /*
    * Two queries rather than an embed, the same call fetchReactedPosts makes:
@@ -136,7 +151,7 @@ async function list(req, res, db, address) {
      * the question that list answers is "have I saved this", which is still
      * yes for a post that has since been removed.
      */
-    ids,
+    ids: allIds,
   })
 }
 
