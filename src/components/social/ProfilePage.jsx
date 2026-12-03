@@ -71,6 +71,10 @@ export default function ProfilePage({
     let active = true
     setStatus('loading')
     setProfile(null)
+    // This component is reused from one profile to the next, so whatever went
+    // wrong on the last one - a pin that would not save, a picture that would
+    // not come down - is not something to show above this one.
+    setError(null)
 
     const lookup = handle ? fetchProfileByHandle(handle) : fetchPublicProfile(address)
 
@@ -132,7 +136,23 @@ export default function ProfilePage({
 
     let active = true
     fetchPinnedPost(profile).then((post) => {
-      if (active) setPinned(post)
+      if (!active) return
+      setPinned(post)
+
+      /*
+       * A pin that cannot be shown is not a pin, and the rest of the page has
+       * to stop believing in it. Removal is a timestamp, so `pinned_post_id`
+       * goes on naming a post that is gone; left in state, that id kept the
+       * feed's empty message switched off - "there is a pinned post above, so
+       * do not say nothing is here" - on a page with nothing above it either,
+       * which rendered an account that had deleted its only post as a header
+       * and a blank.
+       */
+      if (!post) {
+        setProfile((prev) =>
+          prev && prev.pinnedPostId === pinnedId ? { ...prev, pinnedPostId: null } : prev,
+        )
+      }
     })
 
     return () => {
@@ -182,17 +202,38 @@ export default function ProfilePage({
     async (postId) => {
       const before = profile?.pinnedPostId ?? null
       setError(null)
-      setProfile((prev) => (prev ? { ...prev, pinnedPostId: postId } : prev))
+
+      /*
+       * An account that had no profile row when this page loaded has nothing
+       * in `profile` to move - and that is exactly the account the prompt
+       * below tells to post something and pin it. Their first post created
+       * the row on the server; the page is still running on the stand-in.
+       * Without one made here the write succeeded and nothing on screen
+       * changed, which reads as a button that does not work.
+       */
+      const standIn = shownAddress ? { address: shownAddress, handle: null, links: [] } : null
+      const withPin = (id) => (prev) => {
+        const current = prev || standIn
+        return current ? { ...current, pinnedPostId: id } : prev
+      }
+
+      setProfile(withPin(postId))
 
       try {
         await setPinnedPost(postId)
       } catch (err) {
-        setProfile((prev) => (prev ? { ...prev, pinnedPostId: before } : prev))
+        setProfile(withPin(before))
         setError(err.message)
       }
     },
-    [profile?.pinnedPostId],
+    [profile?.pinnedPostId, shownAddress],
   )
+
+  /** The pinned post was removed from the block at the top of the page. */
+  const onPinnedRemoved = useCallback(() => {
+    setPinned(null)
+    setProfile((prev) => (prev ? { ...prev, pinnedPostId: null } : prev))
+  }, [])
 
   /** Open one of the two follow lists, as a URL. */
   const onOpenList = useCallback(
@@ -304,11 +345,12 @@ export default function ProfilePage({
             isOwn={isMine}
             onOpenProfile={onOpenProfile}
             onTogglePin={isMine ? onTogglePin : undefined}
-            /* A pinned post removed from here leaves the page with no pin,
-               which is what the database will say on the next read anyway -
-               `on delete set null` does not fire on a soft delete, so
-               fetchPinnedPost is what turns it into no pin. */
-            onRemoved={() => setPinned(null)}
+            /* A pinned post removed from here leaves the page with no pin -
+               the block and the id the feed filters on, both. `on delete set
+               null` does not fire on a soft delete, so the removal endpoint
+               clears the column itself and fetchPinnedPost covers a row from
+               before it did. */
+            onRemoved={onPinnedRemoved}
           />
 
           {/* Keyed by the tab, so switching rebuilds the list rather than

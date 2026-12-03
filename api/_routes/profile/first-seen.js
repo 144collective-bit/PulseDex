@@ -2,6 +2,7 @@ import { isSameOrigin, rateLimit } from '../../_lib/guard.js'
 import { serviceClient } from '../../_lib/supabase.js'
 import { findFirstSeen } from '../../_lib/walletAge.js'
 import { asAddress } from '../../../src/utils/deployer.js'
+import { checkedRecently, checkedStamp } from '../../../src/utils/walletAge.js'
 
 /**
  * How old is this wallet?
@@ -21,16 +22,6 @@ import { asAddress } from '../../../src/utils/deployer.js'
  * this endpoint exists only to fill it. A page that has a date draws it
  * without ever calling this.
  */
-/**
- * How long a fruitless lookup is remembered for.
- *
- * Declared up here rather than under the handler that reads it. It would work
- * either way - the module finishes initialising long before a request arrives
- * - but this branch has already shipped a `const` referenced from above its
- * own declaration once, in a dependency array, where it threw on every
- * render. The shape is not worth repeating even where it is harmless.
- */
-const RECHECK_MS = 7 * 24 * 60 * 60 * 1000
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store')
@@ -98,8 +89,7 @@ export default async function handler(req, res) {
    * enough that a missing answer costs almost nothing and short enough that an
    * explorer outage does not hide somebody's wallet age until the next deploy.
    */
-  const checked = Date.parse(data.first_seen_checked_at || '')
-  if (Number.isFinite(checked) && Date.now() - checked < RECHECK_MS) {
+  if (checkedRecently(data.first_seen_checked_at)) {
     return res.status(200).json({ address, firstSeenAt: null })
   }
 
@@ -117,12 +107,16 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Too many requests. Try again shortly.' })
   }
 
-  const firstSeenAt = await findFirstSeen(address)
+  const { answered, firstSeenAt } = await findFirstSeen(address)
 
   /*
-   * The timestamp of the attempt is written whether or not it found anything,
-   * which is what makes the window above work. A failure that is not recorded
-   * is a failure that is repeated by every visitor.
+   * The attempt is recorded whether or not it found anything, which is what
+   * makes the window above work. A failure that is not recorded is a failure
+   * that is repeated by every visitor.
+   *
+   * What is recorded differs, though. An explorer that answered "nothing" is
+   * believed for a week; one that timed out is asked again in a quarter of an
+   * hour, because that was not an answer. checkedStamp has the arithmetic.
    *
    * A failed write is swallowed: the caller still gets the answer we found,
    * and the cost of not having cached it is that we look again. Failing the
@@ -131,7 +125,7 @@ export default async function handler(req, res) {
    */
   const { error: writeError } = await db
     .from('profiles')
-    .update({ first_seen_at: firstSeenAt, first_seen_checked_at: new Date().toISOString() })
+    .update({ first_seen_at: firstSeenAt, first_seen_checked_at: checkedStamp(answered) })
     .eq('address', address)
 
   if (writeError) console.error('first-seen: write failed:', writeError.message)
