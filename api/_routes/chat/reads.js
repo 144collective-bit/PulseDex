@@ -1,6 +1,7 @@
 import { SESSION_COOKIE, getCookie, readSession } from '../../_lib/session.js'
 import { isSameOrigin, rateLimit } from '../../_lib/guard.js'
 import { serviceClient } from '../../_lib/supabase.js'
+import { ensureProfile } from '../../_lib/profile.js'
 import { isRoom } from '../../../src/config/rooms.js'
 
 /**
@@ -93,6 +94,16 @@ async function markRead(req, res, db, address) {
   // Checked against the real list: an unknown room would otherwise insert a
   // row nothing can ever clear, in a table that has no way to navigate to it.
   if (!isRoom(room)) return res.status(400).json({ error: 'No such room.' })
+
+  /*
+   * `room_reads.address` points at a profile, and somebody who has signed in
+   * and only read has none yet. Without this the upsert below was refused for
+   * every such account, silently, and `unread_counts` - which joins the same
+   * table - had nothing to count from. Reading a room is now enough to exist.
+   */
+  if (!(await ensureProfile(db, address))) {
+    return res.status(503).json({ error: 'That could not be saved.' })
+  }
 
   const { error } = await db
     .from('room_reads')

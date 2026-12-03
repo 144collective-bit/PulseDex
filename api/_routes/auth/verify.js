@@ -1,5 +1,3 @@
-import { createPublicClient, http, verifyMessage } from 'viem'
-
 /** The only chain we issue sign-in messages for. */
 const EXPECTED_CHAIN_ID = '369'
 import {
@@ -13,21 +11,7 @@ import {
 } from '../../_lib/session.js'
 import { parseSiweMessage } from '../../../src/utils/siwe.js'
 import { allowedHosts, isSameOrigin, rateLimit } from '../../_lib/guard.js'
-
-/**
- * PulseChain, for signature verification only. Smart-contract wallets sign via
- * EIP-1271, which is a contract call rather than an elliptic-curve check, so
- * verification needs a node. Read-only: nothing here can send a transaction.
- */
-const client = createPublicClient({
-  chain: {
-    id: 369,
-    name: 'PulseChain',
-    nativeCurrency: { name: 'Pulse', symbol: 'PLS', decimals: 18 },
-    rpcUrls: { default: { http: ['https://rpc.pulsechain.com'] } },
-  },
-  transport: http('https://rpc.pulsechain.com'),
-})
+import { verifySignature } from '../../_lib/signature.js'
 
 /**
  * Verify a signed sign-in message and open a session.
@@ -85,14 +69,9 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Sign-in request has expired.' })
     }
 
-    const valid = await verifyMessage({
-      address: parsed.address,
-      message,
-      signature,
-      // Lets a smart-contract wallet authenticate through EIP-1271 rather than
-      // being rejected for not producing an EOA signature.
-      client,
-    }).catch(() => false)
+    // An ordinary wallet is checked without a network call; a smart-contract
+    // wallet is asked through EIP-1271. See api/_lib/signature.js.
+    const valid = await verifySignature({ address: parsed.address, message, signature })
 
     if (!valid) {
       return res.status(401).json({ error: 'Signature did not match that address.' })
