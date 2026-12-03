@@ -22,7 +22,6 @@ import { quoteSwap } from '../services/dex'
 import { NATIVE_PLS } from '../config/dex'
 import {
   APPROVAL,
-  BALANCE,
   SWAP_INTENT,
   SWAP_PHASE,
   approvalCoversCall,

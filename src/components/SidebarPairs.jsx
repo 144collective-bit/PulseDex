@@ -9,14 +9,12 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Filter,
-  Sparkles,
   ArrowUpRight,
   ArrowDownRight,
 } from 'lucide-react'
 import TokenLogo from './TokenLogo'
-import { getCorePulseRank, deduplicatePairs, CORE_PULSE_CONTRACTS } from '../services/dexscreener'
-import { formatCryptoPrice, formatUsd } from '../utils/formatters'
+import { getCorePulseRank, deduplicatePairs } from '../services/dexscreener'
+import { formatCryptoPrice } from '../utils/formatters'
 import { useWatchlistPairs } from '../hooks/useWatchlistPairs'
 
 export default function SidebarPairs({
@@ -32,7 +30,7 @@ export default function SidebarPairs({
   const [search, setSearch] = useState('')
   const [dexFilter, setDexFilter] = useState('all') // 'all' | 'pulsex' | '9mm' | '9inch'
 
-  const { watchlistPairs, isLoading: loadingWatchlist } = useWatchlistPairs(watchlist, pairs)
+  const { watchlistPairs } = useWatchlistPairs(watchlist, pairs)
 
   const displayedPairs = useMemo(() => {
     let list = [...pairs]
