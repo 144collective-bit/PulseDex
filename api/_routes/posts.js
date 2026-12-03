@@ -284,5 +284,20 @@ async function remove(req, res) {
     return res.status(503).json({ error: 'That post could not be removed.' })
   }
 
+  /*
+   * Unpin it, if it was pinned.
+   *
+   * `profiles.pinned_post_id` is `on delete set null`, and this is not a
+   * delete - so without this the column goes on naming a post nobody can
+   * read. By the post's id rather than the caller's address, because a
+   * moderator removing somebody else's post is the other way a pin ends up
+   * pointing at nothing.
+   *
+   * Best effort. The post is gone either way, and the page already treats a
+   * pin it cannot load as no pin.
+   */
+  const unpin = await db.from('profiles').update({ pinned_post_id: null }).eq('pinned_post_id', id)
+  if (unpin.error) console.error('posts: clearing the pin failed:', unpin.error.message)
+
   return res.status(200).json({ id, removed: true })
 }
