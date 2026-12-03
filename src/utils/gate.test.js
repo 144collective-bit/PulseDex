@@ -6,6 +6,7 @@ import {
   asAmount,
   fromBaseUnits,
   gateDecision,
+  gateUnreadable,
   isFresh,
   roomGate,
   toBaseUnits,
@@ -169,6 +170,42 @@ describe('roomGate', () => {
       { gate_token: TOKEN, min_balance: 'lots' },
     ]) {
       expect(roomGate(room)).toBeNull()
+    }
+  })
+})
+
+describe('gateUnreadable', () => {
+  /*
+   * The bug this exists for. PostgREST sends a numeric as a JSON number, so a
+   * thousand tokens at eighteen decimals arrived as 1e21 - which `roomGate`
+   * cannot read, and which every caller then took to mean the room was open.
+   */
+  it('says so when the minimum arrived as a float too large to be exact', () => {
+    const room = { gate_token: TOKEN, min_balance: 1e21 }
+    expect(roomGate(room)).toBeNull()
+    expect(gateUnreadable(room)).toBe(true)
+  })
+
+  it('says so for a token with no minimum, and a minimum with no token', () => {
+    expect(gateUnreadable({ gate_token: TOKEN, min_balance: null })).toBe(true)
+    expect(gateUnreadable({ gate_token: null, min_balance: '1000' })).toBe(true)
+    expect(gateUnreadable({ gate_token: 'not-a-token', min_balance: '1000' })).toBe(true)
+  })
+
+  it('is false for a gate that reads, as text or as a small exact number', () => {
+    expect(gateUnreadable({ gate_token: TOKEN, min_balance: '1000000000000000000000' })).toBe(false)
+    expect(gateUnreadable({ gate_token: TOKEN, min_balance: 1000 })).toBe(false)
+  })
+
+  it('is false for a room with no gate at all', () => {
+    for (const room of [
+      null,
+      undefined,
+      {},
+      { gate_token: null, min_balance: null },
+      { gate_token: '', min_balance: '' },
+    ]) {
+      expect(gateUnreadable(room)).toBe(false)
     }
   })
 })

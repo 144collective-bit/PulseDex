@@ -175,7 +175,7 @@ export const ROOM_FIELDS =
    * every write - but a room that refuses a message without having said it
    * was going to is worse than one that says so up front.
    */
-  'gate_token, min_balance, gate_decimals, gate_symbol'
+  'gate_token, min_balance::text, gate_decimals, gate_symbol'
 
 /**
  * A dev claim as the browser reads one.
