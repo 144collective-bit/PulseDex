@@ -45,6 +45,10 @@ export default function FollowList({ subject, list, onOpenProfile }) {
     let alive = true
     setStatus('loading')
     setPeople([])
+    // And the last list's failure with it. One list failing to load used to
+    // leave its message above the other one, which had loaded fine.
+    setError(null)
+    setHasMore(false)
 
     fetchPage(address)
       .then((page) => {
@@ -72,6 +76,8 @@ export default function FollowList({ subject, list, onOpenProfile }) {
     setError(null)
     try {
       const page = await fetchPage(address, { before: last.followedAt })
+      const held = new Set(people.map((p) => p.address))
+      const fresh = page.people.some((p) => !held.has(p.address))
       setPeople((current) => {
         /*
          * Merged by address rather than appended.
@@ -84,7 +90,11 @@ export default function FollowList({ subject, list, onOpenProfile }) {
         const seen = new Set(current.map((p) => p.address))
         return [...current, ...page.people.filter((p) => !seen.has(p.address))]
       })
-      setHasMore(page.hasMore)
+      // The cursor is inclusive (see followGraph.js), so a page can come back
+      // holding only people already listed. That is the end of the list, and
+      // saying otherwise would leave a button that fetches the same page
+      // forever.
+      setHasMore(page.hasMore && fresh)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -93,7 +103,9 @@ export default function FollowList({ subject, list, onOpenProfile }) {
   }, [address, fetchPage, loadingOlder, people])
 
   const name = subject?.handle ? `@${subject.handle}` : formatAddress(address)
-  const title = followers ? `Following ${name}` : `${name} follows`
+  // "Followers of", not "Following": the second is the word on the other
+  // count, and as a heading it reads as a statement about the reader.
+  const title = followers ? `Followers of ${name}` : `${name} follows`
 
   return (
     <section className="follow-list">
@@ -102,7 +114,9 @@ export default function FollowList({ subject, list, onOpenProfile }) {
         {title}
       </h2>
 
-      {(error || follow.error) && (
+      {/* Not while the whole list has failed: the notice below says so, and
+          the same sentence twice is not twice as clear. */}
+      {status !== 'failed' && (error || follow.error) && (
         <p className="chat-error" role="alert">
           {error || follow.error}
         </p>
