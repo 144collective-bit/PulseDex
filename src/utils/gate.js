@@ -143,6 +143,32 @@ export function roomGate(room) {
   return { token, min }
 }
 
+/**
+ * Is this room gated in a way that cannot be read?
+ *
+ * `roomGate` answers null for two different rooms: one with no gate, and one
+ * whose gate is there but whose minimum did not survive the trip. Those must
+ * not be treated alike. The second is a holders-only room, and a caller that
+ * reads null as "open" has let everybody in.
+ *
+ * It is not hypothetical. `min_balance` is a numeric(78,0), and PostgREST
+ * sends a numeric as a JSON number - so a thousand tokens at eighteen
+ * decimals arrives as the float 1e21, `asAmount` rightly refuses it, and
+ * every realistic gate read as no gate at all. The selects now ask for
+ * `min_balance::text`; this is the second lock, for the day one of them
+ * forgets to.
+ *
+ * @param {{gate_token?: unknown, min_balance?: unknown}|null|undefined} room
+ * @returns {boolean}
+ */
+export function gateUnreadable(room) {
+  if (!room || typeof room !== 'object') return false
+  const claimsGate =
+    (room.gate_token !== null && room.gate_token !== undefined && room.gate_token !== '') ||
+    (room.min_balance !== null && room.min_balance !== undefined && room.min_balance !== '')
+  return claimsGate && roomGate(room) === null
+}
+
 /** What `gateDecision` can answer. */
 export const GATE = {
   /** Holds enough, from a reading that is current. */

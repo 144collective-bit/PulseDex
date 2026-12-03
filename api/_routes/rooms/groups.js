@@ -1,6 +1,7 @@
 import { SESSION_COOKIE, getCookie, readSession } from '../../_lib/session.js'
 import { isSameOrigin, rateLimit } from '../../_lib/guard.js'
 import { serviceClient } from '../../_lib/supabase.js'
+import { ensureProfile } from '../../_lib/profile.js'
 import { readTokenMetadata } from '../../_lib/tokenBalance.js'
 import { isAdminAddress, parseAdminAddresses } from '../../../src/utils/chatAdmin.js'
 import { groupSlug } from '../../../src/config/rooms.js'
@@ -76,6 +77,16 @@ export default async function handler(req, res) {
   const db = serviceClient()
   if (!db) return res.status(503).json({ error: 'Groups are not configured on this deployment.' })
 
+  /*
+   * Every write below names this moderator in a column that points at a
+   * profile - who made the group, who changed its gate, who took it down. A
+   * moderator is whoever is on a list in an environment variable and need
+   * never have posted, so the row is made here rather than assumed.
+   */
+  if (!(await ensureProfile(db, address))) {
+    return res.status(503).json({ error: 'That could not be saved.' })
+  }
+
   if (req.method === 'PATCH') return editGroup(req, res, db, address)
   if (req.method === 'DELETE') return archiveGroup(req, res, db, address)
 
@@ -127,7 +138,7 @@ export default async function handler(req, res) {
 
 /** What a group row looks like coming back out, in one place so create and
  *  edit cannot disagree about it. */
-const GROUP_FIELDS = 'slug, name, blurb, gate_token, min_balance, gate_decimals, gate_symbol'
+const GROUP_FIELDS = 'slug, name, blurb, gate_token, min_balance::text, gate_decimals, gate_symbol'
 
 /**
  * The gate somebody asked for, read off the request.

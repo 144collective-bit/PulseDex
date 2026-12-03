@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Loader2, Settings2, Trash2 } from 'lucide-react'
 import { editGroup, archiveGroup } from '../../services/rooms'
 import { useIsModerator } from '../../hooks/useIsModerator'
-import { roomGate } from '../../utils/gate'
+import { fromBaseUnits, roomGate } from '../../utils/gate'
 
 /**
  * Changing what a group requires, and taking it down.
@@ -106,7 +106,7 @@ export default function RoomAdmin({ room, onChanged }) {
       {/* What it requires now, so a change is made against something stated
           rather than remembered. */}
       <p className="room-new-note">
-        {current ? `Now: holders of ${current}` : 'Now: open to everybody.'}
+        {current ? `Now: holders of ${describeGate(room, current)}` : 'Now: open to everybody.'}
       </p>
 
       <label className="room-new-field">
@@ -177,4 +177,13 @@ export default function RoomAdmin({ room, onChanged }) {
       </div>
     </form>
   )
+}
+
+/** The current rule in words. `roomGate` answers with an object, which is
+ *  what this line used to print. */
+function describeGate(room, gate) {
+  const decimals = room.gate_decimals ?? room.gateDecimals
+  const amount = fromBaseUnits(gate.min, decimals)
+  const symbol = room.gate_symbol || room.gateSymbol || 'tokens'
+  return amount ? `${amount} ${symbol}` : `${gate.min} base units of ${gate.token}`
 }

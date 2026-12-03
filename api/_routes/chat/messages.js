@@ -4,7 +4,7 @@ import { serviceClient } from '../../_lib/supabase.js'
 import { normaliseMessage, REJECTED } from '../../../src/utils/chatMessage.js'
 import { parseAdminAddresses, isAdminAddress } from '../../../src/utils/chatAdmin.js'
 import { isGroupRoom, isRoom, roomToken } from '../../../src/config/rooms.js'
-import { GATE, fromBaseUnits, gateDecision, roomGate } from '../../../src/utils/gate.js'
+import { GATE, fromBaseUnits, gateDecision, gateUnreadable, roomGate } from '../../../src/utils/gate.js'
 import { cachedBalance, readBalance } from '../../_lib/tokenBalance.js'
 import {
   exceededLimit,
@@ -108,20 +108,8 @@ async function post(req, res) {
    * for the account it describes - telling somebody precisely which rule they
    * broke is telling them precisely what to avoid next time.
    */
-  const { data: blocked, error: blockedError } = await db
-    .from('blocked')
-    .select('address')
-    .eq('address', address)
-    .maybeSingle()
-
-  if (blockedError) {
-    console.error('chat: reading the blocklist failed:', blockedError.message)
-    return res.status(503).json({ error: 'Chat is unavailable right now.' })
-  }
-
-  if (blocked) {
-    return res.status(403).json({ error: 'You cannot post here.' })
-  }
+  const barred = await blockedRefusal(db, address)
+  if (barred) return res.status(barred.status).json({ error: barred.error })
 
   const message = normaliseMessage(req.body?.body)
   if (!message.ok) {
@@ -265,30 +253,8 @@ async function post(req, res) {
    * A gated room needs a balance. The gate is on the room row, so it arrives
    * in the same read.
    */
-  const existing = await db
-    .from('rooms')
-    .select('slug, kind, gate_token, min_balance, gate_symbol, gate_decimals')
-    .eq('slug', room)
-    .maybeSingle()
-
-  if (existing.error) {
-    console.error('chat: reading the room failed:', existing.error.message)
-    return res.status(503).json({ error: 'Chat is unavailable right now.' })
-  }
-
-  if (isGroupRoom(room) && existing.data?.kind !== 'group') {
-    // Deliberately the same sentence `isRoom` failing would produce. A group
-    // that does not exist and a slug that is malformed are the same fact to
-    // whoever is asking, and distinguishing them turns this into a way to
-    // enumerate which groups exist.
-    return res.status(400).json({ error: 'That room does not exist.' })
-  }
-
-  const gate = roomGate(existing.data)
-  if (gate) {
-    const refusal = await checkGate({ gate, address, room: existing.data })
-    if (refusal) return res.status(refusal.status).json({ error: refusal.error })
-  }
+  const closed = await roomRefusal(db, room, address)
+  if (closed) return res.status(closed.status).json({ error: closed.error })
 
   const noted = await db.rpc('note_room_message', { room_slug: room, author: address })
 
@@ -320,6 +286,82 @@ async function post(req, res) {
 }
 
 /**
+ * Is this account blocked? Null when it is not, a refusal when it is.
+ *
+ * Shared by posting and editing, and that it was not always is the reason it
+ * is a function. Only posting asked. Editing is a write with the same reach -
+ * the new words go out to every open client - so a blocked account could turn
+ * each message it had already posted into something new, for as long as it
+ * liked, through the one door nobody had put the check on.
+ */
+async function blockedRefusal(db, address) {
+  const { data: blocked, error } = await db
+    .from('blocked')
+    .select('address')
+    .eq('address', address)
+    .maybeSingle()
+
+  if (error) {
+    console.error('chat: reading the blocklist failed:', error.message)
+    return { status: 503, error: 'Chat is unavailable right now.' }
+  }
+
+  return blocked ? { status: 403, error: 'You cannot post here.' } : null
+}
+
+/**
+ * May this address write in this room at all? Null to allow.
+ *
+ * One read of the room, answering everything that has to be settled before
+ * words are written into it - by a new message or by an edit to an old one.
+ *
+ * A group must already exist. `isRoom` only checks a slug's shape, which for
+ * a group proves nothing: a group is made by a moderator, and without this a
+ * well-formed slug would be enough to conjure one by posting into it.
+ *
+ * A room that has been taken down takes nothing. Archiving used to hide a
+ * room from the sidebar and leave it writable, so the place a moderator had
+ * closed because of what was in it kept filling, out of sight of the only
+ * people who could have done anything about it.
+ *
+ * A gated room needs a balance, and a gate that cannot be read is a refusal
+ * rather than an open door - see `gateUnreadable`. The minimum is selected as
+ * text because a numeric(78,0) does not survive being a JSON number.
+ */
+async function roomRefusal(db, room, address) {
+  const existing = await db
+    .from('rooms')
+    .select('slug, kind, archived_at, gate_token, min_balance::text, gate_symbol, gate_decimals')
+    .eq('slug', room)
+    .maybeSingle()
+
+  if (existing.error) {
+    console.error('chat: reading the room failed:', existing.error.message)
+    return { status: 503, error: 'Chat is unavailable right now.' }
+  }
+
+  if (isGroupRoom(room) && existing.data?.kind !== 'group') {
+    // Deliberately the same sentence `isRoom` failing would produce. A group
+    // that does not exist and a slug that is malformed are the same fact to
+    // whoever is asking, and distinguishing them turns this into a way to
+    // enumerate which groups exist.
+    return { status: 400, error: 'That room does not exist.' }
+  }
+
+  if (existing.data?.archived_at) {
+    return { status: 403, error: 'This room has been closed. What was said is still readable.' }
+  }
+
+  if (gateUnreadable(existing.data)) {
+    console.error('chat: a gate could not be read for', room)
+    return { status: 503, error: 'This room’s holding requirement could not be checked right now.' }
+  }
+
+  const gate = roomGate(existing.data)
+  return gate ? checkGate({ gate, address, room: existing.data }) : null
+}
+
+/**
  * Change what you said.
  *
  * Yours only, and there is no moderator version - a moderator can remove a
@@ -332,6 +374,14 @@ async function post(req, res) {
  * about what to buy, "I said sell" after the fact is worth money.
  */
 async function edit(req, res) {
+  // Its own bucket, and a little tighter than posting: an edit is pushed to
+  // every open client exactly as a new message is.
+  const limited = rateLimit(req, { key: 'chat-edit', limit: 20, windowMs: 60_000 })
+  if (!limited.ok) {
+    res.setHeader('Retry-After', String(limited.retryAfter))
+    return res.status(429).json({ error: 'Too many requests. Try again shortly.' })
+  }
+
   const address = await signedInAddress(req)
   if (!address) return res.status(401).json({ error: 'Sign in first.' })
 
@@ -347,6 +397,41 @@ async function edit(req, res) {
   if (!message.ok) {
     return res.status(400).json({ error: REFUSALS[message.reason] || 'That message cannot be posted.' })
   }
+
+  /*
+   * Everything posting checks, because an edit is posting by another name.
+   *
+   * It used to check only that the message was yours. That left two ways
+   * round rules enforced a few lines up: a blocked account could rewrite
+   * what it had already said, and somebody who posted once in a holders-only
+   * room could sell and go on speaking there through that one message. The
+   * gate is checked on the write rather than on entry precisely so that it
+   * stays true after the first day, and an edit is a write.
+   */
+  const barred = await blockedRefusal(db, address)
+  if (barred) return res.status(barred.status).json({ error: barred.error })
+
+  /*
+   * Which room, read from the message rather than the request, and only if
+   * the message is the caller's. Not yours, removed and never existed all
+   * answer alike, so this cannot be used to ask who wrote a given id.
+   */
+  const mine = await db
+    .from('messages')
+    .select('room')
+    .eq('id', id)
+    .eq('address', address)
+    .is('deleted_at', null)
+    .maybeSingle()
+
+  if (mine.error) {
+    console.error('chat: reading the message failed:', mine.error.message)
+    return res.status(503).json({ error: 'Chat is unavailable right now.' })
+  }
+  if (!mine.data) return res.status(404).json({ error: 'Not found.' })
+
+  const closed = await roomRefusal(db, mine.data.room, address)
+  if (closed) return res.status(closed.status).json({ error: closed.error })
 
   /*
    * The author check is the `eq` on address, not a read followed by a

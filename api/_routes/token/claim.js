@@ -1,4 +1,3 @@
-import { createPublicClient, http, verifyMessage } from 'viem'
 import {
   SESSION_COOKIE,
   NONCE_COOKIE,
@@ -13,26 +12,10 @@ import { randomBytes } from 'node:crypto'
 import { allowedHosts, isSameOrigin, rateLimit } from '../../_lib/guard.js'
 import { serviceClient } from '../../_lib/supabase.js'
 import { findDeployer } from '../../_lib/deployer.js'
+import { ensureProfile } from '../../_lib/profile.js'
+import { verifySignature } from '../../_lib/signature.js'
 import { isAdminAddress, parseAdminAddresses } from '../../../src/utils/chatAdmin.js'
 import { asAddress, claimMessage } from '../../../src/utils/deployer.js'
-
-/**
- * PulseChain, read-only, for checking signatures.
- *
- * The same shape as the one in auth/verify.js and for the same reason: a
- * smart-contract wallet signs through EIP-1271, which is a contract call
- * rather than an elliptic-curve check, so verification needs a node. A dev
- * who launched from a multisig is precisely the case where this matters.
- */
-const client = createPublicClient({
-  chain: {
-    id: 369,
-    name: 'PulseChain',
-    nativeCurrency: { name: 'Pulse', symbol: 'PLS', decimals: 18 },
-    rpcUrls: { default: { http: ['https://rpc.pulsechain.com'] } },
-  },
-  transport: http('https://rpc.pulsechain.com'),
-})
 
 /**
  * Claiming a token, and taking a claim away.
@@ -179,7 +162,7 @@ async function claim(req, res, db, address) {
 
   const message = claimMessage({ domain, token, address, nonce: issued.nonce })
 
-  const signed = await verifyMessage({ address, message, signature, client }).catch(() => false)
+  const signed = await verifySignature({ address, message, signature })
   if (!signed) {
     return res.status(401).json({ error: 'That signature did not match your wallet.' })
   }
@@ -217,12 +200,7 @@ async function claim(req, res, db, address) {
 
   // The profile row a claim points at, on the same terms as posting: created
   // when absent, never overwritten when present.
-  const profile = await db
-    .from('profiles')
-    .upsert({ address }, { onConflict: 'address', ignoreDuplicates: true })
-
-  if (profile.error) {
-    console.error('claim: ensuring the profile row failed:', profile.error.message)
+  if (!(await ensureProfile(db, address))) {
     return res.status(503).json({ error: 'That could not be saved.' })
   }
 
@@ -279,6 +257,11 @@ async function revoke(req, res, db, address) {
   const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : ''
   if (reason.length < 3) {
     return res.status(400).json({ error: 'Give a reason for the revocation.' })
+  }
+
+  // `revoked_by` points at a profile, and a moderator need never have posted.
+  if (!(await ensureProfile(db, address))) {
+    return res.status(503).json({ error: 'That could not be saved.' })
   }
 
   const { data, error } = await db

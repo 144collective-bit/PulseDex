@@ -1,9 +1,11 @@
 import { useState } from 'react'
+import { useSignMessage } from 'wagmi'
 import { Loader2 } from 'lucide-react'
 import DevBadge from './DevBadge'
 import { useSiweAuth } from '../../context/SiweAuthContext'
 import { prepareClaim, submitClaim } from '../../services/claims'
 import { formatAddress } from '../../utils/formatters'
+import { isRejection } from '../../utils/walletErrors'
 
 /**
  * Claiming a token, from the token's own page.
@@ -22,6 +24,7 @@ import { formatAddress } from '../../utils/formatters'
 export default function ClaimToken({ token, claim, onClaimed }) {
   const { account, isSignedIn, signIn, isBusy } = useSiweAuth()
 
+  const { signMessageAsync } = useSignMessage()
   const [working, setWorking] = useState(false)
   const [error, setError] = useState(null)
 
@@ -59,25 +62,24 @@ export default function ClaimToken({ token, claim, onClaimed }) {
        * on this chain supports, and the message is deliberately prose so the
        * person reading the wallet prompt can tell what they are agreeing to.
        */
-      const provider = window.ethereum
-      if (!provider?.request) {
-        throw new Error('No wallet is available in this browser.')
-      }
-
-      const signature = await provider.request({
-        method: 'personal_sign',
-        params: [message, account],
-      })
-
+      /*
+       * Signed by the wallet that is connected, through the same call sign-in
+       * uses. This used to reach for `window.ethereum` directly, which is
+       * absent for anybody connected over WalletConnect - every phone - and
+       * with two extensions installed is whichever of them won, not
+       * necessarily the one holding this account.
+       */
+      const signature = await signMessageAsync({ message, account })
       await submitClaim({ token, signature })
       onClaimed?.()
     } catch (err) {
       /*
        * A wallet rejection is not a failure worth a red message - the person
-       * chose it. 4001 is the EIP-1193 code every wallet sends for that.
+       * chose it. Judged by the shared helper, since wagmi wraps the wallet's
+       * 4001 inside its own error rather than passing it through.
        */
-      if (err?.code !== 4001) {
-        setError(err.message || 'That claim could not be completed.')
+      if (!isRejection(err)) {
+        setError(err.shortMessage || err.message || 'That claim could not be completed.')
       }
     } finally {
       setWorking(false)

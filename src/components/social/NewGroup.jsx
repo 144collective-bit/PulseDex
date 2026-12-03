@@ -132,10 +132,11 @@ export default function NewGroup({ onCreated }) {
       )}
 
       <p className="room-new-note">
-        {/* Said before anybody fills it in, because neither can be changed
-            afterwards and both are visible to everyone. */}
-        A group’s name and its holders-only rule are set once and cannot be
-        edited yet.
+        {/* Said before anybody fills it in, because the name is the room's
+            address and cannot change. The rule can, from Manage, and every
+            change to it is shown in the room. */}
+        A group’s name is set once. Its holders-only rule can be changed
+        later, and every change is shown in the room.
       </p>
 
       <div className="room-new-actions">

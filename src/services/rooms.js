@@ -202,7 +202,7 @@ export async function fetchLatestGateChange(slug) {
 
   const { data, error } = await supabase
     .from('room_gate_changes')
-    .select('changed_at, changed_by, gate_token, min_balance, gate_decimals, gate_symbol')
+    .select('changed_at, changed_by, gate_token, min_balance::text, gate_decimals, gate_symbol')
     .eq('room', slug)
     .order('changed_at', { ascending: false })
     .limit(1)
