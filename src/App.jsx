@@ -354,6 +354,15 @@ function MainApp() {
       const fetched = await getPulsePair(pair)
       if (fetched) setCurrentPair(fetched)
     }
+    /*
+     * Leave whatever page the address bar is on, as well as changing tab.
+     *
+     * The tab shown is the route's when there is one - see `routeTab` - so
+     * setting the tab alone does nothing while a social page, a token or a
+     * profile is open. Picking a pair from the navbar search on /feed changed
+     * state nobody could see and left the feed where it was.
+     */
+    home()
     setActiveTab('screener')
     setMobileScreenerTab('chart')
   }

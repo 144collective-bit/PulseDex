@@ -38,7 +38,21 @@ export default function PostPage({ id, onOpenProfile }) {
    * which beats a blank panel or a bounce back to the feed.
    */
   const { actionError, reported, noteAlreadyReported, onRemove, onReport, onBlock } =
-    usePostActions({ onRemoved: () => setStatus('gone') })
+    usePostActions({
+      /*
+       * Only when it is this page's post that went. The same handler is given
+       * to every reply in the thread below, and it used to ignore which id it
+       * was told about - so deleting one reply replaced the whole page with
+       * "That post is not here".
+       */
+      onRemoved: (removed) => {
+        if (removed === id) setStatus('gone')
+      },
+      // And back again if the server refused, or the error has nowhere to show.
+      onRemoveFailed: (removed) => {
+        if (removed === id) setStatus('ready')
+      },
+    })
 
   useEffect(() => {
     let alive = true

@@ -96,20 +96,29 @@ export default function DiscoverPanel({ onOpenProfile, initialTerm = null, onUse
    * over again the next time this panel mounts.
    */
   const handedOver = useRef(false)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
   useEffect(() => {
     if (handedOver.current || !initialTerm?.trim()) return
     handedOver.current = true
 
-    let alive = true
+    /*
+     * Guarded by whether the panel is still mounted, not by this effect's own
+     * cleanup. Telling the parent the term was used clears it, which changes
+     * `initialTerm`, which runs the cleanup - so a flag set there was flipped
+     * before the search could answer and the results it came back with were
+     * thrown away every time.
+     */
     searchProfiles(initialTerm)
-      .then((people) => alive && setResults(people))
-      .catch((err) => alive && setError(err.message))
+      .then((people) => mounted.current && setResults(people))
+      .catch((err) => mounted.current && setError(err.message))
 
     onUsedInitialTerm?.()
-
-    return () => {
-      alive = false
-    }
   }, [initialTerm, onUsedInitialTerm])
 
   return (

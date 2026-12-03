@@ -19,7 +19,7 @@ import { formatAddress } from '../utils/formatters'
  * @param {{ onRemoved?: (id: number) => void }} params `onRemoved` takes the
  *   post off the screen; the caller owns the list, so it owns that.
  */
-export function usePostActions({ onRemoved } = {}) {
+export function usePostActions({ onRemoved, onRemoveFailed } = {}) {
   const [actionError, setActionError] = useState(null)
 
   /* Which posts this screen has already reported. Per screen rather than
@@ -49,9 +49,12 @@ export function usePostActions({ onRemoved } = {}) {
         await deletePost(id)
       } catch (err) {
         setActionError(err.message)
+        // The caller already acted as though it had gone. Tell it otherwise,
+        // so a page that replaced itself with "not here" can come back.
+        onRemoveFailed?.(id)
       }
     },
-    [onRemoved],
+    [onRemoved, onRemoveFailed],
   )
 
   const onReport = useCallback(async (post) => {
