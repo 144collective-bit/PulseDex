@@ -51,7 +51,7 @@ import { shouldAutoHide } from '../../src/utils/autoHide.js'
  * @param {number|null} [entry.evidence]
  */
 export async function logAction(db, entry) {
-  if (!db || !entry?.action) return
+  if (!db || !entry?.action) return false
 
   try {
     const { error } = await db.from('moderation_log').insert({
@@ -73,9 +73,13 @@ export async function logAction(db, entry) {
        */
       const missing = error.code === '42P01' ? ' (has 0021 been run?)' : ''
       console.error(`moderation log: ${entry.action} not recorded${missing}:`, error.message)
+      return false
     }
+
+    return true
   } catch (err) {
     console.error(`moderation log: ${entry.action} not recorded:`, err.message)
+    return false
   }
 }
 

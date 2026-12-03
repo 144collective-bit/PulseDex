@@ -99,8 +99,14 @@ async function resolvesPublicly(hostname) {
   if (!Array.isArray(addresses) || addresses.length === 0) return null
   if (!addresses.every((entry) => !isBlockedAddress(entry?.address))) return null
 
-  const [first] = addresses
-  return { address: first.address, family: first.family === 6 ? 6 : 4 }
+  /*
+   * An IPv4 address when there is one. `fetch` would try each answer in turn;
+   * a pinned request goes to exactly one, and the place this runs has no IPv6
+   * route out - so pinning an AAAA that happened to sort first would fail a
+   * preview for every site that publishes both.
+   */
+  const chosen = addresses.find((entry) => entry.family === 4) || addresses[0]
+  return { address: chosen.address, family: chosen.family === 6 ? 6 : 4 }
 }
 
 /** Both checks on one URL: its shape, then where it resolves. */
@@ -162,6 +168,15 @@ export function pinnedGet(target, signal) {
         },
       },
       (res) => {
+        /*
+         * Somebody is always listening. A response destroyed by the deadline
+         * while nothing is reading it emits 'error', and an 'error' with no
+         * listener is an uncaught exception - the whole invocation, for the
+         * sake of a preview. Reading it still sees the failure: iteration
+         * attaches its own.
+         */
+        res.on('error', () => {})
+
         const header = (name) => {
           const value = res.headers[name.toLowerCase()]
           return Array.isArray(value) ? value[0] : (value ?? null)
@@ -291,14 +306,16 @@ export async function fetchPreview(raw) {
       return { ok: false }
     }
 
+    // Hung up before the next hop is looked at, not after: the lookup below
+    // can take a while, and this response is finished with either way.
+    res.discard()
+
     const checked = await allowed(next)
     if (!checked) {
       console.error('link preview: refused a redirect to', String(location).slice(0, 120))
-      res.discard()
       return { ok: false }
     }
 
-    res.discard()
     target = checked
     res = null
   }

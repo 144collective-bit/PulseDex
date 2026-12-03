@@ -70,8 +70,9 @@ export default async function handler(req, res) {
 }
 
 /** A post id from a request, or null. */
-/** The most saved ids one request returns. */
-const MAX_SAVED_IDS = 2000
+/** The most saved ids one request returns: PostgREST's own ceiling on rows
+ *  per request, so asking for more would only pretend to. */
+const MAX_SAVED_IDS = 1000
 
 function postId(value) {
   const id = Number(value)
