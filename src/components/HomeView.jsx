@@ -117,19 +117,19 @@ export default function HomeView({ onSelectPairForChart }) {
           <div className="home-tiles">
             <SummaryTile
               label="Combined Cap"
-              value={formatUsd(totalMarketCap, 1)}
+              value={totalMarketCap > 0 ? formatUsd(totalMarketCap, 1) : '—'}
               series={aggregate.marketCap}
               accent="cyan"
             />
             <SummaryTile
               label="24h Volume"
-              value={formatUsd(totalVolume, 1)}
+              value={totalVolume > 0 ? formatUsd(totalVolume, 1) : '—'}
               series={aggregate.volume}
               accent="purple"
             />
             <SummaryTile
               label="Liquidity"
-              value={formatUsd(totalLiquidity, 1)}
+              value={totalLiquidity > 0 ? formatUsd(totalLiquidity, 1) : '—'}
               accent="blue"
             />
             <SummaryTile

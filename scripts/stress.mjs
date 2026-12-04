@@ -1516,6 +1516,19 @@ async function run(name, { viewport = DESKTOP, path = '/', steps, ...opts } = {}
       }
     })
 
+  /*
+   * A picture of where the scenario ended, when asked for one.
+   *
+   * `STRESS_SHOTS=<dir>` saves one PNG per scenario. The assertions here say
+   * whether a page worked; only looking says whether it looks right.
+   */
+  if (process.env.STRESS_SHOTS) {
+    const file = name.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()
+    await page
+      .screenshot({ path: `${process.env.STRESS_SHOTS}/${file}.png` })
+      .catch(() => {})
+  }
+
   let state
   try {
     state = await probe()

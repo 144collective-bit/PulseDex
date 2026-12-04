@@ -134,7 +134,12 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
 
       {/* Headline price and the day's move */}
       <div className="cc-price-row">
-        <span className="cc-price">{formatCryptoPrice(asset.priceUsd)}</span>
+        {/* A dash when there is no price to show. A core asset is never worth
+            nothing, so "$0.00" here only ever meant the data did not arrive -
+            and read as though PLS had gone to zero. */}
+        <span className="cc-price">
+          {Number(asset.priceUsd) > 0 ? formatCryptoPrice(asset.priceUsd) : '—'}
+        </span>
         {changeLabel && (
           <span className={`cc-change-pill ${isUp ? 'is-up' : 'is-down'}`}>
             {isUp ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
@@ -161,8 +166,8 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
       {/* Market and supply figures */}
       <div className="cc-stats">
         <Stat label="Market Cap" value={asset.marketCap > 0 ? formatUsd(asset.marketCap, 1) : '—'} accent />
-        <Stat label="Volume 24h" value={formatUsd(asset.volume24h, 1)} />
-        <Stat label="Liquidity" value={formatUsd(asset.liquidityUsd, 1)} />
+        <Stat label="Volume 24h" value={asset.volume24h > 0 ? formatUsd(asset.volume24h, 1) : '—'} />
+        <Stat label="Liquidity" value={asset.liquidityUsd > 0 ? formatUsd(asset.liquidityUsd, 1) : '—'} />
         <Stat
           label="Supply"
           value={asset.supply === null ? '—' : formatCompactCount(asset.supply)}

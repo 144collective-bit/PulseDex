@@ -1289,6 +1289,36 @@
   .token-room {
     height: 300px;
   }
+
+  /*
+   * Unless the claim strip is there, which on a phone wraps to four lines and
+   * left the conversation about 35px - one reaction button and no messages.
+   * Then the box grows instead, and the conversation keeps a height of its
+   * own.
+   */
+  .token-room:has(.token-claim) {
+    height: auto;
+  }
+
+  .token-room:has(.token-claim) .chat-scroll {
+    flex: 0 0 auto;
+    height: 180px;
+  }
+
+  /*
+   * The chart's controls go under the flow meter rather than over it. Side by
+   * side they need about 440px, and on a 390px phone the mode toggle sat on
+   * top of the word FLOW.
+   */
+  .tm-chart-bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .tm-chart-controls {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 
 .tm-trade, .tm-holder {

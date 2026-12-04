@@ -7,7 +7,16 @@
    can collide with App.css.
    ========================================================================== */
 
-.social-view {
+/*
+ * The palette, on every box a conversation can be drawn in.
+ *
+ * `.token-room` is the chat tab on a token's page, which sits outside
+ * `.social-view`. While these lived on `.social-view` alone, every border and
+ * surface in that tab resolved to nothing: a composer with no box around it
+ * and messages with no bubble.
+ */
+.social-view,
+.token-room {
   --ch-hairline: rgba(255, 255, 255, 0.08);
   --ch-surface: rgba(16, 22, 34, 0.75);
   /* Opaque stand-in for the surface, for anything that sits over dense text
@@ -23,7 +32,9 @@
     var(--ch-rim),
     0 2px 8px rgba(0, 0, 0, 0.24),
     0 16px 40px rgba(0, 0, 0, 0.22);
+}
 
+.social-view {
   max-width: 980px;
   margin: 0 auto;
   padding: 16px;
@@ -989,8 +1000,10 @@
   border-bottom: 1px solid var(--ch-hairline);
 }
 
+/* Centred against the badge's box, so "Claimed by you" does not hang from
+   its top edge. When the two wrap onto separate lines this changes nothing. */
 .token-claim.is-claimed {
-  align-items: flex-start;
+  align-items: center;
 }
 
 .token-claim-who {

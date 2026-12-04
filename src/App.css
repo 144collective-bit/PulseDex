@@ -2339,6 +2339,15 @@
   flex-wrap: wrap;
 }
 
+/* The row of actions beside the wallets. It had a layout on a phone and none
+   above it, so on a desktop the buttons sat edge to edge. */
+.wallet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .wallet-pill {
   display: inline-flex;
   align-items: center;
