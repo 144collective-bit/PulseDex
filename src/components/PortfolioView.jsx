@@ -449,7 +449,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
 
           {/* Add Wallet Modal */}
           {showAddWalletModal && (
-            <div className="modal-overlay" onClick={() => { setShowAddWalletModal(false); setWalletError('') }}>
+            <div className="modal-backdrop" onClick={() => { setShowAddWalletModal(false); setWalletError('') }}>
               <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()}>
                 <h3 className="modal-title">Track Watch-Only Wallet</h3>
                 <p className="modal-desc">
@@ -497,7 +497,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
 
           {/* Add Custom Token Modal */}
           {showAddTokenModal && (
-            <div className="modal-overlay" onClick={() => setShowAddTokenModal(false)}>
+            <div className="modal-backdrop" onClick={() => setShowAddTokenModal(false)}>
               <div className="modal-content glass-panel" onClick={(e) => e.stopPropagation()}>
                 <h3 className="modal-title">Track Custom Token Contract</h3>
                 <p className="modal-desc">

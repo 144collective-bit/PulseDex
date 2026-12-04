@@ -3670,6 +3670,15 @@ button.notif-excerpt {
   gap: 4px;
 }
 
+/* Icon and label on one line, centred - the same thing `.social-tabs` does
+   for its own tabs. Without it the icon sat above the text's baseline. */
+.moderation-switch .xp-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
 .moderation-report {
   padding: 10px 12px;
   border: 1px solid var(--ch-hairline);

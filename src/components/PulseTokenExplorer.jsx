@@ -421,7 +421,7 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
 
       {/* Top Holders Distribution Modal */}
       {selectedTokenForHolders && (
-        <div className="modal-overlay" onClick={() => setSelectedTokenForHolders(null)}>
+        <div className="modal-backdrop" onClick={() => setSelectedTokenForHolders(null)}>
           <div className="modal-content glass-panel holders-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-title-left">

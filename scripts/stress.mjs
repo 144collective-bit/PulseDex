@@ -1659,6 +1659,28 @@ const SOCIAL = ['Rooms', 'Discover']
 
 // Every tab, signed in, on ordinary data. The floor.
 for (const t of TABS) await run(`desktop / ${t}`, { steps: tab(t) })
+
+/*
+ * The portfolio's dialogs are dialogs.
+ *
+ * "Watch Address" opened a form whose backdrop had a class no stylesheet
+ * defined, so it was drawn in the flow of the page, under everything else,
+ * instead of over it. Nothing threw and nothing was empty, which is why only
+ * a check of where it is drawn could have caught it.
+ */
+await run('portfolio / watching an address opens a dialog over the page', {
+  steps: async (page) => {
+    await tab('Portfolio')(page)
+    await page.locator('.wallet-actions button', { hasText: /watch address/i }).click()
+    await page.waitForSelector('.modal-content', { timeout: 8000 })
+    const position = await page
+      .locator('.modal-content')
+      .evaluate((el) => getComputedStyle(el.parentElement).position)
+    if (position !== 'fixed') {
+      throw new Error(`the dialog's backdrop is ${position}, so it is not over the page`)
+    }
+  },
+})
 for (const t of SOCIAL) await run(`desktop / Chat > ${t}`, { steps: socialTab(t) })
 
 // The same on a phone, where the layout is a different one.
