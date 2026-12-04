@@ -258,7 +258,10 @@ export default function ProfilePage({
   )
 
   const loadSaved = useCallback(
-    async () => (await fetchBookmarks({ limit: 50 })).posts.map((post) => ({ post })),
+    async (offset = 0) => {
+      const page = await fetchBookmarks({ limit: 50, offset })
+      return { entries: page.posts.map((post) => ({ post })), next: page.next }
+    },
     [],
   )
 

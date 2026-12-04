@@ -85,6 +85,9 @@ async function list(req, res, db, address) {
   // Bounded regardless of what was asked for, so `?limit=100000` is a page
   // rather than an attempt to read the whole table in one request.
   const limit = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 50) : 25
+  // Where this page starts in the saved list, for the Saved tab's "Load more".
+  const from = Number(url.searchParams.get('offset'))
+  const offset = Number.isInteger(from) && from > 0 ? Math.min(from, MAX_SAVED_IDS) : 0
 
   /*
    * Every saved id, not just this page of them.
@@ -108,10 +111,14 @@ async function list(req, res, db, address) {
   }
 
   const allIds = (saved.data || []).map((row) => row.post_id)
-  if (allIds.length === 0) return res.status(200).json({ posts: [], ids: [] })
+  if (allIds.length === 0) return res.status(200).json({ posts: [], ids: [], next: null })
 
-  // The posts themselves are still a page: the newest `limit` of them.
-  const ids = allIds.slice(0, limit)
+  // The posts themselves are still a page: `limit` of them, newest first.
+  const ids = allIds.slice(offset, offset + limit)
+  // Counted in saved ids rather than posts returned, because a removed post
+  // drops out of the page below and would otherwise shift every later page.
+  const next = offset + limit < allIds.length ? offset + limit : null
+  if (ids.length === 0) return res.status(200).json({ posts: [], ids: allIds, next: null })
 
   /*
    * Two queries rather than an embed, the same call fetchReactedPosts makes:
@@ -153,6 +160,8 @@ async function list(req, res, db, address) {
      * yes for a post that has since been removed.
      */
     ids: allIds,
+    // Where the next page starts, or null when this was the last one.
+    next,
   })
 }
 
