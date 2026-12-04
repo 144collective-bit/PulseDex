@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { decodeAvatar, REJECTED_AVATAR, MAX_AVATAR_BYTES } from './avatarUpload'
+import { decodeAvatar, REJECTED_AVATAR, MAX_AVATAR_BYTES, MAX_POST_IMAGE_EDGE, isPostImageSize, isOwnStoredImageUrl } from './avatarUpload'
 
 /*
  * Checking an uploaded picture.
@@ -73,5 +73,101 @@ describe('decodeAvatar', () => {
     const result = decodeAvatar(toDataUrl('image/jpeg', JPEG))
     expect(result.ok).toBe(true)
     expect(Array.from(result.bytes)).toEqual(JPEG)
+  })
+})
+
+/*
+ * The dimensions a post's image claims.
+ *
+ * They are a claim and not a measurement: measuring would mean decoding the
+ * image on the server, which is an image library in a serverless function -
+ * a large dependency and a large attack surface for two integers. What rests
+ * on the claim is only how much space the feed reserves before the picture
+ * arrives, so a wrong pair makes the layout jump, which is what happens with
+ * no pair at all. Bounded so it cannot be absurd, and refused outright when
+ * half-answered, because 0020's posts_image_shape constraint wants all three
+ * of url, width and height or none of them.
+ */
+describe('isPostImageSize', () => {
+  it('accepts an ordinary pair', () => {
+    expect(isPostImageSize(1280, 720)).toBe(true)
+    expect(isPostImageSize(1, 1)).toBe(true)
+    expect(isPostImageSize(MAX_POST_IMAGE_EDGE, MAX_POST_IMAGE_EDGE)).toBe(true)
+  })
+
+  it('accepts numbers that arrived as strings, since JSON is loose', () => {
+    expect(isPostImageSize('800', '600')).toBe(true)
+  })
+
+  it('refuses a half-answer', () => {
+    expect(isPostImageSize(1280, null)).toBe(false)
+    expect(isPostImageSize(null, 720)).toBe(false)
+    expect(isPostImageSize(undefined, undefined)).toBe(false)
+  })
+
+  it('refuses anything past the column check', () => {
+    expect(isPostImageSize(MAX_POST_IMAGE_EDGE + 1, 100)).toBe(false)
+    expect(isPostImageSize(100, MAX_POST_IMAGE_EDGE + 1)).toBe(false)
+  })
+
+  it('refuses zero, negatives and fractions', () => {
+    expect(isPostImageSize(0, 100)).toBe(false)
+    expect(isPostImageSize(100, 0)).toBe(false)
+    expect(isPostImageSize(-10, 10)).toBe(false)
+    expect(isPostImageSize(10.5, 10)).toBe(false)
+  })
+
+  it('refuses anything that is not a number at all', () => {
+    expect(isPostImageSize('wide', 'tall')).toBe(false)
+    expect(isPostImageSize({}, [])).toBe(false)
+    expect(isPostImageSize(NaN, NaN)).toBe(false)
+    expect(isPostImageSize(Infinity, 100)).toBe(false)
+  })
+})
+
+/*
+ * The check on an image URL that arrives in a post. The one it replaced asked
+ * only for https and a path segment named after the bucket, which any host can
+ * serve - and an image hotlinked from elsewhere tells that host who read the
+ * post.
+ */
+describe('isOwnStoredImageUrl', () => {
+  const ME = '0x' + 'a'.repeat(40)
+  const expected = { supabaseUrl: 'https://proj.supabase.co', bucket: 'post-images', address: ME }
+  const mine = `https://proj.supabase.co/storage/v1/object/public/post-images/${ME}/1700000000000-ab12cd.jpg`
+
+  it('accepts what the upload endpoint returns', () => {
+    expect(isOwnStoredImageUrl(mine, expected)).toBe(true)
+  })
+
+  it('refuses the same path on somebody else’s host', () => {
+    expect(isOwnStoredImageUrl('https://evil.example/post-images/x.jpg', expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('proj.supabase.co', 'evil.example'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('proj.', 'proj.supabase.co.evil.'), expected)).toBe(false)
+  })
+
+  it('refuses another account’s folder and another bucket', () => {
+    expect(isOwnStoredImageUrl(mine.replace(ME, '0x' + 'b'.repeat(40)), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('post-images', 'avatars'), expected)).toBe(false)
+  })
+
+  it('refuses anything but one plain file name under that folder', () => {
+    expect(isOwnStoredImageUrl(mine.replace('/1700', '/sub/1700'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(`${mine}?x=1`, expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace(`${ME}/`, `${ME}/..%2F`), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('https:', 'http:'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('https://', 'https://u:p@'), expected)).toBe(false)
+  })
+
+  it('refuses everything when the deployment has no project configured', () => {
+    expect(isOwnStoredImageUrl(mine, { ...expected, supabaseUrl: undefined })).toBe(false)
+    expect(isOwnStoredImageUrl(mine, { ...expected, supabaseUrl: 'not a url' })).toBe(false)
+    expect(isOwnStoredImageUrl(mine)).toBe(false)
+  })
+
+  it('refuses every shape that is not a URL', () => {
+    for (const value of [null, undefined, '', 7, {}, 'javascript:alert(1)', 'x'.repeat(600)]) {
+      expect(isOwnStoredImageUrl(value, expected)).toBe(false)
+    }
   })
 })

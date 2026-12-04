@@ -4,7 +4,11 @@ import PostCard from './PostCard'
 import PostThread from './PostThread'
 import { fetchPost } from '../../services/posts'
 import { usePostActions } from '../../hooks/usePostActions'
+import { usePostReactions } from '../../hooks/usePostReactions'
+import { useBookmarks } from '../../hooks/useBookmarks'
 import { useIsModerator } from '../../hooks/useIsModerator'
+import { useMutes } from '../../hooks/useMutes'
+import { setPostHidden } from '../../services/moderation'
 import { useSiweAuth } from '../../context/SiweAuthContext'
 
 /**
@@ -25,18 +29,65 @@ import { useSiweAuth } from '../../context/SiweAuthContext'
  * threads make a list unreadable; here there is one post and the replies are
  * usually the reason somebody followed the link.
  */
-export default function PostPage({ id, onOpenProfile }) {
+export default function PostPage({ id, onOpenProfile, onOpenPost }) {
   const { account } = useSiweAuth()
   const isModerator = useIsModerator()
+  const mutes = useMutes()
+
+  /*
+   * Hiding, offered here because this is where the report queue's "Open it"
+   * lands - a moderator reading the post they are deciding about should be
+   * able to act on it without going back.
+   *
+   * The post is replaced in place rather than refetched, which this page can
+   * do because it holds exactly one.
+   */
+  const onToggleHide = async (id, on) => {
+    try {
+      setHideError(null)
+      await setPostHidden({ id, on })
+      setPost((current) =>
+        current && current.id === id
+          ? {
+              ...current,
+              hiddenAt: on ? new Date().toISOString() : null,
+              /*
+               * `account` rather than the lowercased `mine`, which is declared
+               * further down this component past an early return. Reading it
+               * from here would work - this closure only runs after a click -
+               * and is the exact shape that once threw "cannot access before
+               * initialization" in RoomPanel.jsx, past lint, the suite and the
+               * build. Lowercased here instead.
+               */
+              hiddenBy: on ? account?.toLowerCase() || null : null,
+            }
+          : current,
+      )
+    } catch (err) {
+      /*
+       * Said, where it used to be swallowed. The control is only on a
+       * moderator's screen, so nobody else sees the message - and a hide
+       * that failed without a word left an abusive post up while the
+       * person who acted on it believed it was gone.
+       */
+      setHideError(err.message)
+    }
+  }
 
   const [post, setPost] = useState(null)
   const [status, setStatus] = useState('loading')
+
+  /* One post, so the list this hook is given is one long - but it is the same
+     hook the feed uses, so a reaction behaves identically here. */
+  const reactions = usePostReactions(post ? [post] : [])
+  const bookmarks = useBookmarks()
 
   /*
    * Removing the post removes the page's subject, so it is emptied rather
    * than taken out of a list. The reader stays where they are and is told,
    * which beats a blank panel or a bounce back to the feed.
    */
+  const [hideError, setHideError] = useState(null)
   const { actionError, reported, noteAlreadyReported, onRemove, onReport, onBlock } =
     usePostActions({
       /*
@@ -114,10 +165,10 @@ export default function PostPage({ id, onOpenProfile }) {
 
   return (
     <div className="xp-panel">
-      {actionError && (
+      {(actionError || hideError || reactions.error || bookmarks.error) && (
         <p className="chat-notice" role="alert">
           <AlertTriangle size={15} />
-          <span>{actionError}</span>
+          <span>{actionError || hideError || reactions.error || bookmarks.error}</span>
         </p>
       )}
 
@@ -135,15 +186,28 @@ export default function PostPage({ id, onOpenProfile }) {
            * that opens what is open is a control that does nothing.
            */
           onToggleReplies={undefined}
+          reactions={reactions.reactionsFor(post.id)}
+          canReact={reactions.canReact}
+          onToggleReaction={reactions.toggle}
+          saved={bookmarks.isSaved(post.id)}
+          onToggleSave={bookmarks.toggle || undefined}
+          onOpenPost={onOpenPost}
+          /* Edited in place: this page holds the one post, so it replaces it
+             rather than merging into a list. */
+          onEdited={setPost}
+          onMute={mutes.toggle ? (address) => mutes.toggle(address, true) : undefined}
+          onToggleHide={isModerator ? onToggleHide : undefined}
         />
 
         <PostThread
           post={post}
           isModerator={isModerator}
           onOpenProfile={onOpenProfile}
-          onRemove={onRemove}
-          onReport={onReport}
-          onBlock={onBlock}
+          onOpenPost={onOpenPost}
+          onMute={mutes.toggle ? (address) => mutes.toggle(address, true) : undefined}
+          /* No `onToggleHide`, for the same reason as in the feed: this page's
+             handler replaces the one post it holds, and a reply is not that
+             post. The thread owns its own. */
         />
       </div>
     </div>

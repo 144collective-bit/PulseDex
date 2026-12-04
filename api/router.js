@@ -6,15 +6,25 @@ import candles from './_routes/candles.js'
 import follows from './_routes/follows.js'
 import notifications from './_routes/notifications.js'
 import health from './_routes/health.js'
+import linksPreview from './_routes/links/preview.js'
+import meAffinity from './_routes/me/affinity.js'
+import meLimits from './_routes/me/limits.js'
+import moderationHide from './_routes/moderation/hide.js'
+import moderationLog from './_routes/moderation/log.js'
+import mutes from './_routes/mutes.js'
 import chatBlock from './_routes/chat/block.js'
 import chatMessages from './_routes/chat/messages.js'
 import chatReactions from './_routes/chat/reactions.js'
 import chatReads from './_routes/chat/reads.js'
 import posts from './_routes/posts.js'
+import postsBookmarks from './_routes/posts/bookmarks.js'
+import postsImage from './_routes/posts/image.js'
+import postsReactions from './_routes/posts/reactions.js'
 import postsReport from './_routes/posts/report.js'
 import profile from './_routes/profile.js'
 import profileAvatar from './_routes/profile/avatar.js'
 import profileBanner from './_routes/profile/banner.js'
+import profileFirstSeen from './_routes/profile/first-seen.js'
 import roomGroups from './_routes/rooms/groups.js'
 import tokenClaim from './_routes/token/claim.js'
 
@@ -66,16 +76,26 @@ const ROUTES = {
   candles,
   follows,
   health,
+  'links/preview': linksPreview,
+  'me/affinity': meAffinity,
+  'me/limits': meLimits,
+  'moderation/hide': moderationHide,
+  'moderation/log': moderationLog,
+  mutes,
   'chat/block': chatBlock,
   'chat/messages': chatMessages,
   'chat/reactions': chatReactions,
   'chat/reads': chatReads,
   notifications,
   posts,
+  'posts/bookmarks': postsBookmarks,
+  'posts/image': postsImage,
+  'posts/reactions': postsReactions,
   'posts/report': postsReport,
   profile,
   'profile/avatar': profileAvatar,
   'profile/banner': profileBanner,
+  'profile/first-seen': profileFirstSeen,
   'rooms/groups': roomGroups,
   'token/claim': tokenClaim,
 }

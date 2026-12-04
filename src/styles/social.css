@@ -3050,3 +3050,919 @@ button.notif-excerpt {
   opacity: 0.5;
   cursor: default;
 }
+
+/* ==========================================================================
+   Batch 2: a profile worth visiting
+   ========================================================================== */
+
+/* ── A new wallet, said rather than implied ── */
+
+/*
+ * Warm rather than red. This is a fact worth noticing, not an accusation -
+ * plenty of new wallets belong to people who just arrived - and a red badge on
+ * somebody's name would be this site making a judgement it has no basis for.
+ * Amber says look; red would say stop.
+ */
+.xp-meta-item.is-fresh {
+  padding: 1px 7px;
+  border: 1px solid rgba(255, 176, 32, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 176, 32, 0.1);
+  color: #ffc14d;
+}
+
+/* ── Counts you can open ── */
+
+/*
+ * Styled to look like the text it replaced rather than like a button, with
+ * only the hover saying it is pressable. The number is the content here; a
+ * button chrome around each one would turn a quiet line of metadata into two
+ * competing controls directly above the tab strip.
+ */
+.xp-count {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.xp-count:hover {
+  text-decoration: underline;
+}
+
+/* ── The pinned post ── */
+
+.xp-pinned {
+  border-top: 1px solid var(--ch-hairline);
+  padding: 10px 14px 4px;
+}
+
+/*
+ * The word, above the post. Small, muted and in the mono face the rest of
+ * this app's metadata uses - it is a label on something, not a heading
+ * competing with the post under it.
+ */
+.xp-pinned-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Pinned, as a state on the control that unpins it. */
+.feed-tool.is-pinned {
+  color: var(--pulse-cyan, #00e5ff);
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+/* ── Holdings, when the account has asked for them ── */
+
+.xp-holdings {
+  border-top: 1px solid var(--ch-hairline);
+  padding: 12px 14px;
+}
+
+.xp-holdings-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.xp-holdings-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.xp-holdings-head span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.xp-holdings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xp-holding {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ch-hairline);
+}
+
+.xp-holding:last-child {
+  border-bottom: 0;
+}
+
+.xp-holding-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/*
+ * Two tokens with the same ticker is the normal case on PulseChain, not an
+ * edge one - a test wallet held two DAI, one worth a fifth of a cent and one
+ * worth a dollar. Both rows are correct and both say DAI, so a reader
+ * comparing them concludes the app has mispriced their stablecoin. Said in
+ * words rather than as an icon, because an icon here would need explaining
+ * and the explanation is the point.
+ */
+.xp-holding-warn {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #ffc14d;
+}
+
+.xp-holding-value {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* What was left out of the list and why. Muted, because it is bookkeeping -
+   but present, because a trimmed list presented as a whole one is a lie about
+   somebody's wallet. */
+.xp-holdings-hidden,
+.xp-holdings-note {
+  margin: 7px 0 0;
+  font-family: var(--font-instrument);
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ── Followers and following, as pages ── */
+
+.follow-list {
+  padding: 10px 14px 14px;
+}
+
+/*
+ * The sentence that says follows are public, at the bottom of the list.
+ *
+ * 0008 made the graph public deliberately. This page is where that becomes
+ * obvious to anybody who had not thought about it, and finding out by seeing
+ * your own name on a stranger's list is a worse way to learn it than being
+ * told.
+ */
+.follow-list-note {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--ch-hairline);
+  font-family: var(--font-instrument);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   Batch 3: posts worth making
+   ========================================================================== */
+
+/* ── A link in a post ── */
+
+/*
+ * Underlined rather than merely coloured. A link that is only a different
+ * colour is invisible to anybody who cannot see that colour, and on a site
+ * where following the wrong link costs money, "is this a link" is not a
+ * question to answer with hue alone.
+ */
+.feed-post-link {
+  color: var(--pulse-cyan, #00e5ff);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  /* A long label still breaks rather than widening the post past the column
+     and giving the whole feed a horizontal scrollbar. */
+  overflow-wrap: anywhere;
+}
+
+.feed-post-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* ── "edited" ── */
+
+/*
+ * Beside the timestamp, muted, lowercase. It has to be visible and must not
+ * compete with the post - the marker's job is to be there, not to accuse.
+ */
+.feed-post-edited {
+  color: var(--text-muted);
+  font-style: italic;
+  cursor: help;
+}
+
+/* ── An image on a post ── */
+
+/*
+ * The box is sized by `aspect-ratio` from the stored dimensions, set inline,
+ * so the space is reserved before the bytes arrive. Without it a feed reflows
+ * every time an image decodes - you start reading a post and it jumps up the
+ * screen.
+ */
+.post-image {
+  margin: 8px 0 0;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.02);
+  /*
+   * Capped height. A 600x4000 screenshot would otherwise be four screens of
+   * one post, and scrolling past it would be the only thing a reader could do
+   * with the feed. `contain` rather than `cover` so the cap shrinks the
+   * picture instead of cropping it - the whole point of fitting rather than
+   * cropping on the way in.
+   */
+  max-height: 70vh;
+  display: flex;
+}
+
+.post-image img {
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  display: block;
+}
+
+.post-image-failed {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  font-family: var(--font-instrument);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ── A quoted post ── */
+
+/*
+ * A bordered card, inset, with no tint of its own. A quote is somebody else's
+ * post inside this one, and a coloured background would read as this app
+ * taking a view on it.
+ */
+.post-quote {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.post-quote:hover,
+.post-quote:focus-visible {
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.04);
+}
+
+.post-quote.is-gone {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+  font-family: var(--font-instrument);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.post-quote.is-gone:hover {
+  border-color: var(--ch-hairline);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.post-quote-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+
+.post-quote-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  /*
+   * Clipped to four lines. A quote of a two-thousand-character post would
+   * otherwise bury the post quoting it - and the card opens the original,
+   * which is where the whole thing belongs.
+   */
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-quote-image {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 5px 0 0;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* ── A link preview ── */
+
+.post-link-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.post-link-preview:hover {
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.04);
+}
+
+/* The host leads, because it is the part that decides where a press goes - a
+   long URL can be made to read as pointing somewhere it does not. */
+.post-link-host {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.post-link-title {
+  font-family: var(--font-instrument);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.post-link-description {
+  font-family: var(--font-instrument);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/*
+ * "What this page says about itself", said on every card.
+ *
+ * A preview is this site repeating a claim a stranger's page made about
+ * itself. On a site about which tokens to buy, that is exactly the kind of
+ * thing worth not appearing to endorse.
+ */
+.post-link-note {
+  margin-top: 2px;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+
+/* ── Editing in place ── */
+
+.post-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.post-editor-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.post-editor-foot .chat-hint,
+.post-editor-foot .chat-error {
+  flex: 1;
+  min-width: 120px;
+}
+
+/* ── Saving ── */
+
+/* Filled, not counted. Nobody else can see this, so there is no number for it
+   to carry - see 0020 on why a saved list is private. */
+.feed-tool.is-saved {
+  color: var(--pulse-cyan, #00e5ff);
+  border-color: rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.1);
+}
+
+/* ── The composer's attachments ── */
+
+.composer-quote,
+.composer-image {
+  position: relative;
+  margin: 6px 0 0;
+}
+
+.composer-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 320px;
+  object-fit: contain;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+}
+
+/* Over the top-right corner of whatever it removes, which is where every
+   interface has put this control for twenty years. */
+.composer-chip-remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  cursor: pointer;
+}
+
+.composer-chip-remove:hover {
+  background: rgba(244, 63, 94, 0.8);
+  border-color: rgba(244, 63, 94, 0.5);
+}
+
+/* ── A thread, rather than a list of replies ── */
+
+.post-thread-count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/*
+ * A column with a line down its left edge, replacing the per-reply arrow
+ * icons. The line is what makes a set of replies read as one conversation -
+ * an icon on each said "this is a reply" once per row and never said they
+ * were the same thread.
+ */
+.post-reply {
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ch-hairline);
+}
+
+/* Consecutive replies by one person close up, so somebody answering three
+   points in a row is one block rather than three cards. */
+.post-reply.is-grouped {
+  margin-top: -6px;
+}
+
+/* The original author's replies carry a brighter line as well as the words
+   below - the words are what actually says it, and this is only so the eye
+   can find them while scrolling. */
+.post-reply.is-author {
+  border-left-color: rgba(0, 229, 255, 0.45);
+}
+
+/*
+ * "· author", in words.
+ *
+ * A tint alone would be read as decoration or missed entirely by anybody who
+ * cannot see it, and this is the one fact in a thread a reader actually needs:
+ * whether the person answering is the person who posted. It is also the shape
+ * of the obvious scam here - a reply impersonating the author and pointing
+ * somewhere else.
+ */
+.post-reply-author {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--pulse-cyan, #00e5ff);
+  padding-left: 2px;
+}
+
+/* ── Reacted and Saved ── */
+
+.post-list-badge {
+  margin: 0 0 2px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ── Hidden pending review ── */
+
+/*
+ * The notice on a post that has been taken out of the feed.
+ *
+ * Amber rather than red. Red is what this codebase uses for something that
+ * failed or was refused, and a hide is neither - it is reversible, temporary,
+ * and most often the system being cautious rather than anybody being judged.
+ * The author reads this on their own post, which is reason enough not to
+ * shout at them.
+ */
+.feed-post-hidden {
+  margin: 0 0 8px;
+  padding: 7px 10px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-left-width: 3px;
+  border-radius: var(--radius-md, 10px);
+  background: rgba(245, 158, 11, 0.07);
+  color: var(--text-secondary, var(--text-muted));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/*
+ * When the notice is all there is - a stranger's view of a hidden post.
+ *
+ * Centred and quieter, because it is standing in for the post rather than
+ * commenting on it. The card keeps its shape: a reply underneath still has
+ * something to be a reply to.
+ */
+.feed-post-hidden.is-only-notice {
+  margin: 0;
+  text-align: center;
+  font-style: italic;
+}
+
+/* ── Moderation ── */
+
+.moderation-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.moderation-switch {
+  display: flex;
+  gap: 4px;
+}
+
+.moderation-report {
+  padding: 10px 12px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.moderation-report-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11px;
+}
+
+/* What has already been done to the post, which changes what is being asked.
+   Not a colour of its own: it is a fact about the row, not a warning. */
+.moderation-flag {
+  padding: 1px 6px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: 999px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+/*
+ * The reporter's words, quoted and set apart from the post's.
+ *
+ * The indent is the whole point: two blocks of somebody else's text stacked
+ * with nothing between them is a moderator reading an accusation as though it
+ * were the thing accused.
+ */
+.moderation-reason {
+  margin: 8px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--ch-hairline);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.moderation-body {
+  margin: 8px 0 0;
+  /* A reported post is often exactly the kind that is one long word. */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.moderation-body.is-gone {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.moderation-report-tools {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.moderation-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/*
+ * One line per entry, wrapping rather than truncating.
+ *
+ * A log read when somebody is working out what happened is a log where the
+ * ends of the sentences matter - an ellipsis here would hide the part that
+ * says how many accounts reported it.
+ */
+.moderation-log-entry {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ch-hairline);
+  font-size: 12px;
+}
+
+.moderation-log-said {
+  flex: 1 1 60%;
+}
+
+.moderation-log-subject {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* ── The muted list, in profile settings ── */
+
+.profile-muted-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-muted-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-sm, 6px);
+  font-size: 12px;
+}
+
+/* An inbox row whose post has been hidden: the note stands in for the words. */
+.notif-excerpt.is-withheld {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ── The order of the feed, and why ── */
+
+/*
+ * The switch between ranked and newest-first.
+ *
+ * Above the list and plainly worded rather than an icon: this control decides
+ * which claims about money a reader sees first, and one they cannot find is
+ * one they cannot refuse.
+ */
+.feed-order {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+  font-size: 12px;
+}
+
+.feed-order-label {
+  font-weight: 600;
+}
+
+.feed-order-switch {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent, #7dd3fc);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* The method, in full, once. Not a tooltip: a ranking somebody has to hover to
+   understand is one they will not. */
+.feed-order-note {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/*
+ * Why one post is where it is.
+ *
+ * Muted and small. It has to be readable before the post and must not compete
+ * with it - the line's job is to answer a question, not to recommend.
+ */
+.feed-post-why {
+  margin: 0 0 4px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+}
+
+/* Why a suggested person is being suggested. Quieter than the bio, which is
+   their own words, and below it for the same reason. */
+.person-note {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/* ── Trending: what is moving, and who is discussing it ── */
+
+.trending-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/*
+ * The method, stated above the list.
+ *
+ * Not a tooltip. The whole defensibility of a list like this on a site about
+ * which tokens to buy is that a reader can tell what it measures, and a
+ * method they have to hover to find is one they will not read.
+ */
+.trending-note,
+.trending-foot {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.trending-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ch-hairline);
+}
+
+.trending-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trending-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: var(--radius-md, 10px);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.trending-main {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trending-symbol {
+  font-weight: 600;
+}
+
+/* The ratio, which is the thing the list is ordered by, so it leads. */
+.trending-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent, #7dd3fc);
+  font-size: 12px;
+}
+
+/* The absolute figure beside it: the ratio alone cannot tell a $6k hour from
+   a $6m one, and that is the difference between a curiosity and a trade. */
+.trending-volume {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+/*
+ * The social column, visibly separate from the figures that decide the order.
+ * It is context, and a reader has to be able to see that it is not what put
+ * the row where it is.
+ */
+.trending-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  margin-right: 10px;
+  padding: 3px 8px;
+  border: 1px solid var(--ch-hairline);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary, var(--text-muted));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+/* No room at all, which is not the same as a silent one and must not read as
+   a zero. */
+.trending-social.is-quiet {
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: default;
+}

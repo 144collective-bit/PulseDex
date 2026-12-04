@@ -32,6 +32,57 @@ export const MAX_AVATAR_BYTES = 256 * 1024
 export const MAX_BANNER_BYTES = 1024 * 1024
 
 /**
+ * The largest image accepted on a post.
+ *
+ * Larger than a banner, because a post's image is the content rather than
+ * decoration: it is fitted inside 1280 on the longest edge with the aspect
+ * ratio kept (see fileToPostImage), and a screenshot of a chart at that size
+ * is legitimately a few hundred kilobytes once the detail is in it. Two
+ * megabytes is several times what the browser's own encode produces, which is
+ * the same margin the avatar limit leaves - room for a different encoder
+ * without inviting somebody to fill a bucket a megabyte at a time.
+ */
+export const MAX_POST_IMAGE_BYTES = 2 * 1024 * 1024
+
+/**
+ * The largest edge a stored post image may claim, which is what the
+ * `image_w` / `image_h` checks in 0020 allow.
+ *
+ * The dimensions are sent by the browser alongside the bytes and are not
+ * derived from them - decoding an image on the server to measure it means an
+ * image library in a serverless function, which is a large dependency and a
+ * large attack surface for two integers. So they are a claim, and the only
+ * thing that rests on the claim is how much space the feed reserves before the
+ * picture arrives: a wrong pair makes the layout jump, which is the same thing
+ * that happens with no pair at all. Bounded so the claim cannot be absurd.
+ */
+export const MAX_POST_IMAGE_EDGE = 4096
+
+/**
+ * Are these usable dimensions for a post's image?
+ *
+ * Both present, both whole numbers, both inside the range the column allows.
+ * 0020's `posts_image_shape` constraint requires all three of url, width and
+ * height together or none, so a half-answer here has to be refused rather than
+ * stored with a null beside it.
+ *
+ * @param {unknown} width
+ * @param {unknown} height
+ */
+export function isPostImageSize(width, height) {
+  const w = Number(width)
+  const h = Number(height)
+  return (
+    Number.isInteger(w) &&
+    Number.isInteger(h) &&
+    w >= 1 &&
+    h >= 1 &&
+    w <= MAX_POST_IMAGE_EDGE &&
+    h <= MAX_POST_IMAGE_EDGE
+  )
+}
+
+/**
  * The first bytes of each format accepted, and what they really are.
  *
  * Checked because the declared type in a data URL is a claim by the sender.
@@ -106,4 +157,56 @@ export function decodeAvatar(dataUrl, maxBytes = MAX_AVATAR_BYTES) {
   if (signature.type !== declared) return { ok: false, reason: REJECTED_AVATAR.mismatch }
 
   return { ok: true, bytes, type: signature.type, ext: signature.ext }
+}
+
+/**
+ * Is this URL an image this account uploaded to the post-image bucket?
+ *
+ * The check the publish path applies to an image URL that arrived in a
+ * request body. It used to ask only for https and a path segment named after
+ * the bucket, on the argument that nothing but our own upload endpoint could
+ * produce a URL of that shape. Anybody can: `https://elsewhere.example/
+ * post-images/x.jpg` is that shape, and accepting it let a post carry an image
+ * hosted wherever its author liked - which hands that host the IP address of
+ * every reader who scrolls past, and lets the picture be swapped after the
+ * post is up.
+ *
+ * So the origin is checked, against the Supabase project this deployment is
+ * itself configured with. That differs between production, preview and local,
+ * which is fine: the handler only ever runs in one of them and compares with
+ * its own. With no project configured nothing passes, because there is then
+ * no upload this could have come from.
+ *
+ * And the folder is checked against the poster's own address, which is where
+ * the upload endpoint put it. Without that, one account could attach another
+ * account's uploaded picture to its own post.
+ *
+ * @param {unknown} value the URL from the request
+ * @param {{ supabaseUrl?: string, bucket: string, address: string }} expected
+ * @returns {boolean}
+ */
+export function isOwnStoredImageUrl(value, { supabaseUrl, bucket, address } = {}) {
+  if (typeof value !== 'string' || value.length > 500) return false
+  if (typeof supabaseUrl !== 'string' || !bucket || typeof address !== 'string' || !address) {
+    return false
+  }
+
+  let url
+  let home
+  try {
+    url = new URL(value)
+    home = new URL(supabaseUrl)
+  } catch {
+    return false
+  }
+
+  if (url.protocol !== 'https:' || url.origin !== home.origin) return false
+  if (url.username || url.password || url.search || url.hash) return false
+
+  const prefix = `/storage/v1/object/public/${bucket}/${address.toLowerCase()}/`
+  if (!url.pathname.startsWith(prefix)) return false
+
+  // One file name and nothing else: no further folders, no dot segments that
+  // survived parsing as encoded text.
+  return /^[A-Za-z0-9._-]+$/.test(url.pathname.slice(prefix.length))
 }
