@@ -1247,11 +1247,20 @@ async function wire(page, {
       return route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
     }
 
+    // Two pages, split down the middle, so the Saved tab's "Load more" has
+    // something to fetch. The ids are always the whole list, as on the server.
     const rows = saved ? FIXTURES[fixture]('posts') : []
+    const half = Math.ceil(rows.length / 2)
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset')) || 0
+    const pageRows = offset ? rows.slice(offset) : rows.slice(0, half)
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ posts: rows, ids: rows.map((r) => r.id) }),
+      body: JSON.stringify({
+        posts: pageRows,
+        ids: rows.map((r) => r.id),
+        next: !offset && rows.length > half ? half : null,
+      }),
     })
   })
 
@@ -2718,6 +2727,27 @@ await run('profile / the Saved tab lists what was saved', {
     // a Saved tab is by definition looking at.
     const filled = await page.locator('.feed-tool.is-saved').count()
     if (filled === 0) throw new Error('the Saved tab drew unsaved bookmarks')
+  },
+})
+
+await run('profile / the Saved tab loads the rest when asked', {
+  path: `/u/${ADDRESS}`,
+  fixture: 'richPosts',
+  saved: true,
+  steps: async (page) => {
+    await page.locator('.xp-tab', { hasText: /saved/i }).click()
+    await page.waitForSelector('.feed-panel .feed-post', { timeout: 8000 })
+    const before = await page.locator('.feed-panel .feed-post').count()
+
+    await page.locator('.feed-panel .chat-older', { hasText: /load more/i }).click()
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('.feed-panel .feed-post').length > n,
+      before,
+      { timeout: 8000 },
+    )
+
+    // The second page was the last, so the button has nothing left to offer.
+    await page.waitForSelector('.feed-panel .chat-older', { state: 'detached', timeout: 8000 })
   },
 })
 

@@ -161,12 +161,27 @@ async function unhide(req, res, db, moderator) {
     return res.status(503).json({ error: 'That could not be saved.' })
   }
 
-  await logAction(db, {
+  const recorded = await logAction(db, {
     actor: moderator,
     action: 'unhide_post',
     subjectPostId: id,
     subjectAddress: post.data.address || null,
   })
+
+  /*
+   * The one place a missing log entry is not just a gap in the record.
+   *
+   * maybeAutoHide leaves a post alone once a moderator has put it back, and
+   * the way it knows is this entry. Without it the restore holds only until
+   * the next report. So the moderator is told, and pressing again is safe:
+   * the update is the same update and the entry gets another chance.
+   */
+  if (!recorded) {
+    return res.status(503).json({
+      error:
+        'The post is back, but that could not be recorded, so a new report may hide it again. Try once more.',
+    })
+  }
 
   return res.status(200).json({ id, hidden: false })
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { decodeAvatar, REJECTED_AVATAR, MAX_AVATAR_BYTES, MAX_POST_IMAGE_EDGE, isPostImageSize } from './avatarUpload'
+import { decodeAvatar, REJECTED_AVATAR, MAX_AVATAR_BYTES, MAX_POST_IMAGE_EDGE, isPostImageSize, isOwnStoredImageUrl } from './avatarUpload'
 
 /*
  * Checking an uploaded picture.
@@ -122,5 +122,52 @@ describe('isPostImageSize', () => {
     expect(isPostImageSize({}, [])).toBe(false)
     expect(isPostImageSize(NaN, NaN)).toBe(false)
     expect(isPostImageSize(Infinity, 100)).toBe(false)
+  })
+})
+
+/*
+ * The check on an image URL that arrives in a post. The one it replaced asked
+ * only for https and a path segment named after the bucket, which any host can
+ * serve - and an image hotlinked from elsewhere tells that host who read the
+ * post.
+ */
+describe('isOwnStoredImageUrl', () => {
+  const ME = '0x' + 'a'.repeat(40)
+  const expected = { supabaseUrl: 'https://proj.supabase.co', bucket: 'post-images', address: ME }
+  const mine = `https://proj.supabase.co/storage/v1/object/public/post-images/${ME}/1700000000000-ab12cd.jpg`
+
+  it('accepts what the upload endpoint returns', () => {
+    expect(isOwnStoredImageUrl(mine, expected)).toBe(true)
+  })
+
+  it('refuses the same path on somebody else’s host', () => {
+    expect(isOwnStoredImageUrl('https://evil.example/post-images/x.jpg', expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('proj.supabase.co', 'evil.example'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('proj.', 'proj.supabase.co.evil.'), expected)).toBe(false)
+  })
+
+  it('refuses another account’s folder and another bucket', () => {
+    expect(isOwnStoredImageUrl(mine.replace(ME, '0x' + 'b'.repeat(40)), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('post-images', 'avatars'), expected)).toBe(false)
+  })
+
+  it('refuses anything but one plain file name under that folder', () => {
+    expect(isOwnStoredImageUrl(mine.replace('/1700', '/sub/1700'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(`${mine}?x=1`, expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace(`${ME}/`, `${ME}/..%2F`), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('https:', 'http:'), expected)).toBe(false)
+    expect(isOwnStoredImageUrl(mine.replace('https://', 'https://u:p@'), expected)).toBe(false)
+  })
+
+  it('refuses everything when the deployment has no project configured', () => {
+    expect(isOwnStoredImageUrl(mine, { ...expected, supabaseUrl: undefined })).toBe(false)
+    expect(isOwnStoredImageUrl(mine, { ...expected, supabaseUrl: 'not a url' })).toBe(false)
+    expect(isOwnStoredImageUrl(mine)).toBe(false)
+  })
+
+  it('refuses every shape that is not a URL', () => {
+    for (const value of [null, undefined, '', 7, {}, 'javascript:alert(1)', 'x'.repeat(600)]) {
+      expect(isOwnStoredImageUrl(value, expected)).toBe(false)
+    }
   })
 })

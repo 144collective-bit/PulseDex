@@ -1,5 +1,5 @@
 import { asAddress } from '../../src/utils/deployer.js'
-import { readFirstSeen } from '../../src/utils/walletAge.js'
+import { explorerAnswered, readFirstSeen } from '../../src/utils/walletAge.js'
 
 /**
  * When the chain first saw an address, according to the explorer.
@@ -52,12 +52,17 @@ const TIMEOUT_MS = 6000
  * that first sent something yesterday is three years old, and reading it as a
  * day old would be exactly the wrong answer.
  *
+ * `answered` says whether the explorer replied at all. A timeout, a 502 and a
+ * rate limit all leave `firstSeenAt` null, and so does an address with no
+ * transactions - but only the last of those is something learned, and the
+ * caller caches the two for very different lengths of time.
+ *
  * @param {unknown} value
- * @returns {Promise<string|null>}
+ * @returns {Promise<{ answered: boolean, firstSeenAt: string|null }>}
  */
 export async function findFirstSeen(value) {
   const address = asAddress(value)
-  if (!address) return null
+  if (!address) return { answered: false, firstSeenAt: null }
 
   const url =
     `${EXPLORER_API}?module=account&action=txlist&address=${address}` +
@@ -65,14 +70,15 @@ export async function findFirstSeen(value) {
 
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-    if (!res.ok) return null
+    if (!res.ok) return { answered: false, firstSeenAt: null }
 
     // The parsing is in src/utils/walletAge.js, where it can be checked
     // against a malformed payload without a network - which is most of what
     // can go wrong here.
-    return readFirstSeen(await res.json())
+    const payload = await res.json()
+    return { answered: explorerAnswered(payload), firstSeenAt: readFirstSeen(payload) }
   } catch (err) {
     console.error('walletAge: the explorer lookup failed:', err.message)
-    return null
+    return { answered: false, firstSeenAt: null }
   }
 }

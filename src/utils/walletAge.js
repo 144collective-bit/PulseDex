@@ -31,6 +31,70 @@ export const FRESH_WALLET_DAYS = 30
 const EARLIEST_PLAUSIBLE = 1_420_070_400 // 2015-01-01
 
 /**
+ * How long a lookup that found nothing is trusted for.
+ *
+ * A week. An address the explorer has no record of would otherwise be an
+ * outbound request on every view of that profile, forever.
+ */
+export const RECHECK_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * How long a lookup that got no answer at all is left alone.
+ *
+ * Fifteen minutes, not a week. "The explorer said this address has no
+ * transactions" and "the explorer did not say anything" used to be recorded
+ * the same way, which meant one timeout hid a three-year-old wallet's age -
+ * and a day-old wallet's "New wallet" flag, the thing this value is read for -
+ * from every visitor for seven days. The attempt is still recorded, so an
+ * outage is not repeated by everybody who opens the page; it is just not
+ * mistaken for an answer.
+ */
+export const RETRY_MS = 15 * 60 * 1000
+
+/**
+ * Whether the explorer answered the question, as opposed to failing to.
+ *
+ * Blockscout uses `status: "0"` for both, so the status cannot tell them
+ * apart. The shape of `result` can: an answer is a list, empty when there is
+ * nothing to list, and an error - a rate limit, a bad gateway rendered as
+ * JSON - carries a string or nothing at all.
+ *
+ * @param {unknown} payload whatever the explorer returned, already JSON
+ * @returns {boolean}
+ */
+export function explorerAnswered(payload) {
+  return Boolean(payload) && typeof payload === 'object' && Array.isArray(payload.result)
+}
+
+/**
+ * What to write in `first_seen_checked_at` after a lookup.
+ *
+ * One column has to carry two different waits, so a lookup that got no answer
+ * is recorded as having happened long enough ago that it comes due again in
+ * RETRY_MS rather than RECHECK_MS. The alternative was a second column and a
+ * migration to say the same thing.
+ *
+ * @param {boolean} answered whether the explorer actually replied
+ * @param {number} [now]
+ * @returns {string} an ISO timestamp
+ */
+export function checkedStamp(answered, now = Date.now()) {
+  return new Date(answered ? now : now - (RECHECK_MS - RETRY_MS)).toISOString()
+}
+
+/**
+ * Whether a lookup recorded at `checkedAt` is recent enough not to repeat.
+ *
+ * @param {unknown} checkedAt the stored `first_seen_checked_at`
+ * @param {number} [now]
+ * @returns {boolean}
+ */
+export function checkedRecently(checkedAt, now = Date.now()) {
+  const checked = Date.parse(typeof checkedAt === 'string' ? checkedAt : '')
+  return Number.isFinite(checked) && now - checked < RECHECK_MS
+}
+
+/**
  * The first transaction's timestamp, out of a Blockscout `txlist` response.
  *
  * Blockscout's v1 compatibility API answers `{ status, message, result }` and

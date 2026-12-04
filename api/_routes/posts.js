@@ -12,7 +12,7 @@ import {
 import { POST_WRITE_FIELDS } from '../../src/config/queries.js'
 import { resolveMentions, recordMentions, notifyReply } from '../_lib/notify.js'
 import { canEditPost, EDIT_REFUSED } from '../../src/utils/postEdit.js'
-import { isPostImageSize } from '../../src/utils/avatarUpload.js'
+import { isOwnStoredImageUrl, isPostImageSize } from '../../src/utils/avatarUpload.js'
 import { POST_IMAGE_BUCKET } from '../_lib/avatars.js'
 import { logAction } from '../_lib/moderation.js'
 
@@ -212,7 +212,7 @@ async function publish(req, res) {
   if (req.body?.image) {
     const { url, width, height } = req.body.image
 
-    if (!isPostImageSize(width, height) || !isOurImageUrl(url)) {
+    if (!isPostImageSize(width, height) || !isOurImageUrl(url, address)) {
       return res.status(400).json({ error: 'That image could not be attached.' })
     }
 
@@ -386,44 +386,40 @@ async function remove(req, res) {
     })
   }
 
+  /*
+   * Unpin it, if it was pinned.
+   *
+   * `profiles.pinned_post_id` is `on delete set null`, and this is not a
+   * delete - so without this the column goes on naming a post nobody can
+   * read. By the post's id rather than the caller's address, because a
+   * moderator removing somebody else's post is the other way a pin ends up
+   * pointing at nothing.
+   *
+   * Best effort. The post is gone either way, and the page already treats a
+   * pin it cannot load as no pin.
+   */
+  const unpin = await db.from('profiles').update({ pinned_post_id: null }).eq('pinned_post_id', id)
+  if (unpin.error) console.error('posts: clearing the pin failed:', unpin.error.message)
+
   return res.status(200).json({ id, removed: true })
 }
 
 /**
- * Is this URL one of our own post images?
+ * Is this URL one of this account's own post images?
  *
- * The narrow check the publish path applies to an image URL that arrived in a
- * body. It must be https, and its path must sit inside the post-image bucket
- * that api/_routes/posts/image.js writes to.
- *
- * Narrow on purpose. Accepting any https URL would let somebody publish a post
- * whose image is hotlinked from anywhere they like - which hands that host the
- * IP address of every reader who scrolls past the post, which is the exact
- * leak that link previews are fetched on the server to avoid. An image on a
- * post has to come from us for the same reason a preview does.
- *
- * The bucket name is matched as a whole path segment, so a bucket called
- * `post-images-evil` on somebody else's Supabase project does not satisfy it.
- * The host is not checked against our own project's, deliberately: the project
- * URL is an environment variable that differs between production, preview and
- * local, and a check that has to be right in three places is a check that
- * will be wrong in one. What this guarantees is the shape; what guarantees the
- * origin is that the only way to get a URL of this shape is to have uploaded
- * through our own endpoint.
+ * Accepting any https URL would let somebody publish a post whose image is
+ * hotlinked from anywhere they like - which hands that host the IP address of
+ * every reader who scrolls past the post, the exact leak that link previews
+ * are fetched on the server to avoid. The rule, and what was wrong with the
+ * looser one this replaced, is isOwnStoredImageUrl in
+ * src/utils/avatarUpload.js, where it has tests.
  */
-function isOurImageUrl(value) {
-  if (typeof value !== 'string' || value.length > 500) return false
-
-  let url
-  try {
-    url = new URL(value)
-  } catch {
-    return false
-  }
-
-  if (url.protocol !== 'https:') return false
-
-  return url.pathname.split('/').includes(POST_IMAGE_BUCKET)
+function isOurImageUrl(value, address) {
+  return isOwnStoredImageUrl(value, {
+    supabaseUrl: process.env.VITE_SUPABASE_URL,
+    bucket: POST_IMAGE_BUCKET,
+    address,
+  })
 }
 
 /**
@@ -465,6 +461,20 @@ async function edit(req, res) {
 
   const db = serviceClient()
   if (!db) return res.status(503).json({ error: 'Posting is not configured on this deployment.' })
+
+  /*
+   * The same blocklist read as publishing, and for the same reason. Without
+   * it a block stopped an account writing anything new and left it free to
+   * rewrite what it had just posted - so the five minutes after a moderator
+   * acts were five minutes in which the post they acted on could be changed
+   * into something nobody had read.
+   */
+  const blocked = await db.from('blocked').select('address').eq('address', address).maybeSingle()
+  if (blocked.error) {
+    console.error('posts: reading the blocklist failed:', blocked.error.message)
+    return res.status(503).json({ error: 'Posting is unavailable right now.' })
+  }
+  if (blocked.data) return res.status(403).json({ error: 'You cannot post here.' })
 
   const existing = await db
     .from('posts')
