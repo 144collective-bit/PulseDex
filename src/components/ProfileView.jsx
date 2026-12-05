@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { FEATURES } from '../config/features'
 import {
   User, Save, LogIn, LogOut,
   ShieldCheck, Volume2, VolumeX, Eye, EyeOff,
@@ -863,8 +864,21 @@ export default function ProfileView({ onOpenPublicProfile }) {
 
 
           <div className="profile-cards-grid-full">
-            <SectionCard icon={Zap} iconColor="var(--pulse-green)" title="Trading Preferences" subtitle="Global swap and DEX engine settings" noPadding>
+            {/*
+              Slippage and gas priority are settings for a swap, and there is
+              no swap while `dexSwapLive` is off. Offering them anyway asked
+              people to tune something that does nothing. They come back with
+              the flag; sound and privacy apply everywhere and stay.
+            */}
+            <SectionCard
+              icon={Zap}
+              iconColor="var(--pulse-green)"
+              title={FEATURES.dexSwapLive ? 'Trading Preferences' : 'Preferences'}
+              subtitle={FEATURES.dexSwapLive ? 'Global swap and DEX engine settings' : 'Sound and privacy, on this device'}
+              noPadding
+            >
               <div className="profile-prefs-list">
+                {FEATURES.dexSwapLive && (
                 <div className="profile-pref-row">
                   <div className="profile-pref-label-col">
                     <span className="profile-pref-title">Slippage Tolerance</span>
@@ -876,6 +890,7 @@ export default function ProfileView({ onOpenPublicProfile }) {
                     ))}
                   </div>
                 </div>
+                )}
                 <div className="profile-pref-row">
                   <div style={{ display:'flex', alignItems:'center', gap:10, flex:1 }}>
                     {preferences.soundFxEnabled ? <Volume2 size={15} style={{ color:'var(--pulse-cyan)' }} /> : <VolumeX size={15} style={{ color:'var(--text-muted)' }} />}
@@ -896,6 +911,7 @@ export default function ProfileView({ onOpenPublicProfile }) {
                   </div>
                   <ToggleSwitch checked={!!preferences.privacyMode} onChange={() => { updatePreferences({ privacyMode: !preferences.privacyMode }); triggerSound('toggle') }} />
                 </div>
+                {FEATURES.dexSwapLive && (
                 <div className="profile-pref-row">
                   <div style={{ display:'flex', alignItems:'center', gap:10, flex:1 }}>
                     <Zap size={15} style={{ color:'var(--pulse-yellow)' }} />
@@ -906,6 +922,7 @@ export default function ProfileView({ onOpenPublicProfile }) {
                   </div>
                   <ToggleSwitch checked={!!preferences.fastGasPriority} onChange={() => { updatePreferences({ fastGasPriority: !preferences.fastGasPriority }); triggerSound('toggle') }} />
                 </div>
+                )}
               </div>
             </SectionCard>
           </div>
