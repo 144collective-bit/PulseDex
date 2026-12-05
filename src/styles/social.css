@@ -248,6 +248,19 @@
   overflow-anchor: auto;
 }
 
+/*
+ * On the Social tab the room sits under the header, the ticker and the tab
+ * strip, about 470px of page before the first message. 60vh of scroll on top
+ * of that put the composer below the fold of a 900px laptop screen, so the
+ * one thing a room is for needed a scroll to reach. Here the span is what is
+ * left of the window instead, with the same floor and ceiling.
+ */
+@media (min-width: 641px) {
+  .social-view .chat-scroll {
+    height: clamp(300px, calc(100vh - 470px), 660px);
+  }
+}
+
 /* ── One message ── */
 
 .chat-row {
@@ -2182,7 +2195,9 @@
  * confirm they are following. Saying "Following" answers the question, and the
  * hover answers what pressing it would do.
  */
-.xp-btn.is-following .xp-btn-hover {
+/* Hidden everywhere but a hovered Following button. Hiding it only under
+   .is-following left every plain Follow button reading "Follow Unfollow". */
+.xp-btn .xp-btn-hover {
   display: none;
 }
 
@@ -2797,6 +2812,8 @@
 
 .notif-body {
   min-width: 0;
+  /* A name or a post with no spaces in it ran out of the row. */
+  overflow-wrap: anywhere;
 }
 
 .notif-line {
@@ -2870,6 +2887,29 @@ button.notif-excerpt {
   font-size: 10.5px;
   color: var(--text-muted);
   white-space: nowrap;
+}
+
+/* Empty and loading states in the social panels. Only the hint under them
+   had a rule, so the icon and the heading sat flush left over a centred
+   line. */
+.xp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.xp-empty > p {
+  margin: 0;
+}
+
+.xp-empty > svg {
+  color: var(--text-muted);
 }
 
 .xp-empty-hint {

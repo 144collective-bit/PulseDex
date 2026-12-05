@@ -12921,6 +12921,32 @@
   white-space: nowrap;
   border: none;
 }
+
+/*
+ * A button that is only "btn-sm" - claim a token, back to the board, load
+ * more, retry a chart. btn-sm sets a size and `border: none` and no colour,
+ * so these drew as the browser's own grey button on a black page. Matched on
+ * the whole attribute so the sized variants (btn-primary btn-sm, ...) keep
+ * their own look.
+ */
+button[class="btn-sm"],
+a[class="btn-sm"] {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-primary);
+}
+
+button[class="btn-sm"]:hover:not(:disabled),
+a[class="btn-sm"]:hover:not(:disabled) {
+  border-color: rgba(0, 229, 255, 0.45);
+  color: var(--pulse-cyan);
+}
+
+button[class="btn-sm"]:disabled,
+a[class="btn-sm"]:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 .btn-glow-pulse {
   /* Brand cyan-to-mint. The hardcoded blue-to-purple here overrode the themed
      .btn-primary because App.css loads after theme.css. */
