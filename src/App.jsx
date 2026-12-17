@@ -186,6 +186,16 @@ function MainApp() {
     if (account) openProfile({ address: account })
   }, [account, openProfile])
 
+  /*
+   * With the social section off, a public profile is not a page that exists.
+   * A pasted /u/ link lands on Home rather than on somebody's posts, and the
+   * buttons that lead there are not drawn (they get no handler below).
+   */
+  useEffect(() => {
+    if (!FEATURES.social && profileRoute) closeProfile()
+  }, [profileRoute, closeProfile])
+  const shownProfile = FEATURES.social ? profileRoute : null
+
   const selectTab = (tab) => {
     closeToken()
     // Same reasoning for the profile page: it gates the content area too, so
@@ -299,7 +309,7 @@ function MainApp() {
       <Navbar
         activeTab={activeTab}
         setActiveTab={selectTab}
-        onOpenPublicProfile={openMyProfile}
+        onOpenPublicProfile={FEATURES.social ? openMyProfile : undefined}
         onSelectPair={handleSelectPair}
         watchlistCount={watchlist.length}
         onOpenWalletModal={() => setShowWalletModal(true)}
@@ -321,9 +331,9 @@ function MainApp() {
         <Suspense fallback={<TabLoading />}>
         {/* A direct /token/<address> link takes over the content area; the tab
             shell stays mounted underneath so Back returns to it instantly. */}
-        {profileRoute ? (
+        {shownProfile ? (
           <ProfilePage
-            route={profileRoute}
+            route={shownProfile}
             onOpenProfile={openProfile}
             onClose={closeProfile}
           />
@@ -465,7 +475,7 @@ function MainApp() {
         )}
 
         {FEATURES.profile && activeTab === 'profile' && (
-          <ProfileView onOpenPublicProfile={openMyProfile} />
+          <ProfileView onOpenPublicProfile={FEATURES.social ? openMyProfile : undefined} />
         )}
 
         </>

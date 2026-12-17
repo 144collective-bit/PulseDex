@@ -14,6 +14,8 @@ import postsReport from './_routes/posts/report.js'
 import profile from './_routes/profile.js'
 import profileAvatar from './_routes/profile/avatar.js'
 import profileBanner from './_routes/profile/banner.js'
+import { FEATURES } from '../src/config/features.js'
+import { isRouteOff } from '../src/utils/socialGate.js'
 
 /**
  * Every API route, behind one serverless function.
@@ -124,7 +126,9 @@ export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost')
   const key = routeKey(url.searchParams.get('path') || url.pathname)
 
-  if (!key) {
+  // A switched-off section answers exactly as a route that does not exist,
+  // so it says nothing about what is behind the flag.
+  if (!key || isRouteOff(key, FEATURES)) {
     res.setHeader('Cache-Control', 'no-store')
     return res.status(404).json({ error: 'Not found.' })
   }
