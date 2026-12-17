@@ -71,15 +71,19 @@ export default async function handler(req, res) {
    * give every branch full write access to live data before anybody reviewed
    * it.
    */
-  const db = serviceClient()
-  const reader = db || anonClient()
-
   /*
-   * With the social section switched off nothing reads the database, and the
-   * keys may be gone on purpose. That is the expected state, so it passes -
-   * and says why, so a reader of the response is not left guessing.
+   * With the social section switched off nothing reads the database, so it is
+   * not asked anything - even when keys are still configured. Probing a
+   * database nobody uses can only produce false alarms: a paused project made
+   * every query here hang for a minute and turned the whole check red while
+   * the site itself was fine. Keys left behind are harmless and need no
+   * cleanup first.
    */
-  if (needsDatabase(FEATURES) || reader) {
+  const wanted = needsDatabase(FEATURES)
+  const db = wanted ? serviceClient() : null
+  const reader = wanted ? db || anonClient() : null
+
+  if (wanted) {
     checks.push({ name: 'supabase-configured', ok: Boolean(reader) })
   } else {
     checks.push({ name: 'supabase-configured', ok: true, note: 'not needed: the social section is off' })
