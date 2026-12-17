@@ -6,8 +6,10 @@
  * directly - a message could still be posted with curl. The router asks this
  * before dispatching, so the flag closes the server as well as the page.
  *
- * Profile routes are not in the list on purpose. The account settings page
- * still writes a name and a picture through them, and those stay.
+ * The profile routes are in the list too. A name, picture, bio and links
+ * were only ever published to the server so that chat could show them; the
+ * account settings page keeps them on the device either way, so with nowhere
+ * to show them there is nothing left to publish.
  */
 export const SOCIAL_ROUTES = Object.freeze([
   'chat/block',
@@ -17,6 +19,9 @@ export const SOCIAL_ROUTES = Object.freeze([
   'notifications',
   'posts',
   'posts/report',
+  'profile',
+  'profile/avatar',
+  'profile/banner',
 ])
 
 /**
@@ -30,4 +35,20 @@ export function isRouteOff(key, features) {
   if (!key) return false
   if (features?.social) return false
   return SOCIAL_ROUTES.includes(key)
+}
+
+/**
+ * Does this deployment need a database at all?
+ *
+ * Only the social section reads or writes one. With it switched off,
+ * Supabase can be unconfigured on purpose, and /api/health has to report
+ * that as the expected state rather than as a broken deployment - otherwise
+ * the smoke test after every deploy goes red and teaches everybody to ignore
+ * it.
+ *
+ * @param {{ social?: boolean }} features the feature flags
+ * @returns {boolean}
+ */
+export function needsDatabase(features) {
+  return Boolean(features?.social)
 }
