@@ -12,7 +12,7 @@ import { getNativePlsPrice } from '../services/dexscreener'
 import { useUserProfile } from '../context/UserProfileContext'
 
 export default function QuickSwap({ pair }) {
-  const { preferences, triggerSound } = useUserProfile()
+  const { preferences } = useUserProfile()
   const [fromAmount, setFromAmount] = useState('100000')
   const [slippage, setSlippage] = useState(preferences?.slippage || '0.5')
   const [customSlippage, setCustomSlippage] = useState(preferences?.customSlippage || '')

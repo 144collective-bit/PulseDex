@@ -6,7 +6,6 @@ import {
   ExternalLink,
   Check,
   AlertCircle,
-  Sparkles,
   ArrowRight,
   Zap,
   Lock,

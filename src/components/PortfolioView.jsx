@@ -17,9 +17,7 @@ import {
   Shield,
   ShieldAlert,
   ArrowUpDown,
-  Flame,
   Layers,
-  Sparkles,
 } from 'lucide-react'
 import { fetchWalletPortfolio, fetchTokenMetadata } from '../services/portfolio'
 import TokenLogo from './TokenLogo'

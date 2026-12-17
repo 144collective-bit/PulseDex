@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { jsonResponse, errorResponse } from '../test/fixtures'
+import { jsonResponse } from '../test/fixtures'
 
 /*
  * The market data service, which every surface in the app reads through -

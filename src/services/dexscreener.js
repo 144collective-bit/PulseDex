@@ -356,7 +356,7 @@ export async function getNativePlsPrice() {
       return parseFloat(pair.priceUsd)
     }
     return 0.00001455
-  } catch (err) {
+  } catch {
     return 0.00001455
   }
 }
@@ -382,7 +382,7 @@ export async function getPulseGasPrice() {
       return gwei.toFixed(0)
     }
     return '150'
-  } catch (err) {
+  } catch {
     return '150'
   }
 }

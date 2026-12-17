@@ -15,14 +15,12 @@ import {
   Copy,
   Check,
   Layers,
-  ExternalLink,
   X,
   ArrowRight,
   ShieldCheck,
-  TrendingDown as TrendDown,
 } from 'lucide-react'
 import TokenLogo from './TokenLogo'
-import { formatCryptoPrice, formatUsd, formatCompactCount, calculateTokenMarketScore } from '../utils/formatters'
+import { formatCryptoPrice, formatUsd, calculateTokenMarketScore } from '../utils/formatters'
 import { getCorePulseRank } from '../services/dexscreener'
 import { useEscapeKey } from '../hooks/useEscapeKey'
 

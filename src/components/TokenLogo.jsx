@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getTokenLogoUrl, TOKEN_LOGO_MAP } from '../utils/tokenLogos'
+import { TOKEN_LOGO_MAP } from '../utils/tokenLogos'
 import { plsfolioLogoUrl } from '../utils/plsfolioLogos'
 
 export default function TokenLogo({
