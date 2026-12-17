@@ -89,6 +89,7 @@ export default function PostThread({
    * exists so a second press gets an answer, and the endpoint treats a repeat
    * as success anyway.
    */
+  const [hideError, setHideError] = useState(null)
   const { actionError, reported, noteAlreadyReported, onRemove, onReport, onBlock } =
     usePostActions({
       onRemoved: (id) => setReplies((current) => current.filter((r) => r.id !== id)),
@@ -109,6 +110,7 @@ export default function PostThread({
    */
   const onToggleHide = async (id, on) => {
     try {
+      setHideError(null)
       await setPostHidden({ id, on })
       setReplies((current) =>
         current.map((r) =>
@@ -123,9 +125,14 @@ export default function PostThread({
             : r,
         ),
       )
-    } catch {
-      // Left as it was. The panel at /moderation reports failures properly,
-      // and that is where somebody doing this deliberately is working.
+    } catch (err) {
+      /*
+       * Said, where it used to be swallowed. The control is only on a
+       * moderator's screen, so nobody else sees the message - and a hide
+       * that failed without a word left an abusive post up while the
+       * person who acted on it believed it was gone.
+       */
+      setHideError(err.message)
     }
   }
 
@@ -192,9 +199,9 @@ export default function PostThread({
         </p>
       )}
 
-      {(actionError || reactions.error || bookmarks.error) && (
+      {(actionError || hideError || reactions.error || bookmarks.error) && (
         <p className="chat-error" role="alert">
-          {actionError || reactions.error || bookmarks.error}
+          {actionError || hideError || reactions.error || bookmarks.error}
         </p>
       )}
 
@@ -252,7 +259,9 @@ export default function PostThread({
                 canReact={reactions.canReact}
                 onToggleReaction={reactions.toggle}
                 onMute={onMute}
-                onToggleHide={onToggleHide}
+                /* Moderators only, as everywhere else this is passed. It went
+                   to every reader, who got a button that answered 404. */
+                onToggleHide={isModerator ? onToggleHide : undefined}
                 saved={bookmarks.isSaved(reply.id)}
                 onToggleSave={bookmarks.toggle || undefined}
                 onOpenPost={onOpenPost}

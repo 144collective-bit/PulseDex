@@ -140,20 +140,29 @@ async function mute(req, res, db, address) {
   }
 
   /*
-   * Both profile rows have to exist, because both columns reference one. The
-   * muter may have only ever read the site, and the muted account may be
-   * somebody whose posts are all we have seen of them - though in practice
-   * they have a row, since they posted.
+   * Both columns reference a profile row. The muter's is made if it is
+   * missing, since they may have only ever read the site. The other account's
+   * is not: it has to be there already.
+   *
+   * It used to be made too, which meant any signed-in account could create a
+   * profile row for any address on the chain, sixty a minute, by muting it -
+   * rows that then count as accounts everywhere profiles are listed. And
+   * there is nothing to mute about an address that has never been here: it
+   * has no posts to stop seeing.
    */
+  const known = await db.from('profiles').select('address').eq('address', target).maybeSingle()
+  if (known.error) {
+    console.error('mutes: reading the profile failed:', known.error.message)
+    return res.status(503).json({ error: 'That could not be saved.' })
+  }
+  if (!known.data) return res.status(404).json({ error: 'That account is not here.' })
+
   const profiles = await db
     .from('profiles')
-    .upsert([{ address }, { address: target }], {
-      onConflict: 'address',
-      ignoreDuplicates: true,
-    })
+    .upsert({ address }, { onConflict: 'address', ignoreDuplicates: true })
 
   if (profiles.error) {
-    console.error('mutes: ensuring the profile rows failed:', profiles.error.message)
+    console.error('mutes: ensuring the profile row failed:', profiles.error.message)
     return res.status(503).json({ error: 'That could not be saved.' })
   }
 

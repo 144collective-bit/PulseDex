@@ -127,10 +127,12 @@ create index if not exists posts_parent_idx
  * was only ever read by post, never by reactor.
  */
 
-/* Who this reader has reacted to, newest first. The date is in the key
-   because affinity only looks back ninety days. */
-create index if not exists post_reactions_by_reactor_idx
-  on public.post_reactions (address, created_at desc);
+/* Who this reader has reacted to, newest first: `post_reactions_address_idx`
+   from 0020 is already exactly that, (address, created_at desc). An earlier
+   draft of this file created the same index again under another name, which
+   bought nothing and made every reaction maintain two. The drop is for a
+   database that ran that draft; on any other it does nothing. */
+drop index if exists public.post_reactions_by_reactor_idx;
 
 /* Whose posts this reader saved. `post_bookmarks` is keyed (address, post_id)
    already, so this one is deliberately absent - the primary key serves it. */
@@ -163,17 +165,18 @@ notify pgrst, 'reload schema';
 -- ── Did it work? ────────────────────────────────────────────────────────────
 
 /*
- * One query, the shape every migration here ends with. Three rows, all true.
+ * One query, the shape every migration here ends with. Three rows, all true. The last is the index from 0020 that serves
+ * the reaction lookup, checked here because this file relies on it.
  */
 select 'posts_parent_id_fkey' as thing,
   exists (select 1 from pg_constraint
            where conname = 'posts_parent_id_fkey'
              and conrelid = 'public.posts'::regclass) as present
 union all
-select 'post_reactions_by_reactor_idx',
-  exists (select 1 from pg_indexes
-           where schemaname = 'public' and indexname = 'post_reactions_by_reactor_idx')
-union all
 select 'posts_by_author_replies_idx',
   exists (select 1 from pg_indexes
-           where schemaname = 'public' and indexname = 'posts_by_author_replies_idx');
+           where schemaname = 'public' and indexname = 'posts_by_author_replies_idx')
+union all
+select 'post_reactions_address_idx',
+  exists (select 1 from pg_indexes
+           where schemaname = 'public' and indexname = 'post_reactions_address_idx');

@@ -27,6 +27,7 @@ import {
   useTokenDetail,
 } from '../hooks/usePumpTires'
 import { useTokenRoom } from '../hooks/useTokenRoom'
+import { FEATURES } from '../config/features'
 import { plsToUsd, ipfsImageUrl } from '../services/pumptires'
 import { CANDLE_INTERVALS, TOKENS_FOR_SALE } from '../config/pumptires'
 import '../styles/trades.css'
@@ -149,7 +150,8 @@ export default function TrenchTokenModal({
   const { data: detail } = useTokenDetail(address)
   /* Only for the count beside the Chat tab. The conversation itself is read
      by the panel, from `messages`, and needs no row in `rooms` to exist. */
-  const room = useTokenRoom(address)
+  // No address, no request, while the social section is switched off.
+  const room = useTokenRoom(FEATURES.social ? address : null)
 
   const allTrades = txnData?.transactions || []
   const trades = whaleOnly
@@ -681,13 +683,17 @@ export default function TrenchTokenModal({
               question in a general room is asked of whoever happens to be
               reading.
             */}
-            <button
-              type="button"
-              className={`tm-tab ${tab === 'chat' ? 'active' : ''}`}
-              onClick={() => setTab('chat')}
-            >
-              CHAT{room?.messageCount ? ` (${formatCompactCount(room.messageCount)})` : ''}
-            </button>
+            {/* Not drawn while the social section is switched off: the token
+                page keeps its trades and holders, and loses only the room. */}
+            {FEATURES.social && (
+              <button
+                type="button"
+                className={`tm-tab ${tab === 'chat' ? 'active' : ''}`}
+                onClick={() => setTab('chat')}
+              >
+                CHAT{room?.messageCount ? ` (${formatCompactCount(room.messageCount)})` : ''}
+              </button>
+            )}
             {tab === 'trades' && (
               <button
                 type="button"
@@ -726,7 +732,7 @@ export default function TrenchTokenModal({
             </div>
           )}
 
-          {tab === 'chat' && <TokenRoom address={live.address} onOpenProfile={onOpenProfile} />}
+          {FEATURES.social && tab === 'chat' && <TokenRoom address={live.address} onOpenProfile={onOpenProfile} />}
 
           <div className={`tm-table-scroll ${tab === 'chat' ? 'is-hidden' : ''}`}>
             {tab === 'trades' &&

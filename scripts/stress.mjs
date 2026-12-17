@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 // The app's own sentences, read from the app, so this check cannot drift
 // from what the code can actually say.
 import { DB_MESSAGES } from '../src/utils/dbError.js'
+import { FEATURES } from '../src/config/features.js'
 
 /**
  * Drive every surface in the app, on hostile data, and report what breaks.
@@ -1247,11 +1248,20 @@ async function wire(page, {
       return route.fulfill({ status: 201, contentType: 'application/json', body: '{"saved":true}' })
     }
 
+    // Two pages, split down the middle, so the Saved tab's "Load more" has
+    // something to fetch. The ids are always the whole list, as on the server.
     const rows = saved ? FIXTURES[fixture]('posts') : []
+    const half = Math.ceil(rows.length / 2)
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset')) || 0
+    const pageRows = offset ? rows.slice(offset) : rows.slice(0, half)
     return route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ posts: rows, ids: rows.map((r) => r.id) }),
+      body: JSON.stringify({
+        posts: pageRows,
+        ids: rows.map((r) => r.id),
+        next: !offset && rows.length > half ? half : null,
+      }),
     })
   })
 
@@ -1441,8 +1451,32 @@ async function wire(page, {
 const results = []
 
 /** Open the app in one configuration, drive it, and collect every failure. */
+/*
+ * The scenarios that drive the social section.
+ *
+ * With the section switched off (features.js) the surfaces they drive are
+ * gone on purpose, so they are skipped rather than left to fail on a button
+ * that is not there. What off has to mean instead - no tab, no bell, no chat
+ * on a token page, and every social link landing on Home - is checked by the
+ * "social off" scenarios below, which run only then.
+ */
+const SOCIAL_SCENARIO = [
+  /^(chat|composer|discover|feed|mentions|moderation|notifications|posts|profile|rooms|share|trending|token page|screener|chrome|history) \//,
+  /Chat >|social tabs/,
+  /^account \/ (My public profile|the holdings switch|the muted list)/,
+  /^db 500 \/ (a follow list|a profile and its tabs)/,
+  /^nasty data \/ posts/,
+]
+const SOCIAL_PATH = /^\/(u|r|p|me|notifications|feed|rooms|discover|trending)(\/|$)/
+
+function skippedWhileOff(name, path) {
+  if (FEATURES.social) return false
+  return SOCIAL_SCENARIO.some((re) => re.test(name)) || SOCIAL_PATH.test(path)
+}
+
 async function run(name, { viewport = DESKTOP, path = '/', steps, ...opts } = {}) {
   if (ONLY && !name.includes(ONLY)) return
+  if (skippedWhileOff(name, path)) return
   const page = await browser.newPage({ viewport })
   const errors = []
 
@@ -1627,13 +1661,65 @@ const bell = async (page) => {
 
 /* ------------------------------------------------------------ scenarios -- */
 
-const TABS = ['Home', 'Screener', 'Trenches', 'Social', 'Portfolio']
+const TABS = ['Home', 'Screener', 'Trenches', ...(FEATURES.social ? ['Social'] : []), 'Portfolio']
 /*
  * The three the row offers. My Profile and Notifications left it in the
  * flattening - they are reached from the account menu and the bell, and are
  * covered by their own scenarios below rather than by walking the strip.
  */
-const SOCIAL = ['Rooms', 'Discover']
+const SOCIAL = FEATURES.social ? ['Rooms', 'Discover'] : []
+
+if (!FEATURES.social) {
+  await run('social off / no Social tab and no bell', {
+    steps: async (page) => {
+      if (await page.locator('.btn-tab', { hasText: 'Social' }).count()) throw new Error('the Social tab is still in the nav')
+      if (await page.locator('.notif-bell').count()) throw new Error('the notification bell is still drawn')
+    },
+  })
+
+  await run('social off / no Social on a phone', {
+    viewport: PHONE,
+    steps: async (page) => {
+      if (await page.locator('.mobile-nav-item', { hasText: 'Social' }).count()) throw new Error('Social is still in the bottom nav')
+    },
+  })
+
+  await run('social off / no public profile in the account menu', {
+    steps: async (page) => {
+      await page.locator('.account-btn').first().click()
+      await page.waitForTimeout(350)
+      if (await page.locator('.account-menu-item', { hasText: 'My public profile' }).count()) {
+        throw new Error('"My public profile" is still in the account menu')
+      }
+    },
+  })
+
+  // Opened with page.goto inside the step, because run() itself skips any
+  // path that belongs to the section.
+  for (const link of [`/u/${ADDRESS}`, '/u/@degen', '/r/lounge', '/p/7', '/notifications', '/me', '/feed']) {
+    await run(`social off / ${link} lands on Home`, {
+      steps: async (page) => {
+        await page.goto(`${BASE}${link}`, { waitUntil: 'domcontentloaded' })
+        await page.waitForTimeout(1500)
+        const at = new URL(page.url()).pathname
+        if (at !== '/') throw new Error(`stayed on ${at}`)
+        if (await page.locator('.social-tabs, .xp-banner').count()) throw new Error('a social page was drawn')
+      },
+    })
+  }
+
+  await run('social off / a token page keeps everything but the chat', {
+    path: `/token/${ADDRESS}`,
+    token: true,
+    steps: async (page) => {
+      await page.waitForTimeout(1500)
+      const tabs = (await page.locator('.tm-tab').allInnerTexts()).map((t) => t.trim().toUpperCase())
+      if (!tabs.some((t) => t.startsWith('TRADES'))) throw new Error('the token page lost its trades tab')
+      if (tabs.some((t) => t.startsWith('CHAT'))) throw new Error('the token page still offers chat')
+      if (await page.locator('.token-room, .token-claim').count()) throw new Error('a token room was drawn')
+    },
+  })
+}
 
 // Every tab, signed in, on ordinary data. The floor.
 for (const t of TABS) await run(`desktop / ${t}`, { steps: tab(t) })
@@ -1667,7 +1753,12 @@ await run('db 500 / Profile settings', {
   apiStatus: 500,
   steps: accountMenu('Profile settings'),
   errorState: false,
-  expectText: 'could not be loaded, so saving will leave them as they are',
+  // With the social section off the form never reads the server - links
+  // and all stay on the device - so there is no failed read to warn about,
+  // and a failing server must simply not stop the form from drawing.
+  expectText: FEATURES.social
+    ? 'could not be loaded, so saving will leave them as they are'
+    : 'Identity & Profile',
 })
 
 // Direct routes, opened cold, with no tab clicked first.
@@ -2718,6 +2809,27 @@ await run('profile / the Saved tab lists what was saved', {
     // a Saved tab is by definition looking at.
     const filled = await page.locator('.feed-tool.is-saved').count()
     if (filled === 0) throw new Error('the Saved tab drew unsaved bookmarks')
+  },
+})
+
+await run('profile / the Saved tab loads the rest when asked', {
+  path: `/u/${ADDRESS}`,
+  fixture: 'richPosts',
+  saved: true,
+  steps: async (page) => {
+    await page.locator('.xp-tab', { hasText: /saved/i }).click()
+    await page.waitForSelector('.feed-panel .feed-post', { timeout: 8000 })
+    const before = await page.locator('.feed-panel .feed-post').count()
+
+    await page.locator('.feed-panel .chat-older', { hasText: /load more/i }).click()
+    await page.waitForFunction(
+      (n) => document.querySelectorAll('.feed-panel .feed-post').length > n,
+      before,
+      { timeout: 8000 },
+    )
+
+    // The second page was the last, so the button has nothing left to offer.
+    await page.waitForSelector('.feed-panel .chat-older', { state: 'detached', timeout: 8000 })
   },
 })
 

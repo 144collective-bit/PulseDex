@@ -68,6 +68,11 @@ function toPerson(row) {
  * Paged on `created_at` rather than an offset. Two follows in the same
  * millisecond would make an offset page skip or repeat somebody; a cursor can
  * at worst show one of them twice, and the caller merges by address.
+ *
+ * Which is only true of an inclusive cursor, and this one used to be
+ * exclusive: "older than the last row" drops anybody who shares that row's
+ * timestamp across the page boundary, and they are then in the count and in
+ * no list. So the last row comes back again and is merged away.
  */
 async function page({ table, select, filterColumn, address, before, limit }) {
   if (!hasSupabase || !address) return { people: [], hasMore: false }
@@ -79,8 +84,7 @@ async function page({ table, select, filterColumn, address, before, limit }) {
     .order('created_at', { ascending: false })
     .limit(limit)
 
-  // Exclusive, so the row the cursor came from is not returned again.
-  if (before) query = query.lt('created_at', before)
+  if (before) query = query.lte('created_at', before)
 
   const { data, error } = await query
   if (error) throw dbError(error, 'load this list of people')

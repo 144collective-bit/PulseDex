@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Loader2 } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Loader2 } from 'lucide-react'
 import PostCard from './PostCard'
 import { useIsModerator } from '../../hooks/useIsModerator'
 import { useSiweAuth } from '../../context/SiweAuthContext'
@@ -8,7 +8,7 @@ import { usePostReactions } from '../../hooks/usePostReactions'
 import { useBookmarks } from '../../hooks/useBookmarks'
 
 /**
- * A list of posts somebody asked for, with no composer and no paging.
+ * A list of posts somebody asked for, with no composer.
  *
  * Used by the two profile tabs that are not a feed: Reacted and Saved. Both
  * are a fixed set fetched once - "the posts this account reacted to", "the
@@ -23,7 +23,11 @@ import { useBookmarks } from '../../hooks/useBookmarks'
  * hole in moderation exactly where somebody had collected things.
  *
  * @param {object} props
- * @param {() => Promise<Array<{ post: object, badge?: string }>>} props.load
+ * `load` answers either with the whole list, or with one page of it and where
+ * the next page starts (`{ entries, next }`). The second is for Saved, which
+ * can run to hundreds; the list then offers "Load more" until `next` is null.
+ *
+ * @param {(from?: number) => Promise<Array<{ post: object, badge?: string }> | { entries: Array<{ post: object, badge?: string }>, next: number | null }>} props.load
  * @param {string} props.empty what to say when there is nothing
  * @param {string} [props.loading] what to say while fetching
  */
@@ -34,6 +38,10 @@ export default function PostList({ load, empty, loading = 'Loading posts', onOpe
   const [entries, setEntries] = useState([])
   const [status, setStatus] = useState('loading')
   const [error, setError] = useState(null)
+  // Where the next page starts, when the loader pages; null when there is no more.
+  const [next, setNext] = useState(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [moreError, setMoreError] = useState(null)
 
   const posts = entries.map((entry) => entry.post)
   const reactions = usePostReactions(posts)
@@ -49,11 +57,14 @@ export default function PostList({ load, empty, loading = 'Loading posts', onOpe
   useEffect(() => {
     let alive = true
     setStatus('loading')
+    setNext(null)
+    setMoreError(null)
 
     load()
       .then((found) => {
         if (!alive) return
-        setEntries(found)
+        setEntries(Array.isArray(found) ? found : found.entries)
+        setNext(Array.isArray(found) ? null : found.next)
         setStatus('ready')
       })
       .catch((err) => {
@@ -66,6 +77,26 @@ export default function PostList({ load, empty, loading = 'Loading posts', onOpe
       alive = false
     }
   }, [load])
+
+  const onLoadMore = useCallback(async () => {
+    if (next === null || loadingMore) return
+    setLoadingMore(true)
+    setMoreError(null)
+    try {
+      const found = await load(next)
+      setEntries((current) => {
+        // A post saved since the first page shifts the rest along by one, so
+        // the same post can arrive twice. Keep the one already shown.
+        const held = new Set(current.map((e) => e.post.id))
+        return [...current, ...found.entries.filter((e) => !held.has(e.post.id))]
+      })
+      setNext(found.next)
+    } catch (err) {
+      setMoreError(err.message)
+    } finally {
+      setLoadingMore(false)
+    }
+  }, [load, next, loadingMore])
 
   const onEdited = useCallback((updated) => {
     setEntries((current) =>
@@ -95,13 +126,13 @@ export default function PostList({ load, empty, loading = 'Loading posts', onOpe
 
   return (
     <div className="feed-panel">
-      {(actionError || reactions.error || bookmarks.error) && (
+      {(actionError || reactions.error || bookmarks.error || moreError) && (
         <p className="chat-error" role="alert">
-          {actionError || reactions.error || bookmarks.error}
+          {actionError || reactions.error || bookmarks.error || moreError}
         </p>
       )}
 
-      {entries.length === 0 ? (
+      {entries.length === 0 && next !== null ? null : entries.length === 0 ? (
         <p className="chat-empty">{empty}</p>
       ) : (
         entries.map(({ post, badge }) => (
@@ -139,6 +170,18 @@ export default function PostList({ load, empty, loading = 'Loading posts', onOpe
             />
           </div>
         ))
+      )}
+
+      {next !== null && (
+        <button
+          type="button"
+          className="chat-older font-mono"
+          onClick={onLoadMore}
+          disabled={loadingMore}
+        >
+          {loadingMore ? <Loader2 size={12} className="chat-spin" /> : <ChevronDown size={12} />}
+          {loadingMore ? 'Loading' : 'Load more'}
+        </button>
       )}
     </div>
   )

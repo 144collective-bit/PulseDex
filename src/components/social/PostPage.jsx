@@ -44,6 +44,7 @@ export default function PostPage({ id, onOpenProfile, onOpenPost }) {
    */
   const onToggleHide = async (id, on) => {
     try {
+      setHideError(null)
       await setPostHidden({ id, on })
       setPost((current) =>
         current && current.id === id
@@ -62,9 +63,14 @@ export default function PostPage({ id, onOpenProfile, onOpenPost }) {
             }
           : current,
       )
-    } catch {
-      // Left as it was. The panel at /moderation reports failures properly,
-      // and that is where somebody doing this deliberately is working.
+    } catch (err) {
+      /*
+       * Said, where it used to be swallowed. The control is only on a
+       * moderator's screen, so nobody else sees the message - and a hide
+       * that failed without a word left an abusive post up while the
+       * person who acted on it believed it was gone.
+       */
+      setHideError(err.message)
     }
   }
 
@@ -81,6 +87,7 @@ export default function PostPage({ id, onOpenProfile, onOpenPost }) {
    * than taken out of a list. The reader stays where they are and is told,
    * which beats a blank panel or a bounce back to the feed.
    */
+  const [hideError, setHideError] = useState(null)
   const { actionError, reported, noteAlreadyReported, onRemove, onReport, onBlock } =
     usePostActions({ onRemoved: () => setStatus('gone') })
 
@@ -144,10 +151,10 @@ export default function PostPage({ id, onOpenProfile, onOpenPost }) {
 
   return (
     <div className="xp-panel">
-      {(actionError || reactions.error || bookmarks.error) && (
+      {(actionError || hideError || reactions.error || bookmarks.error) && (
         <p className="chat-notice" role="alert">
           <AlertTriangle size={15} />
-          <span>{actionError || reactions.error || bookmarks.error}</span>
+          <span>{actionError || hideError || reactions.error || bookmarks.error}</span>
         </p>
       )}
 

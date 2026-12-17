@@ -243,7 +243,7 @@ async function readPin(db, address, value) {
 
   const { data, error } = await db
     .from('posts')
-    .select('id, address')
+    .select('id, address, parent_id')
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
@@ -258,6 +258,13 @@ async function readPin(db, address, value) {
   // The whole reason this function exists.
   if (data.address !== address) {
     return { error: 'You can only pin your own posts.', status: 403 }
+  }
+
+  // The page only offers the control on a post, and this is where that stops
+  // being a property of the page. A reply at the top of a profile is half a
+  // conversation with the other half missing.
+  if (data.parent_id !== null && data.parent_id !== undefined) {
+    return { error: 'Only a post can be pinned, not a reply.', status: 400 }
   }
 
   return { id: data.id }

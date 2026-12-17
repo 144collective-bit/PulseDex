@@ -21,6 +21,9 @@
  * working site as broken.
  */
 
+import { FEATURES } from '../src/config/features.js'
+import { isRouteOff } from '../src/utils/socialGate.js'
+
 const base = (process.argv[2] || process.env.SMOKE_URL || '').replace(/\/+$/, '')
 const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET || ''
 
@@ -71,6 +74,19 @@ const ROUTES = [
   // and something is reaching a handler it should not.
   { path: '/api/definitely-not-a-route', accept: [404], describe: 'unknown route 404s' },
 ]
+
+/*
+ * A switched-off route answers 404 on purpose (src/utils/socialGate.js), so
+ * while it is closed that is the answer to expect - and the only one. A 401
+ * from a closed route would mean the gate is not there, which is the failure
+ * worth catching. The router names its routes without /api/.
+ */
+for (const route of ROUTES) {
+  if (isRouteOff(route.path.replace(/^\/api\//, ''), FEATURES)) {
+    route.accept = [404]
+    route.describe += ', switched off'
+  }
+}
 
 let failures = 0
 

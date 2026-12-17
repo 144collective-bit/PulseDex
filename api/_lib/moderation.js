@@ -51,7 +51,7 @@ import { shouldAutoHide } from '../../src/utils/autoHide.js'
  * @param {number|null} [entry.evidence]
  */
 export async function logAction(db, entry) {
-  if (!db || !entry?.action) return
+  if (!db || !entry?.action) return false
 
   try {
     const { error } = await db.from('moderation_log').insert({
@@ -73,9 +73,13 @@ export async function logAction(db, entry) {
        */
       const missing = error.code === '42P01' ? ' (has 0021 been run?)' : ''
       console.error(`moderation log: ${entry.action} not recorded${missing}:`, error.message)
+      return false
     }
+
+    return true
   } catch (err) {
     console.error(`moderation log: ${entry.action} not recorded:`, err.message)
+    return false
   }
 }
 
@@ -116,6 +120,32 @@ export async function maybeAutoHide(db, postId, admins) {
     // explains why `alreadyHidden` must not re-trigger: a second entry would
     // attribute a moderator's hide to reports.
     if (post.data.deleted_at || post.data.hidden_at) return false
+
+    /*
+     * A moderator has already read this one and put it back, and that is the
+     * end of the matter as far as a threshold is concerned.
+     *
+     * Without this the reports that hid it the first time are still there and
+     * still add up, so the next report - including a second press from
+     * somebody who had already reported it, which reaches here through the
+     * duplicate path - hid it again. One click overturning a person's
+     * decision, as often as anybody liked, is the brigading tool this was
+     * written not to be. A moderator can still hide it by hand.
+     *
+     * Fails closed: if the log cannot be read, nothing is hidden.
+     */
+    const restored = await db
+      .from('moderation_log')
+      .select('id')
+      .eq('action', 'unhide_post')
+      .eq('subject_post_id', postId)
+      .limit(1)
+
+    if (restored.error) {
+      console.error('auto-hide: reading the log failed:', restored.error.message)
+      return false
+    }
+    if (restored.data && restored.data.length > 0) return false
 
     /*
      * The reporters, each with the first-seen date 0019 caches on their

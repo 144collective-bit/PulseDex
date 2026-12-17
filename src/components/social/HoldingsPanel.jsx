@@ -42,7 +42,15 @@ export default function HoldingsPanel({ address, isMine }) {
     fetchWalletPortfolio(address)
       .then((portfolio) => {
         if (!active) return
-        setState({ status: 'ready', holdings: visibleHoldings(portfolio?.tokens) })
+        // fetchWalletPortfolio resolves even when it could not read the chain,
+        // with an empty list and `failed` set. Without this check that became
+        // "$0.00 - Nothing here worth listing" under somebody's name, which
+        // is a wrong thing to publish about a wallet nobody managed to read.
+        if (!portfolio || portfolio.failed) {
+          setState({ status: 'failed', holdings: null })
+          return
+        }
+        setState({ status: 'ready', holdings: visibleHoldings(portfolio.tokens) })
       })
       .catch(() => {
         // One line of a profile. A failure says so and says nothing else -

@@ -112,6 +112,7 @@ export default function FeedPanel({
 
   /* Removing, reporting and blocking, shared with the single-post page so
      the two cannot drift. See src/hooks/usePostActions.js. */
+  const [hideError, setHideError] = useState(null)
   const { actionError, reported, noteAlreadyReported, onRemove, onReport, onBlock } =
     usePostActions({ onRemoved: remove })
 
@@ -140,6 +141,7 @@ export default function FeedPanel({
     async (id, on) => {
       const post = posts.find((row) => row.id === id)
       try {
+        setHideError(null)
         await setPostHidden({ id, on })
         if (post) {
           replace({
@@ -150,13 +152,14 @@ export default function FeedPanel({
             hiddenBy: on ? account || null : null,
           })
         }
-      } catch {
+      } catch (err) {
         /*
-         * Swallowed, and the post left as it was. The alternative is an error
-         * banner over a feed for a control only a handful of accounts can see
-         * - and the panel at /moderation reports failures properly, which is
-         * where somebody doing this deliberately is working.
+         * Said, where it used to be swallowed. The control is only on a
+         * moderator's screen, so nobody else sees the message - and a hide
+         * that failed without a word left an abusive post up while the
+         * person who acted on it believed it was gone.
          */
+        setHideError(err.message)
       }
     },
     [posts, replace, account],
@@ -259,9 +262,9 @@ export default function FeedPanel({
         />
       )}
 
-      {(actionError || reactions.error || bookmarks.error) && (
+      {(actionError || hideError || reactions.error || bookmarks.error) && (
         <p className="chat-error" role="alert">
-          {actionError || reactions.error || bookmarks.error}
+          {actionError || hideError || reactions.error || bookmarks.error}
         </p>
       )}
 

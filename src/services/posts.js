@@ -752,8 +752,9 @@ export async function uploadPostImage({ dataUrl, width, height }) {
  * of what somebody is interested in but has not said anything about, which on
  * a site about which tokens to buy is more revealing than their posts.
  */
-export async function fetchBookmarks({ limit = PAGE_SIZE } = {}) {
-  const res = await fetch(`/api/posts/bookmarks?limit=${encodeURIComponent(limit)}`, {
+export async function fetchBookmarks({ limit = PAGE_SIZE, offset = 0 } = {}) {
+  const query = `limit=${encodeURIComponent(limit)}${offset ? `&offset=${encodeURIComponent(offset)}` : ''}`
+  const res = await fetch(`/api/posts/bookmarks?${query}`, {
     credentials: 'same-origin',
   })
 
@@ -768,6 +769,8 @@ export async function fetchBookmarks({ limit = PAGE_SIZE } = {}) {
     // Ids as well as posts, so a feed elsewhere can draw the saved state on
     // its rows without asking again.
     ids: Array.isArray(payload.ids) ? payload.ids : [],
+    // Where the next page starts, or null when there is no more.
+    next: Number.isInteger(payload.next) ? payload.next : null,
   }
 }
 

@@ -108,8 +108,18 @@ export async function fetchWalletPortfolio(walletAddress, customTokens = []) {
 
   try {
     // 1. Fetch Native PLS balance and PulseChain price
+    // Whether either read of the wallet itself came back. Each one failing is
+    // survivable on its own - the other still says something true - but with
+    // both gone what is left is an empty list that nobody actually read, and
+    // a caller showing it under somebody's name needs to know the difference.
+    let nativeFailed = false
+    let scanFailed = false
+
     const [nativeBalanceBigInt, plsPair] = await Promise.all([
-      client.getBalance({ address: normalizedAddress }).catch(() => 0n),
+      client.getBalance({ address: normalizedAddress }).catch(() => {
+        nativeFailed = true
+        return 0n
+      }),
       getPulsePair(DEFAULT_PAIR_ADDRESS).catch(() => null),
     ])
 
@@ -126,6 +136,7 @@ export async function fetchWalletPortfolio(walletAddress, customTokens = []) {
         pulseScanTokens = scanData.items
       }
     } catch (scanErr) {
+      scanFailed = true
       console.warn('[Portfolio] PulseScan address tokens fetch failed, using RPC fallback:', scanErr.message)
     }
 
@@ -287,14 +298,20 @@ export async function fetchWalletPortfolio(walletAddress, customTokens = []) {
       totalUsd,
       totalPls,
       tokens: tokensWithPct,
+      failed: nativeFailed && scanFailed,
     }
   } catch (err) {
     console.error('fetchWalletPortfolio fatal error:', err)
+    // Still resolves rather than throwing, because the portfolio page was
+    // built on that. `failed` is for a caller that must not present "we could
+    // not look" as "there is nothing there" - the holdings panel on a public
+    // profile, which would otherwise announce an empty wallet.
     return {
       address: normalizedAddress,
       totalUsd: 0,
       totalPls: 0,
       tokens: [],
+      failed: true,
     }
   }
 }

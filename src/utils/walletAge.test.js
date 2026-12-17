@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   FRESH_WALLET_DAYS,
+  RECHECK_MS,
+  RETRY_MS,
+  checkedRecently,
+  checkedStamp,
+  explorerAnswered,
   isFreshWallet,
   readFirstSeen,
   walletAgeDays,
@@ -138,5 +143,53 @@ describe('isFreshWallet', () => {
   it('is false when the age is unknown, never true', () => {
     expect(isFreshWallet(null, NOW)).toBe(false)
     expect(isFreshWallet('nonsense', NOW)).toBe(false)
+  })
+})
+
+/*
+ * "No transactions" and "no reply" both leave the date null, and they used to
+ * be cached identically - so one explorer timeout hid a wallet's age, and a
+ * new wallet's flag, from everybody for a week.
+ */
+describe('explorerAnswered', () => {
+  it('is true for a list, including an empty one', () => {
+    expect(explorerAnswered(txlist([{ timeStamp: String(MARCH_2024) }]))).toBe(true)
+    expect(explorerAnswered({ status: '0', message: 'No transactions found', result: [] })).toBe(true)
+  })
+
+  it('is false when the explorer errored inside a 200', () => {
+    expect(explorerAnswered({ status: '0', message: 'NOTOK', result: 'Max rate limit reached' })).toBe(false)
+    expect(explorerAnswered({ status: '0', message: 'NOTOK', result: null })).toBe(false)
+    expect(explorerAnswered({ message: 'Something went wrong.' })).toBe(false)
+  })
+
+  it('is false for every shape that is not a response', () => {
+    for (const value of [null, undefined, '', 'nope', 7, [], true]) {
+      expect(explorerAnswered(value)).toBe(false)
+    }
+  })
+})
+
+describe('checkedStamp and checkedRecently', () => {
+  it('trusts an answer for the whole window', () => {
+    const stamp = checkedStamp(true, NOW)
+    expect(stamp).toBe(new Date(NOW).toISOString())
+    expect(checkedRecently(stamp, NOW + RECHECK_MS - 1)).toBe(true)
+    expect(checkedRecently(stamp, NOW + RECHECK_MS)).toBe(false)
+  })
+
+  it('leaves a lookup that got no answer alone only briefly', () => {
+    const stamp = checkedStamp(false, NOW)
+    // Still recorded, so the next visitor does not repeat a failing request...
+    expect(checkedRecently(stamp, NOW + 1)).toBe(true)
+    expect(checkedRecently(stamp, NOW + RETRY_MS - 1)).toBe(true)
+    // ...but due again in minutes, not in a week.
+    expect(checkedRecently(stamp, NOW + RETRY_MS)).toBe(false)
+  })
+
+  it('treats a missing or unreadable stamp as never checked', () => {
+    for (const value of [null, undefined, '', 'not a date', 0, {}]) {
+      expect(checkedRecently(value, NOW)).toBe(false)
+    }
   })
 })

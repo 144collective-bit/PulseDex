@@ -28,6 +28,7 @@ import { MAX_LINKS, normaliseLink } from '../utils/profileFields'
 import { hasSupabase } from '../config/supabase'
 import { useMutes } from '../hooks/useMutes'
 import { formatAddress } from '../utils/formatters'
+import { FEATURES } from '../config/features'
 
 function ToggleSwitch({ checked, onChange }) {
   return (
@@ -222,9 +223,11 @@ export default function ProfileView({ onOpenPublicProfile }) {
   const [holdingsError, setHoldingsError] = useState('')
   const bannerInputRef = useRef(null)
 
-  // Whether publishing is possible at all here. On a deployment with no
-  // database the chat is not offered, so neither is this.
-  const canPublish = isSignedIn && hasSupabase
+  // Whether publishing is possible at all here. Publishing puts a picture
+  // and links in front of the chat, so with no database, or with the social
+  // section switched off, there is nothing to publish to and the form keeps
+  // everything on this device.
+  const canPublish = FEATURES.social && isSignedIn && hasSupabase
 
   useEffect(() => {
     if (!canPublish) {

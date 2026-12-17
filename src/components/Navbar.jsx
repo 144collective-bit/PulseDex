@@ -296,7 +296,8 @@ export default function Navbar({
           {/* The unread count, on every tab rather than inside the section
               it belongs to - see NotificationBell for why that move was the
               whole point of it. */}
-          <NotificationBell onOpen={onOpenNotifications} />
+          {/* No bell with nothing to ring for: the social section is off. */}
+          {onOpenNotifications && <NotificationBell onOpen={onOpenNotifications} />}
 
           {/* One account control. Signed out it reads "Sign in"; signed in it
               becomes the identity and the way into the profile. The $DEX buy

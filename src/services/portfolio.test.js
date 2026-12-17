@@ -238,6 +238,39 @@ describe('fetchWalletPortfolio', () => {
     expect(result).toMatchObject({ address: WALLET })
     expect(Array.isArray(result.tokens)).toBe(true)
   })
+
+  /*
+   * The function resolves whatever happens, which the portfolio page relies
+   * on. `failed` is for the holdings panel on a public profile, where an empty
+   * list that nobody actually read would be published as "this wallet is
+   * empty".
+   */
+  it('says so when neither the balance nor the token list could be read', async () => {
+    publicClient.getBalance.mockRejectedValue(new Error('rpc down'))
+    fetchWithRetry.mockRejectedValue(new Error('explorer down'))
+
+    const portfolio = await fetchWalletPortfolio(WALLET)
+
+    expect(portfolio.failed).toBe(true)
+  })
+
+  it('does not call a wallet unreadable when only one of the two reads failed', async () => {
+    fetchWithRetry.mockRejectedValue(new Error('explorer down'))
+    expect((await fetchWalletPortfolio(WALLET)).failed).toBe(false)
+
+    fetchWithRetry.mockResolvedValue({ items: [] })
+    publicClient.getBalance.mockRejectedValue(new Error('rpc down'))
+    expect((await fetchWalletPortfolio(WALLET)).failed).toBe(false)
+  })
+
+  it('does not call an empty wallet unreadable', async () => {
+    fetchWithRetry.mockResolvedValue({ items: [] })
+
+    const portfolio = await fetchWalletPortfolio(WALLET)
+
+    expect(portfolio.failed).toBe(false)
+    expect(portfolio.tokens.every((t) => t.isNative)).toBe(true)
+  })
 })
 
 describe('fetchTokenMetadata', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchMutes, setMuted } from '../services/mutes'
 import { useSiweAuth } from '../context/SiweAuthContext'
+import { FEATURES } from '../config/features'
 
 /**
  * Who this reader has muted.
@@ -28,7 +29,9 @@ export function useMutes() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    if (!account) {
+    // Nothing to fetch with the social section switched off: the endpoint is
+    // closed, and there is no feed for a mute to apply to.
+    if (!account || !FEATURES.social) {
       /*
        * Emptied on sign-out, so one reader's mutes are never applied under
        * another's session. This matters more here than for bookmarks: a stale

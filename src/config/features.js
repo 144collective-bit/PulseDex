@@ -76,13 +76,20 @@ export const FEATURES = {
    *  so this is off - two independent reasons nothing here can move funds. */
   dexSwapLive: false,
 
-  /** The social page: a few chat rooms, open to read, wallet signature to post.
+  /** The social section: chat rooms, the feed, posts, follows, notifications
+   *  and the public /u/ profile pages.
    *
-   *  Needs a database, unlike everything else here. With the Supabase
-   *  variables unset the page says chat is not configured on this deployment
-   *  rather than failing in the browser, so this flag can be on before the
-   *  configuration exists. */
-  social: true,
+   *  Off, by decision: the site is a market tool again for now. Off means
+   *  more than hidden here - the tab leaves both navs, a pasted /u/ link lands
+   *  on Home, the notification poll stops, and api/router.js refuses every
+   *  chat and forum endpoint (src/utils/socialGate.js), so nothing can be
+   *  posted by calling the API directly either. Reading old messages straight
+   *  from Supabase is closed by migration 0023, which has to be run by hand.
+   *
+   *  Nothing is deleted. The account settings page, its name and picture, and
+   *  the token pages all stay. Turning this back on also needs 0023 reversed,
+   *  or every room and feed will load empty. */
+  social: false,
 
   /** The Trenches tab shows the live pump.tires bonding-curve board. When
    *  false it falls back to the curated ecosystem link directory, which is
