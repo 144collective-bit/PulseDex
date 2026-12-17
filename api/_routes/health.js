@@ -1,4 +1,6 @@
 import { serviceClient, anonClient } from '../_lib/supabase.js'
+import { FEATURES } from '../../src/config/features.js'
+import { needsDatabase } from '../../src/utils/socialGate.js'
 import { MESSAGE_FIELDS, NOTIFICATION_FIELDS, POST_FIELDS, PUBLIC_PROFILE_FIELDS } from '../../src/config/queries.js'
 
 /**
@@ -72,7 +74,16 @@ export default async function handler(req, res) {
   const db = serviceClient()
   const reader = db || anonClient()
 
-  checks.push({ name: 'supabase-configured', ok: Boolean(reader) })
+  /*
+   * With the social section switched off nothing reads the database, and the
+   * keys may be gone on purpose. That is the expected state, so it passes -
+   * and says why, so a reader of the response is not left guessing.
+   */
+  if (needsDatabase(FEATURES) || reader) {
+    checks.push({ name: 'supabase-configured', ok: Boolean(reader) })
+  } else {
+    checks.push({ name: 'supabase-configured', ok: true, note: 'not needed: the social section is off' })
+  }
   checks.push({ name: 'session-secret', ok: (process.env.SESSION_SECRET || '').length >= 32 })
 
   if (reader) {

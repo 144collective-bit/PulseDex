@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { SOCIAL_ROUTES, isRouteOff } from './socialGate.js'
+import { SOCIAL_ROUTES, isRouteOff, needsDatabase } from './socialGate.js'
 import { routeKey } from '../../api/router.js'
 
 describe('isRouteOff', () => {
@@ -20,8 +20,14 @@ describe('isRouteOff', () => {
     expect(isRouteOff('chat/messages', undefined)).toBe(true)
   })
 
-  it('leaves sign-in, profile settings, candles and health alone', () => {
-    for (const key of ['auth/nonce', 'auth/verify', 'auth/me', 'auth/logout', 'profile', 'profile/avatar', 'profile/banner', 'candles', 'health']) {
+  it('closes publishing a profile, which only chat ever showed', () => {
+    for (const key of ['profile', 'profile/avatar', 'profile/banner']) {
+      expect(isRouteOff(key, { social: false })).toBe(true)
+    }
+  })
+
+  it('leaves sign-in, candles and health alone', () => {
+    for (const key of ['auth/nonce', 'auth/verify', 'auth/me', 'auth/logout', 'candles', 'health']) {
       expect(isRouteOff(key, { social: false })).toBe(false)
     }
   })
@@ -33,5 +39,13 @@ describe('isRouteOff', () => {
 
   it('has nothing to say about a route that does not exist', () => {
     expect(isRouteOff(null, { social: false })).toBe(false)
+  })
+})
+
+describe('needsDatabase', () => {
+  it('needs one only while the social section is on', () => {
+    expect(needsDatabase({ social: true })).toBe(true)
+    expect(needsDatabase({ social: false })).toBe(false)
+    expect(needsDatabase({})).toBe(false)
   })
 })
