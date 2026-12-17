@@ -262,12 +262,16 @@ if (FEATURES.social) {
 // satisfied by the shell around it staying on screen.
 await visit('account: Profile settings', fromAccountMenu('Profile settings'), signedIn, {
   text: 'Identity & Profile',
-  styles: [
-    { selector: '.banner-preview', prop: 'borderTopStyle', reject: 'none' },
-    // Named for a control on a branch that never landed, this resolved to no
-    // rule at all and rendered as the browser's own grey button.
-    { selector: '.banner-upload-btn', prop: 'borderRadius', reject: '0px' },
-  ],
+  // The banner is the top of a public page, so it is only offered while
+  // there is one - with the social section off the form has no banner.
+  styles: FEATURES.social
+    ? [
+        { selector: '.banner-preview', prop: 'borderTopStyle', reject: 'none' },
+        // Named for a control on a branch that never landed, this resolved to no
+        // rule at all and rendered as the browser's own grey button.
+        { selector: '.banner-upload-btn', prop: 'borderRadius', reject: '0px' },
+      ]
+    : [],
 })
 if (FEATURES.social) {
   await visit('account: My public profile', fromAccountMenu('My public profile'), signedIn, {

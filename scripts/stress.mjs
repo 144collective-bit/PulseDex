@@ -1753,7 +1753,12 @@ await run('db 500 / Profile settings', {
   apiStatus: 500,
   steps: accountMenu('Profile settings'),
   errorState: false,
-  expectText: 'could not be loaded, so saving will leave them as they are',
+  // With the social section off the form never reads the server - links
+  // and all stay on the device - so there is no failed read to warn about,
+  // and a failing server must simply not stop the form from drawing.
+  expectText: FEATURES.social
+    ? 'could not be loaded, so saving will leave them as they are'
+    : 'Identity & Profile',
 })
 
 // Direct routes, opened cold, with no tab clicked first.
