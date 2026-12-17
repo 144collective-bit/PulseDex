@@ -147,18 +147,21 @@ export default function AccountButton({ onOpenProfile, onOpenPublicProfile, onOp
           </button>
 
           {/* First, and above settings, because it is the one somebody is
-              looking for when they think "my profile". */}
-          <button
-            type="button"
-            className="account-menu-item"
-            onClick={() => {
-              setOpen(false)
-              onOpenPublicProfile?.()
-            }}
-          >
-            <UserRound size={14} />
-            <span>My public profile</span>
-          </button>
+              looking for when they think "my profile". Absent when there is
+              no public page to open - the social section is switched off. */}
+          {onOpenPublicProfile && (
+            <button
+              type="button"
+              className="account-menu-item"
+              onClick={() => {
+                setOpen(false)
+                onOpenPublicProfile()
+              }}
+            >
+              <UserRound size={14} />
+              <span>My public profile</span>
+            </button>
+          )}
 
           <button
             type="button"

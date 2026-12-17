@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useSiweAuth } from './SiweAuthContext'
 import { hasSupabase } from '../config/supabase'
+import { FEATURES } from '../config/features'
 import { fetchNotifications, markNotificationsRead } from '../services/notifications'
 
 const NotificationsContext = createContext(null)
@@ -28,7 +29,9 @@ const POLL_MS = 60_000
  */
 export function NotificationsProvider({ children }) {
   const { isSignedIn } = useSiweAuth()
-  const live = isSignedIn && hasSupabase
+  // Notifications are about posts, replies and follows. With that section
+  // switched off there is nothing to be told about and nobody to ask.
+  const live = FEATURES.social && isSignedIn && hasSupabase
 
   const [unread, setUnread] = useState(0)
   const [items, setItems] = useState([])

@@ -27,6 +27,8 @@ import profileBanner from './_routes/profile/banner.js'
 import profileFirstSeen from './_routes/profile/first-seen.js'
 import roomGroups from './_routes/rooms/groups.js'
 import tokenClaim from './_routes/token/claim.js'
+import { FEATURES } from '../src/config/features.js'
+import { isRouteOff } from '../src/utils/socialGate.js'
 
 /**
  * Every API route, behind one serverless function.
@@ -150,7 +152,9 @@ export default async function handler(req, res) {
   const url = new URL(req.url, 'http://localhost')
   const key = routeKey(url.searchParams.get('path') || url.pathname)
 
-  if (!key) {
+  // A switched-off section answers exactly as a route that does not exist,
+  // so it says nothing about what is behind the flag.
+  if (!key || isRouteOff(key, FEATURES)) {
     res.setHeader('Cache-Control', 'no-store')
     return res.status(404).json({ error: 'Not found.' })
   }

@@ -167,7 +167,19 @@ function MainApp() {
    * remember which surfaces to shut every time it opened another. See
    * src/utils/route.js.
    */
-  const { route, go, home } = useRoute()
+  const { route: requested, go, home } = useRoute()
+
+  /*
+   * With the social section switched off (features.js), a room, a post or
+   * somebody's profile is not a page that exists. A pasted /r/, /p/ or /u/
+   * link lands on Home instead, and nothing below ever sees the route - the
+   * token page is the only one of these that stays.
+   */
+  const closed = !FEATURES.social && (requested?.kind === 'social' || requested?.kind === 'profile')
+  const route = closed ? null : requested
+  useEffect(() => {
+    if (closed) home()
+  }, [closed, home])
 
   const tokenAddress = route?.kind === 'token' ? route.address : null
   const profileRoute = route?.kind === 'profile' ? route : null
@@ -397,8 +409,8 @@ function MainApp() {
       <Navbar
         activeTab={shownTab}
         setActiveTab={selectTab}
-        onOpenNotifications={() => openSocialAt({ tab: 'notifications' })}
-        onOpenPublicProfile={openMyProfile}
+        onOpenNotifications={FEATURES.social ? () => openSocialAt({ tab: 'notifications' }) : undefined}
+        onOpenPublicProfile={FEATURES.social ? openMyProfile : undefined}
         onSelectPair={handleSelectPair}
         watchlistCount={watchlist.length}
         onOpenWalletModal={() => setShowWalletModal(true)}
@@ -594,7 +606,7 @@ function MainApp() {
         )}
 
         {FEATURES.profile && shownTab === 'profile' && (
-          <ProfileView onOpenPublicProfile={openMyProfile} />
+          <ProfileView onOpenPublicProfile={FEATURES.social ? openMyProfile : undefined} />
         )}
 
         </>

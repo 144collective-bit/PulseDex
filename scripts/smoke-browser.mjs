@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs'
 import { chromium } from 'playwright-core'
+import { FEATURES } from '../src/config/features.js'
 
 /**
  * Drive the built app in a real browser and report what it does.
@@ -250,10 +251,13 @@ const staleDeployment = async (page) => {
 }
 
 await visit('home (cold load)', null)
-await visit('social: Feed', clickTab(null))
-await visit('social: My Profile', clickTab('My Profile'))
-await visit('social: Chat Rooms', clickTab('Chat Rooms'))
-await visit('social: Discover', clickTab('Discover'))
+if (FEATURES.social) {
+  await visit('social: Feed', clickTab(null))
+  await visit('social: My Profile', clickTab('My Profile'))
+  await visit('social: Chat Rooms', clickTab('Chat Rooms'))
+  await visit('social: Discover', clickTab('Discover'))
+}
+
 // Each asserts on text only that surface renders, so "it came up" cannot be
 // satisfied by the shell around it staying on screen.
 await visit('account: Profile settings', fromAccountMenu('Profile settings'), signedIn, {
@@ -265,28 +269,59 @@ await visit('account: Profile settings', fromAccountMenu('Profile settings'), si
     { selector: '.banner-upload-btn', prop: 'borderRadius', reject: '0px' },
   ],
 })
-await visit('account: My public profile', fromAccountMenu('My public profile'), signedIn, {
-  text: 'Followers',
-  styles: [{ selector: '.xp-banner', prop: 'height', reject: '0px' }],
-})
+if (FEATURES.social) {
+  await visit('account: My public profile', fromAccountMenu('My public profile'), signedIn, {
+    text: 'Followers',
+    styles: [{ selector: '.xp-banner', prop: 'height', reject: '0px' }],
+  })
 
-/*
- * A pasted link, opened cold.
- *
- * The one entry to this app that skips the tab shell entirely: no Chat tab
- * clicked first, so nothing has pulled SocialView's chunk in on the way past.
- * That is the difference that hid a missing stylesheet - the page looked right
- * to anyone who reached it through the app and arrived as unstyled HTML for
- * anyone who followed the link somebody sent them.
- */
-await visit('direct link: /u/<address>', null, signedIn, {
-  path: `/u/${ADDRESS}`,
-  text: 'Followers',
-  styles: [
-    { selector: '.xp-banner', prop: 'height', reject: '0px' },
-    { selector: '.xp-tabs', prop: 'display', reject: 'block' },
-  ],
-})
+  /*
+   * A pasted link, opened cold.
+   *
+   * The one entry to this app that skips the tab shell entirely: no Chat tab
+   * clicked first, so nothing has pulled SocialView's chunk in on the way past.
+   * That is the difference that hid a missing stylesheet - the page looked right
+   * to anyone who reached it through the app and arrived as unstyled HTML for
+   * anyone who followed the link somebody sent them.
+   */
+  await visit('direct link: /u/<address>', null, signedIn, {
+    path: `/u/${ADDRESS}`,
+    text: 'Followers',
+    styles: [
+      { selector: '.xp-banner', prop: 'height', reject: '0px' },
+      { selector: '.xp-tabs', prop: 'display', reject: 'block' },
+    ],
+  })
+} else {
+  /*
+   * The social section switched off (features.js). Off has to mean gone, not
+   * just undrawn: no tab in the nav, no way to it from the account menu, and
+   * a pasted /u/ link that lands on Home instead of somebody's posts.
+   */
+  const noChat = async (page) => {
+    // "Chat" on main, "Social" once the section grew past rooms.
+    if (await page.locator('.btn-tab', { hasText: /^\s*(Chat|Social)\s*$/ }).count()) {
+      throw new Error('the social tab is still in the nav')
+    }
+  }
+  const noPublicProfile = async (page) => {
+    const button = page.locator('.account-btn').first()
+    if (!(await button.count())) throw new Error('no account button - is the session mock answering?')
+    await button.click()
+    await page.waitForTimeout(400)
+    if (await page.locator('.account-menu-item', { hasText: 'My public profile' }).count()) {
+      throw new Error('"My public profile" is still in the account menu')
+    }
+  }
+  const landsHome = async (page) => {
+    const path = new URL(page.url()).pathname
+    if (path !== '/') throw new Error(`a /u/ link stayed on ${path}`)
+    if (await page.locator('.xp-banner').count()) throw new Error('a profile page was drawn')
+  }
+  await visit('social off: no social tab', noChat)
+  await visit('social off: no public profile in the menu', noPublicProfile, signedIn)
+  await visit('social off: /u/<address> lands on Home', landsHome, signedIn, { path: `/u/${ADDRESS}` })
+}
 
 /*
  * The recovery, end to end.
