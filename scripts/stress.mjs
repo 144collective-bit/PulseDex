@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 // The app's own sentences, read from the app, so this check cannot drift
 // from what the code can actually say.
 import { DB_MESSAGES } from '../src/utils/dbError.js'
+import { FEATURES } from '../src/config/features.js'
 
 /**
  * Drive every surface in the app, on hostile data, and report what breaks.
@@ -332,8 +333,14 @@ const socialTab = (label) => async (page) => {
 
 /* ------------------------------------------------------------ scenarios -- */
 
-const TABS = ['Home', 'Screener', 'Trenches', 'Chat', 'Portfolio']
-const SOCIAL = ['My Profile', 'Chat Rooms', 'Discover', 'Notifications']
+/*
+ * With the social section switched off (features.js) there is no Chat tab and
+ * nothing behind it, so the scenarios that drive it are skipped rather than
+ * left to fail on a button that is gone on purpose. The pasted /u/ links are
+ * still opened below: off, they have to land on Home without an error.
+ */
+const TABS = ['Home', 'Screener', 'Trenches', ...(FEATURES.social ? ['Chat'] : []), 'Portfolio']
+const SOCIAL = FEATURES.social ? ['My Profile', 'Chat Rooms', 'Discover', 'Notifications'] : []
 
 // Every tab, signed in, on ordinary data. The floor.
 for (const t of TABS) await run(`desktop / ${t}`, { steps: tab(t) })
@@ -380,7 +387,7 @@ await run('direct / unknown path', { path: '/no/such/page' })
 
 // Behind the account menu.
 await run('account / Profile settings', { steps: accountMenu('Profile settings') })
-await run('account / My public profile', { steps: accountMenu('My public profile') })
+if (FEATURES.social) await run('account / My public profile', { steps: accountMenu('My public profile') })
 
 /*
  * Switching faster than the fetches settle.
@@ -403,56 +410,58 @@ await run('races / hammer the tabs', {
   },
 })
 
-await run('races / hammer the social tabs', {
-  steps: async (page) => {
-    await tab('Chat')(page)
-    for (let i = 0; i < 4; i += 1) {
-      for (const t of ['Feed', ...SOCIAL]) {
-        const el = page.locator('.social-tabs .xp-tab', { hasText: t }).first()
-        if (await el.count()) await el.click()
-        await page.waitForTimeout(50)
+if (FEATURES.social) {
+  await run('races / hammer the social tabs', {
+    steps: async (page) => {
+      await tab('Chat')(page)
+      for (let i = 0; i < 4; i += 1) {
+        for (const t of ['Feed', ...SOCIAL]) {
+          const el = page.locator('.social-tabs .xp-tab', { hasText: t }).first()
+          if (await el.count()) await el.click()
+          await page.waitForTimeout(50)
+        }
       }
-    }
-    await page.waitForTimeout(2500)
-  },
-})
+      await page.waitForTimeout(2500)
+    },
+  })
 
-/*
- * The inbox, which is the one surface here that is about one person.
- *
- * Signed out it must offer a reason to sign in rather than an empty list or a
- * crash; signed in with nothing in it, the empty state has to say what would
- * fill it, because on a new account that is the ordinary state and not a
- * failure.
- */
-await run('notifications / signed out', {
-  signedIn: false,
-  steps: socialTab('Notifications'),
-  expectText: 'Sign in',
-})
+  /*
+   * The inbox, which is the one surface here that is about one person.
+   *
+   * Signed out it must offer a reason to sign in rather than an empty list or a
+   * crash; signed in with nothing in it, the empty state has to say what would
+   * fill it, because on a new account that is the ordinary state and not a
+   * failure.
+   */
+  await run('notifications / signed out', {
+    signedIn: false,
+    steps: socialTab('Notifications'),
+    expectText: 'Sign in',
+  })
 
-await run('notifications / with unread', {
-  steps: socialTab('Notifications'),
-  expectText: 'mentioned you',
-})
+  await run('notifications / with unread', {
+    steps: socialTab('Notifications'),
+    expectText: 'mentioned you',
+  })
 
-await run('notifications / empty inbox', {
-  fixture: 'empty',
-  steps: socialTab('Notifications'),
-  expectText: 'Nothing yet',
-})
+  await run('notifications / empty inbox', {
+    fixture: 'empty',
+    steps: socialTab('Notifications'),
+    expectText: 'Nothing yet',
+  })
 
-await run('notifications / phone', {
-  viewport: PHONE,
-  steps: async (page) => {
-    await mobileTab('Chat')(page)
-    const t = page.locator('.social-tabs .xp-tab', { hasText: 'Notifications' }).first()
-    if (!(await t.count())) throw new Error('no Notifications tab on a phone')
-    await t.click()
-    await page.waitForTimeout(1400)
-  },
-  expectText: 'mentioned you',
-})
+  await run('notifications / phone', {
+    viewport: PHONE,
+    steps: async (page) => {
+      await mobileTab('Chat')(page)
+      const t = page.locator('.social-tabs .xp-tab', { hasText: 'Notifications' }).first()
+      if (!(await t.count())) throw new Error('no Notifications tab on a phone')
+      await t.click()
+      await page.waitForTimeout(1400)
+    },
+    expectText: 'mentioned you',
+  })
+}
 
 /*
  * A phone with no wallet on it.
