@@ -42,6 +42,10 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
   const change = asset.change24h
   const changeLabel = formatPercent(change, 2)
   const isUp = change !== null && change >= 0
+  // No reported move is not a fall: a card without data stays uncoloured.
+  const trend = changeLabel === null ? 'trend-flat' : isUp ? 'trend-up' : 'trend-down'
+  // An asset on this board always has a price, so zero means the feed is out.
+  const hasPrice = asset.priceUsd > 0
 
   // Order flow across the day. Split drives the pressure bar.
   const flowTotal = (asset.buys24h || 0) + (asset.sells24h || 0)
@@ -64,7 +68,7 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
   }
 
   return (
-    <article className={`core-card ${isUp ? 'trend-up' : 'trend-down'}`}>
+    <article className={`core-card ${trend}`}>
       {/* Direction accent along the top edge */}
       <span className="cc-accent" aria-hidden="true" />
 
@@ -134,7 +138,9 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
 
       {/* Headline price and the day's move */}
       <div className="cc-price-row">
-        <span className="cc-price">{formatCryptoPrice(asset.priceUsd)}</span>
+        <span className={`cc-price ${hasPrice ? '' : 'is-missing'}`}>
+          {hasPrice ? formatCryptoPrice(asset.priceUsd) : '—'}
+        </span>
         {changeLabel && (
           <span className={`cc-change-pill ${isUp ? 'is-up' : 'is-down'}`}>
             {isUp ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
@@ -148,7 +154,8 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
         {WINDOWS.map(({ key, label }) => {
           const v = asset[key]
           const text = formatPercent(v, 1)
-          const tone = text === null ? 'is-flat' : v >= 0 ? 'is-up' : 'is-down'
+          // Rounded to nothing is no move, whichever side of zero it fell.
+          const tone = text === null || parseFloat(text) === 0 ? 'is-flat' : v > 0 ? 'is-up' : 'is-down'
           return (
             <div key={key} className={`cc-mo ${tone}`}>
               <span className="cc-mo-label">{label}</span>
@@ -161,8 +168,8 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
       {/* Market and supply figures */}
       <div className="cc-stats">
         <Stat label="Market Cap" value={asset.marketCap > 0 ? formatUsd(asset.marketCap, 1) : '—'} accent />
-        <Stat label="Volume 24h" value={formatUsd(asset.volume24h, 1)} />
-        <Stat label="Liquidity" value={formatUsd(asset.liquidityUsd, 1)} />
+        <Stat label="Volume 24h" value={hasPrice ? formatUsd(asset.volume24h, 1) : '—'} />
+        <Stat label="Liquidity" value={hasPrice ? formatUsd(asset.liquidityUsd, 1) : '—'} />
         <Stat
           label="Supply"
           value={asset.supply === null ? '—' : formatCompactCount(asset.supply)}
@@ -195,7 +202,9 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
           </div>
         ) : (
           <div className="cc-flow is-empty">
-            <span className="cc-flow-label">No trades recorded in 24h</span>
+            <span className="cc-flow-label">
+              {hasPrice ? 'No trades recorded in 24h' : 'Waiting for market data'}
+            </span>
           </div>
         )}
 

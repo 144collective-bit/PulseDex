@@ -104,6 +104,8 @@ export default function HomeView({ onSelectPairForChart }) {
     { sum: 0, cap: 0 }
   )
   const avgChange = weighted.cap > 0 ? weighted.sum / weighted.cap : null
+  // Six live markets cannot add up to nothing; a zero total is a missing feed.
+  const total = (sum) => (sum > 0 ? formatUsd(sum, 1) : '—')
   const avgUp = avgChange !== null && avgChange >= 0
 
   const openChart = (asset) => {
@@ -117,19 +119,19 @@ export default function HomeView({ onSelectPairForChart }) {
           <div className="home-tiles">
             <SummaryTile
               label="Combined Cap"
-              value={formatUsd(totalMarketCap, 1)}
+              value={total(totalMarketCap)}
               series={aggregate.marketCap}
               accent="cyan"
             />
             <SummaryTile
               label="24h Volume"
-              value={formatUsd(totalVolume, 1)}
+              value={total(totalVolume)}
               series={aggregate.volume}
               accent="purple"
             />
             <SummaryTile
               label="Liquidity"
-              value={formatUsd(totalLiquidity, 1)}
+              value={total(totalLiquidity)}
               accent="blue"
             />
             <SummaryTile
@@ -137,7 +139,7 @@ export default function HomeView({ onSelectPairForChart }) {
               value={formatPercent(avgChange, 2) || '—'}
               series={aggregate.change}
               tone={avgChange === null ? '' : avgUp ? 'is-up' : 'is-down'}
-              accent={avgUp ? 'green' : 'red'}
+              accent={avgChange === null ? 'neutral' : avgUp ? 'green' : 'red'}
               live={isFetching}
             />
           </div>
