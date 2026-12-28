@@ -35,14 +35,9 @@ export const TRENCH_COLUMNS = [
     id: 'new',
     title: 'New Launches',
     /*
-     * What the heading says when the column is too narrow for the real title.
-     *
-     * Three columns are kept side by side even on a phone, because the
-     * comparison between them is the point of the board - which leaves each
-     * heading about 190px. At that width the full titles were being cut to
-     * "NEW LAUNCH..." and "KING OF THE HI...", and a title truncated mid-word
-     * tells a reader less than a short one chosen on purpose. These are the
-     * names this audience already uses.
+     * The column's name on the phone's tab bar, where five panels share one
+     * row and the full titles do not fit. These are the names this audience
+     * already uses.
      */
     shortTitle: 'New',
     filter: 'created_timestamp',

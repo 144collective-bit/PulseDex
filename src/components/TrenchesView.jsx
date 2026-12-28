@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { Flame, Search, X } from 'lucide-react'
 import TrenchColumn from './TrenchColumn'
 import TrenchTicker from './TrenchTicker'
@@ -7,6 +7,7 @@ import TrenchDexMovers from './TrenchDexMovers'
 import TrenchTokenModal from './TrenchTokenModal'
 import TrenchFilterBar from './TrenchFilterBar'
 import TrenchAlerts from './TrenchAlerts'
+import TrenchTabs from './TrenchTabs'
 import EcosystemDirectory from './EcosystemDirectory'
 import { usePlsPrice, useTokenColumn, useProtocolStats } from '../hooks/usePumpTires'
 import { useTrenchBoardView } from '../hooks/useTrenchBoardView'
@@ -20,6 +21,24 @@ import { formatUsd, formatCompactCount } from '../utils/formatters'
 import '../styles/trenches.css'
 // After trenches.css, so the rules it deliberately restates win.
 import '../styles/trenches-controls.css'
+// Last: the one-panel phone layout, which outranks both of the above below 900px.
+import '../styles/trenches-phone.css'
+
+/**
+ * The board's panels in reading order, for the phone's tab bar and its swipe.
+ * The three token columns come from the launchpad config; the two rails follow.
+ */
+const PANEL_TABS = [
+  ...TRENCH_COLUMNS.map((col) => ({ id: col.id, label: col.shortTitle, accent: col.accent })),
+  { id: 'activity', label: 'Trades', accent: 'purple' },
+  { id: 'movers', label: 'Movers', accent: 'green' },
+]
+
+/** The token columns, which are the only panels the filter bar acts on. */
+const TOKEN_PANELS = new Set(TRENCH_COLUMNS.map((col) => col.id))
+
+/** Sideways travel, in px, before a touch counts as a swipe between panels. */
+const SWIPE_DISTANCE = 56
 
 /**
  * Live bonding-curve board for the pump.tires launchpad.
@@ -47,6 +66,48 @@ export default function TrenchesView({ onOpenTokenPage }) {
    */
   const narrow = useMediaQuery('(max-width: 900px)')
   const [selectedToken, setSelectedToken] = useState(null)
+
+  /*
+   * Which panel a phone is showing.
+   *
+   * Below 900px the board shows one panel at full width instead of squeezing
+   * them side by side: two columns abreast left each row about 170px, which
+   * cut every name and pushed graduations, the tape and the movers a long
+   * scroll below. The comparison between columns is a tap or a swipe away
+   * instead of being on screen in a form nobody could read.
+   */
+  const [panel, setPanel] = useState('new')
+  const boardRef = useRef(null)
+
+  const showPanel = useCallback((id) => {
+    setPanel(id)
+    // A new panel starts at its top: if the last one was scrolled deep, bring
+    // the board back up under the tabs rather than landing mid-list.
+    const board = boardRef.current
+    if (board && board.getBoundingClientRect().top < 0) {
+      board.scrollIntoView({ block: 'start' })
+    }
+  }, [])
+
+  // Swipe sideways across the board to move along the tabs.
+  const touchRef = useRef(null)
+  const onTouchStart = (e) => {
+    const t = e.touches[0]
+    touchRef.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null
+  }
+  const onTouchEnd = (e) => {
+    const start = touchRef.current
+    touchRef.current = null
+    if (!start || !narrow) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    // Mostly sideways, or it is a scroll that drifted.
+    if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.6) return
+    const index = PANEL_TABS.findIndex((p) => p.id === panel)
+    const next = PANEL_TABS[index + (dx < 0 ? 1 : -1)]
+    if (next) showPanel(next.id)
+  }
 
   const { data: plsPrice } = usePlsPrice()
   const { data: stats } = useProtocolStats()
@@ -202,14 +263,11 @@ export default function TrenchesView({ onOpenTokenPage }) {
         onSelectToken={setSelectedToken}
       />
 
-      {/*
-        Board.
+      {/* Phone: the tab bar that picks the one panel on screen. */}
+      {narrow && <TrenchTabs tabs={PANEL_TABS} active={panel} onChange={showPanel} />}
 
-        There used to be a segment control above this that showed one panel at
-        a time on a narrow screen. The board keeps all three token columns side
-        by side at every width now, with the two live rails stacked underneath,
-        so there is nothing left for it to switch between.
-      */}
+      {/* The filters act on token rows, so the two rails go without the bar. */}
+      {(!narrow || TOKEN_PANELS.has(panel)) && (
       <TrenchFilterBar
         filters={filters}
         onChange={updateFilters}
@@ -220,16 +278,24 @@ export default function TrenchesView({ onOpenTokenPage }) {
         search={search}
         onSearchChange={setSearch}
       />
+      )}
 
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions --
           the handler only ever acts on a focused row, which is a button. */}
-      <div className="trenches-board" onKeyDown={onBoardKeyDown}>
+      <div
+        ref={boardRef}
+        className="trenches-board"
+        data-panel={panel}
+        onKeyDown={onBoardKeyDown}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
         {/*
           Launch quality is New Launches' own control: passing the handler is
           what gives a column the menu, and only that column gets it.
         */}
         {TRENCH_COLUMNS.map((col) => (
-          <div key={col.id} className={`trenches-slot slot-${col.id}`}>
+          <div key={col.id} id={`trench-panel-${col.id}`} className={`trenches-slot slot-${col.id}`}>
             <TrenchColumn
               title={col.title}
               shortTitle={col.shortTitle}
@@ -256,7 +322,7 @@ export default function TrenchesView({ onOpenTokenPage }) {
           </div>
         ))}
 
-        <div className="trenches-slot slot-activity">
+        <div id="trench-panel-activity" className="trenches-slot slot-activity">
           <TrenchActivityFeed
             addresses={activityAddresses}
             tokenIndex={tokenIndex}
@@ -264,7 +330,7 @@ export default function TrenchesView({ onOpenTokenPage }) {
           />
         </div>
 
-        <div className="trenches-slot slot-movers">
+        <div id="trench-panel-movers" className="trenches-slot slot-movers">
           <TrenchDexMovers onSelectToken={setSelectedToken} />
         </div>
       </div>

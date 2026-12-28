@@ -312,49 +312,6 @@
 }
 
 /*
- * Two lines on a phone: the title, then its controls.
- *
- * A 112px column leaves the heading about 84px once its padding and dot are
- * paid for, and the ordering and quality buttons want 55 of it - which left
- * "New Launches" fifteen pixels and rendered it as "N…". Wrapping costs one
- * short line per column and gives all three their full names back; they had
- * been truncating to "King of …" and "Graduati…" even before these controls
- * arrived.
- */
-@media (max-width: 420px) {
-  .slot-new .trench-panel-head,
-  .slot-koth .trench-panel-head,
-  .slot-grad .trench-panel-head {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-
-  .slot-new .tph-title-group,
-  .slot-koth .tph-title-group,
-  .slot-grad .tph-title-group { flex: 1 1 100%; }
-
-  .slot-new .tph-meta,
-  .slot-koth .tph-meta,
-  .slot-grad .tph-meta {
-    flex: 1 1 100%;
-    justify-content: flex-end;
-  }
-
-  /*
-   * With a line of its own the title very nearly fits: "King of the Hill"
-   * wanted 96px of the 82 the dot and its gap left behind. Half a point of
-   * type and a tighter gap close it, and all three names then render whole.
-   */
-  .slot-new .tph-title,
-  .slot-koth .tph-title,
-  .slot-grad .tph-title { font-size: 9.5px; }
-
-  .slot-new .tph-title-group,
-  .slot-koth .tph-title-group,
-  .slot-grad .tph-title-group { gap: 3px; }
-}
-
-/*
  * What the metadata line carries, by width.
  *
  * The line and the label strip above it shed the same figures at the same
@@ -797,67 +754,6 @@
   .tfb-tail { flex-shrink: 0; }
 
   .tfb-tail { margin-left: 0; }
-
-  /* The star sits in the row corner: the stacked row has no fifth track. */
-  .slot-new .trench-row,
-  .slot-koth .trench-row,
-  .slot-grad .trench-row {
-    grid-template-areas:
-      'logo  ident'
-      'price side'
-      'meta  meta'
-      'bond  bond';
-  }
-
-  .slot-grad .trench-row,
-  .slot-new .trench-row.is-grad,
-  .slot-koth .trench-row.is-grad {
-    grid-template-areas:
-      'logo  ident'
-      'price side'
-      'meta  meta';
-  }
-
-  .slot-new .tr-star,
-  .slot-koth .tr-star,
-  .slot-grad .tr-star {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    /* Always visible: there is no hover on a touch screen. */
-    opacity: 1;
-    width: 22px;
-    height: 22px;
-  }
-}
-
-@media (max-width: 420px) {
-  .slot-new .trench-row,
-  .slot-koth .trench-row,
-  .slot-grad .trench-row {
-    grid-template-areas:
-      'logo  ident'
-      'price price'
-      'side  side'
-      'meta  meta'
-      'bond  bond';
-  }
-
-  .slot-grad .trench-row,
-  .slot-new .trench-row.is-grad,
-  .slot-koth .trench-row.is-grad {
-    grid-template-areas:
-      'logo  ident'
-      'price price'
-      'side  side'
-      'meta  meta';
-  }
-
-  /* The deployer and the ATH chip are the first things a 112px column cannot
-     afford; the market cap and the curve are what it is for. */
-  .slot-new .tr-ath,
-  .slot-koth .tr-ath,
-  .slot-grad .tr-ath { display: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1035,4 +931,115 @@
    the viewport either way. */
 @media (max-width: 620px) {
   .trench-quality-menu { width: calc(100vw - 24px); }
+}
+
+/* ==========================================================================
+   DESKTOP POLISH
+
+   A lane at 1440px is about 340px wide, and the row was spending 42 of them
+   on a position number and another strip of the panel on a line of column
+   labels - while the market cap, the figure a row is opened for, clipped to
+   "MC $". Both go. Nothing is lost with them: New and Graduations are ordered
+   by time, King by the curve its own bar draws, and every figure in a row
+   already carries its label ("MC", "V") beside it.
+
+   Phones have their own layout in trenches-phone.css; this stops at 901px.
+   ========================================================================== */
+@media (min-width: 901px) {
+  /* The badge is a label, not a banner: it used to stretch the header's width. */
+  .tlh-brand .trenches-badge { align-self: flex-start; width: fit-content; }
+
+  /* The tape keeps its strip - it is a real table. Self-labelled rows do not
+     need one. */
+  .trench-column .trench-col-labels,
+  .trench-movers .trench-col-labels { display: none; }
+
+  /* A little more air between the panels and above the rows. */
+  .trenches-live-page { gap: 12px; }
+  .trenches-live-page .trenches-board { gap: 12px; }
+  .trench-panel-head { padding: 10px 12px; }
+}
+
+/* Below 1700px a lane cannot afford the rank track. */
+@media (min-width: 901px) and (max-width: 1700px) {
+  .trench-column .tr-rank,
+  .trench-column .sk-rank { display: none; }
+
+  .trench-column .trench-row {
+    grid-template-columns: 46px minmax(0, 1fr) minmax(0, auto) 18px;
+    grid-template-areas:
+      'logo ident price star'
+      'logo meta  side  star'
+      'logo bond  bond  star';
+  }
+
+  .trench-column .trench-row.is-grad {
+    grid-template-areas:
+      'logo ident price star'
+      'logo meta  side  star';
+  }
+}
+
+/* The movers rail is the narrowest lane on the board, so it gives up its
+   rank at the same point - which is what lets its volume figure fit. */
+@media (min-width: 901px) and (max-width: 1700px) {
+  .trench-movers .tr-rank { display: none; }
+
+  .trench-movers .trench-row.is-mover {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo ident price'
+      'logo meta  side';
+  }
+}
+
+/* The running total is the first thing a heading drops: below this it was
+   costing King of the Hill the end of its own name. */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .trench-column .tph-agg { display: none; }
+}
+
+@media (min-width: 901px) and (max-width: 1150px) {
+  .trench-column .trench-row { grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto) 16px; }
+}
+
+/*
+ * Laptops scroll the page.
+ *
+ * Between 901px and 1400px the board is three lanes with the two rails in a
+ * second row, and it was still pinned to one screen - which on a 1024x768
+ * window left the lanes about two rows tall and squeezed the ticker to half
+ * its own height. Both rows get a real height here and the page scrolls
+ * between them, the same trade the phone layout makes.
+ */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .trenches-live-page { height: auto; }
+
+  .trenches-live-page .trenches-board {
+    flex: none;
+    grid-template-rows: clamp(460px, 74vh, 780px) clamp(300px, 46vh, 440px);
+    min-height: 0;
+  }
+
+  .trenches-live-page .trench-ticker { flex-shrink: 0; }
+}
+
+/* The header stays one line instead of stacking into a third of the screen:
+   the sentence under the badge is what gives way. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .trenches-live-page .trenches-live-head {
+    grid-template-columns: auto minmax(0, 1fr) minmax(180px, 260px);
+    align-items: center;
+    gap: 16px;
+  }
+
+  .trenches-live-page .tlh-sub { display: none; }
+  .trenches-live-page .tlh-brand .trenches-badge { margin-bottom: 0; }
+  .trenches-live-page .tlh-stats { flex-wrap: nowrap; justify-content: flex-end; }
+}
+
+/* With the rank track gone the line has room for the age again down here. */
+@media (min-width: 901px) and (max-width: 1050px) {
+  .trench-column .tr-age,
+  .trench-column .tr-sep-age { display: inline; }
 }
