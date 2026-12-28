@@ -1,5 +1,7 @@
 import { Star, TrendingUp, TrendingDown, ArrowUpRight } from 'lucide-react'
 import TokenLogo from './TokenLogo'
+import { formatCryptoPrice } from '../utils/formatters'
+import { selectTickerItems } from '../utils/tickerItems'
 
 export default function WatchlistView({
   watchlist = [],
@@ -33,14 +35,15 @@ export default function WatchlistView({
           <Star size={36} className="text-muted" />
           <h3 className="empty-title font-mono">Your Watchlist is Empty</h3>
           <p className="empty-desc">
-            Star your favorite PulseChain tokens and pairs in the Screener or Markets tab to track them here.
+            Star your favorite PulseChain tokens and pairs in the Screener to track them here.
           </p>
 
           {/* Quick suggestions */}
           <div className="suggestions-box">
             <span className="suggestions-label font-mono">Popular PulseChain Pairs:</span>
             <div className="suggestions-grid">
-              {pairs.slice(0, 4).map((p) => (
+              {/* One pool per token: the deepest four were all WPLS. */}
+              {selectTickerItems(pairs, 4).map(({ pair: p }) => (
                 <div key={p.pairAddress} className="suggestion-card glass-panel">
                   <div className="sugg-top">
                     <div className="flex items-center gap-2">
@@ -63,9 +66,7 @@ export default function WatchlistView({
                     </button>
                   </div>
                   <div className="sugg-price font-mono">
-                    ${parseFloat(p.priceUsd || '0') < 0.0001
-                      ? parseFloat(p.priceUsd || '0').toFixed(8)
-                      : parseFloat(p.priceUsd || '0').toFixed(5)}
+                    {formatCryptoPrice(p.priceUsd)}
                   </div>
                 </div>
               ))}
@@ -113,9 +114,7 @@ export default function WatchlistView({
 
                 <div className="wl-card-price-row font-mono">
                   <div className="wl-price">
-                    ${parseFloat(pair.priceUsd || '0') < 0.0001
-                      ? parseFloat(pair.priceUsd || '0').toFixed(8)
-                      : parseFloat(pair.priceUsd || '0').toFixed(5)}
+                    {formatCryptoPrice(pair.priceUsd)}
                   </div>
                   <div
                     className={`wl-change-badge ${

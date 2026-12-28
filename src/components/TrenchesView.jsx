@@ -9,7 +9,7 @@ import TrenchFilterBar from './TrenchFilterBar'
 import TrenchAlerts from './TrenchAlerts'
 import TrenchTabs from './TrenchTabs'
 import EcosystemDirectory from './EcosystemDirectory'
-import { usePlsPrice, useTokenColumn, useProtocolStats } from '../hooks/usePumpTires'
+import { useGlobalActivity, usePlsPrice, useTokenColumn, useProtocolStats } from '../hooks/usePumpTires'
 import { useTrenchBoardView } from '../hooks/useTrenchBoardView'
 import { useTrenchWatchlist } from '../hooks/useTrenchWatchlist'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -18,6 +18,9 @@ import { useBoardKeyboard } from '../hooks/useBoardKeyboard'
 import { TRENCH_COLUMNS } from '../config/pumptires'
 import { FEATURES } from '../config/features'
 import { formatUsd, formatCompactCount } from '../utils/formatters'
+import { applyBoardView } from '../utils/trenchBoard'
+import { assessTokens } from '../utils/trenchQuality'
+import { advanceSeen, countUnseen } from '../utils/unseen'
 import '../styles/trenches.css'
 // After trenches.css, so the rules it deliberately restates win.
 import '../styles/trenches-controls.css'
@@ -179,13 +182,53 @@ export default function TrenchesView({ onOpenTokenPage }) {
   )
 
   const { newAddresses, alerts, dismiss } = useBoardAlerts({
-    newTokens,
-    gradTokens,
+    // The first page only. Scrolling loads older rows into these lists, and
+    // diffing those would announce a graduation from last month as news.
+    newTokens: newData?.pages[0]?.tokens,
+    gradTokens: gradData?.pages[0]?.tokens,
     kothTokens,
     // A search narrows every column, so arrivals and departures are the query
     // changing rather than the launchpad moving.
     enabled: !debouncedSearch,
   })
+
+  /*
+   * What the phone's tabs count: arrivals on the panels you are not looking at.
+   *
+   * New Launches, Graduations and the tape are the three things that arrive.
+   * King of the Hill and Movers are rankings of what is already here, so they
+   * carry no number. A search narrows the lists, so counting waits it out.
+   */
+  const { data: tape } = useGlobalActivity(activityAddresses)
+  const feeds = useMemo(() => {
+    if (!narrow || debouncedSearch) return {}
+    const view = { sort: 'default', filters, plsPrice, watchedSet }
+    const feed = (key, tokens, shown, time) => ({
+      key,
+      times: tokens.map(time),
+      shown: shown.map(time),
+    })
+    const newShown = applyBoardView(newTokens, {
+      ...view,
+      variant: 'new',
+      quality,
+      verdicts: assessTokens(newTokens).verdicts,
+    })
+    const gradShown = applyBoardView(gradTokens, { ...view, variant: 'grad' })
+    const trades = tape || []
+    return {
+      new: feed(`new:${orders.new.feed}`, newTokens, newShown, (t) => t.createdAt),
+      grad: feed('grad', gradTokens, gradShown, (t) => t.launchedAt),
+      activity: feed('activity', trades, trades, (t) => t.timestamp),
+    }
+  }, [narrow, debouncedSearch, filters, plsPrice, watchedSet, newTokens, gradTokens, tape, quality, orders.new.feed])
+
+  // Adjusted while rendering rather than in an effect, so an opened tab never
+  // paints once with the number it is about to lose.
+  const [seen, setSeen] = useState({})
+  const marks = advanceSeen(seen, feeds, panel)
+  if (marks !== seen) setSeen(marks)
+  const unseen = countUnseen(marks, feeds)
 
   if (!FEATURES.trenchesLive) {
     return <EcosystemDirectory />
@@ -264,7 +307,7 @@ export default function TrenchesView({ onOpenTokenPage }) {
       />
 
       {/* Phone: the tab bar that picks the one panel on screen. */}
-      {narrow && <TrenchTabs tabs={PANEL_TABS} active={panel} onChange={showPanel} />}
+      {narrow && <TrenchTabs tabs={PANEL_TABS} active={panel} counts={unseen} onChange={showPanel} />}
 
       {/* The filters act on token rows, so the two rails go without the bar. */}
       {(!narrow || TOKEN_PANELS.has(panel)) && (

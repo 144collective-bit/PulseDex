@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { useAccount, useDisconnect } from 'wagmi'
 import AccountButton from './AccountButton'
 import {
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react'
 import { searchPulsePairs, getNativePlsPrice, getPulseGasPrice } from '../services/dexscreener'
 import TokenLogo from './TokenLogo'
+import { formatCompactCount, formatCryptoPrice } from '../utils/formatters'
 import { useUserProfile } from '../context/UserProfileContext'
 import { FEATURES } from '../config/features'
 export default function Navbar({
@@ -34,8 +36,8 @@ export default function Navbar({
   const { disconnect } = useDisconnect()
   const { profile, activeAvatarDef, openProfileModal, preferences } = useUserProfile()
 
-  const [plsPrice, setPlsPrice] = useState(0.00001455)
-  const [gasPrice, setGasPrice] = useState('150')
+  const [plsPrice, setPlsPrice] = useState(0)
+  const [gasPrice, setGasPrice] = useState(null)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [isSearching, setIsSearching] = useState(false)
@@ -71,16 +73,36 @@ export default function Navbar({
       return
     }
 
+    // From the first keystroke, so the wait never reads as "nothing found".
+    setIsSearching(true)
+    let stale = false
     const timer = setTimeout(async () => {
-      setIsSearching(true)
       const results = await searchPulsePairs(searchQuery)
+      // A slow answer to an earlier query must not replace a newer one's.
+      if (stale) return
       setSearchResults(results.slice(0, 8))
       setIsSearching(false)
       setIsSearchOpen(true)
     }, 300)
 
-    return () => clearTimeout(timer)
+    return () => {
+      stale = true
+      clearTimeout(timer)
+    }
   }, [searchQuery])
+
+  // The phone's search covers the page, so the page behind it holds still.
+  useEffect(() => {
+    if (!mobileSearchExpanded) return
+    const onKeyDown = (e) => e.key === 'Escape' && setMobileSearchExpanded(false)
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = overflow
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileSearchExpanded])
 
   // Close search and menus on click outside
   useEffect(() => {
@@ -128,14 +150,14 @@ export default function Navbar({
           <div className="stat-pill">
             <span className="stat-label">PLS:</span>
             <span className="stat-value font-mono">
-              ${plsPrice < 0.0001 ? plsPrice.toFixed(8) : plsPrice.toFixed(6)}
+              {plsPrice > 0 ? formatCryptoPrice(plsPrice) : '—'}
             </span>
           </div>
 
           <div className="stat-pill">
             <Flame size={13} className="text-pulse-purple" />
             <span className="stat-label">Gas:</span>
-            <span className="stat-value font-mono">{gasPrice} Gwei</span>
+            <span className="stat-value font-mono">{gasPrice ? `${formatCompactCount(Number(gasPrice), 0)} Gwei` : '—'}</span>
           </div>
 
           <div className="stat-pill banner-dex-tag">
@@ -257,7 +279,7 @@ export default function Navbar({
                         <span className="search-dex-badge">{pair.dexId}</span>
                       </div>
                       <div className="search-item-right">
-                        <span className="search-price font-mono">${pair.priceUsd}</span>
+                        <span className="search-price font-mono">{formatCryptoPrice(pair.priceUsd)}</span>
                         <span
                           className={`search-change font-mono ${
                             priceChange >= 0 ? 'text-pulse-green' : 'text-pulse-red'
@@ -282,6 +304,7 @@ export default function Navbar({
             className="mobile-search-trigger-btn btn-icon-round"
             onClick={openMobileSearch}
             title="Search PulseChain Pairs"
+            aria-label="Search tokens"
           >
             <Search size={16} />
           </button>
@@ -400,15 +423,18 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Mobile Fullscreen Search Overlay */}
-      {mobileSearchExpanded && (
-        <div className="mobile-search-overlay glass-panel">
+      {/* Mobile Fullscreen Search Overlay. In the body rather than here: the
+          header's backdrop blur makes it the containing block for anything
+          fixed inside it, which squeezed this into the header's own height. */}
+      {mobileSearchExpanded && createPortal(
+        <div className="mobile-search-overlay" role="dialog" aria-modal="true" aria-label="Search tokens">
           <div className="mobile-search-bar-row">
             <div className="search-bar-wrapper flex-1">
               <Search size={16} className="search-icon" />
               <input
                 ref={mobileInputRef}
                 type="text"
+                aria-label="Search token, symbol or address"
                 placeholder="Search token, symbol or 0x..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -438,7 +464,8 @@ export default function Navbar({
               searchResults.map((pair) => {
                 const priceChange = pair.priceChange?.h24 || 0
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={pair.pairAddress}
                     className="mobile-search-item"
                     onClick={() => handlePairClick(pair)}
@@ -459,7 +486,7 @@ export default function Navbar({
                       </div>
                     </div>
                     <div className="search-item-right text-right">
-                      <span className="search-price font-mono">${pair.priceUsd}</span>
+                      <span className="search-price font-mono">{formatCryptoPrice(pair.priceUsd)}</span>
                       <span
                         className={`search-change font-mono ${
                           priceChange >= 0 ? 'text-pulse-green' : 'text-pulse-red'
@@ -469,12 +496,13 @@ export default function Navbar({
                         {priceChange}%
                       </span>
                     </div>
-                  </div>
+                  </button>
                 )
               })
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </header>
   )

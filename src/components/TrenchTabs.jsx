@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { formatUnseen } from '../utils/unseen'
 
 /**
  * The phone's way around the board: one panel at a time, picked from here.
@@ -12,8 +13,10 @@ import { useEffect, useRef, useState } from 'react'
  * Every panel stays mounted behind the tabs. Their queries are what feed the
  * alerts and the filter bar's totals, and a column that kept its rows is one
  * that comes back instantly when its tab is tapped again.
+ *
+ * `counts` is what arrived on each panel since it was last open.
  */
-export default function TrenchTabs({ tabs, active, onChange }) {
+export default function TrenchTabs({ tabs, active, counts = {}, onChange }) {
   const listRef = useRef(null)
   const dockRef = useRef(null)
 
@@ -68,6 +71,7 @@ export default function TrenchTabs({ tabs, active, onChange }) {
     >
       {tabs.map((tab) => {
         const selected = tab.id === active
+        const unseen = selected ? 0 : counts[tab.id] || 0
         return (
           <button
             key={tab.id}
@@ -82,6 +86,12 @@ export default function TrenchTabs({ tabs, active, onChange }) {
             onClick={() => onChange(tab.id)}
           >
             <span className="trench-tab-label">{tab.label}</span>
+            {unseen > 0 && (
+              <span className="trench-tab-count">
+                {formatUnseen(unseen)}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
           </button>
         )
       })}

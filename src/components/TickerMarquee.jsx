@@ -1,5 +1,6 @@
 import { Flame } from 'lucide-react'
 import TokenLogo from './TokenLogo'
+import { formatCryptoPrice } from '../utils/formatters'
 import { selectTickerItems } from '../utils/tickerItems'
 
 export default function TickerMarquee({ pairs = [], onSelectPair }) {
@@ -7,13 +8,6 @@ export default function TickerMarquee({ pairs = [], onSelectPair }) {
   // `selectTickerItems` - the choice is tested there, not here.
   const tickerItems = selectTickerItems(pairs)
   if (tickerItems.length === 0) return null
-
-  const formatPrice = (val) => {
-    const num = parseFloat(val || '0')
-    if (num < 0.0001) return `$${num.toFixed(8)}`
-    if (num < 1) return `$${num.toFixed(5)}`
-    return `$${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-  }
 
   return (
     <div className="ticker-marquee-container">
@@ -41,7 +35,7 @@ export default function TickerMarquee({ pairs = [], onSelectPair }) {
                   size={16}
                 />
                 <span className="ticker-pair-name">{label}</span>
-                <span className="ticker-price">{formatPrice(pair.priceUsd)}</span>
+                <span className="ticker-price">{formatCryptoPrice(pair.priceUsd)}</span>
                 <span className={`ticker-change ${isPos ? 'text-pulse-green' : 'text-pulse-red'}`}>
                   {isPos ? '+' : ''}{change}%
                 </span>
