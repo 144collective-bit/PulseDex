@@ -41,10 +41,10 @@ jobs:
           # Protection -> Protection Bypass for Automation, then add the value
           # here as a repository secret of the same name.
           #
-          # Unset, previews are skipped rather than reported as broken - see
-          # the step below - and production, which is not protected, is still
-          # smoked. So this workflow is useful before the secret exists and
-          # more useful after.
+          # Unset, this step is skipped rather than reported as broken.
+          # Production deployments answer behind the same login at their own
+          # address, so they are skipped here too; the public domain is not
+          # protected, and the next step checks that instead.
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           TARGET: ${{ github.event.deployment_status.environment_url }}
         run: |
@@ -53,10 +53,9 @@ jobs:
             exit 0
           fi
 
-          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ] \
-             && [ "${{ github.event.deployment_status.environment }}" != "Production" ]; then
-            echo "Preview deployment and no bypass secret configured - skipping."
-            echo "Set VERCEL_AUTOMATION_BYPASS_SECRET to smoke previews too."
+          if [ -z "$VERCEL_AUTOMATION_BYPASS_SECRET" ]; then
+            echo "No bypass secret configured, and Vercel protects this address - skipping."
+            echo "Set VERCEL_AUTOMATION_BYPASS_SECRET to smoke deployments directly."
             exit 0
           fi
 
@@ -76,4 +75,14 @@ jobs:
           # so this does not quietly check the wrong site forever.
           DOMAIN: ${{ vars.PRODUCTION_URL || 'https://www.pulsedex.net' }}
           EXPECT_COMMIT: ${{ github.event.deployment_status.sha || github.sha }}
-        run: npm run smoke -- "$DOMAIN"
+        run: |
+          # Two merges in quick succession deploy one after the other, and the
+          # domain rightly ends up on the second. The first has nothing left
+          # to prove, so it is not failed for being overtaken.
+          latest=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [ -n "$latest" ] && [ "$latest" != "$EXPECT_COMMIT" ]; then
+            echo "main has moved on to ${latest:0:12}; that deployment will be checked instead."
+            exit 0
+          fi
+
+          npm run smoke -- "$DOMAIN"

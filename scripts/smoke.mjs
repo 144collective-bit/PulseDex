@@ -88,6 +88,21 @@ for (const route of ROUTES) {
   }
 }
 
+/*
+ * Vercel reports a deployment ready moments before the domain moves to it.
+ * Give the switch a minute; a domain still on the old commit after that is
+ * pinned, which is the failure the commit check exists to name.
+ */
+if (expectCommit) {
+  for (let tries = 0; tries < 12; tries += 1) {
+    const payload = await fetch(`${base}/api/health`, { headers, redirect: 'manual' })
+      .then((res) => res.json())
+      .catch(() => null)
+    if (payload?.commit === expectCommit) break
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+  }
+}
+
 let failures = 0
 
 /** Vercel's protection answers with a redirect to its SSO, which is not the
