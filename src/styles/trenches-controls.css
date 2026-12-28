@@ -1020,8 +1020,6 @@
     grid-template-rows: clamp(460px, 74vh, 780px) clamp(300px, 46vh, 440px);
     min-height: 0;
   }
-
-  .trenches-live-page .trench-ticker { flex-shrink: 0; }
 }
 
 /* The header stays one line instead of stacking into a third of the screen:
@@ -1043,3 +1041,7 @@
   .trench-column .tr-age,
   .trench-column .tr-sep-age { display: inline; }
 }
+
+/* The ticker keeps its own height at every width. As a shrinkable flex child
+   it was the first thing squeezed on a short window, cutting its text in half. */
+.trenches-live-page .trench-ticker { flex-shrink: 0; }

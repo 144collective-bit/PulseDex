@@ -349,7 +349,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
             onClick={() => setSubTab('portfolio')}
           >
             <Wallet size={16} />
-            <span>My Wallet Portfolio</span>
+            <span><span className="tab-extra">My </span>Wallet<span className="tab-extra"> Portfolio</span></span>
             <span className="tab-pill-count">{portfolioData.tokens.length}</span>
           </button>
 
@@ -358,7 +358,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
             onClick={() => setSubTab('explorer')}
           >
             <Compass size={16} className="text-pulse-cyan" />
-            <span>PulseScan PRC-20 Explorer</span>
+            <span><span className="tab-extra">PulseScan PRC-20 </span>Explorer</span>
             <span className="live-api-chip">REST v2 API</span>
           </button>
         </div>
