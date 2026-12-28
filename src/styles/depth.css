@@ -1,0 +1,431 @@
+/* ==========================================================================
+   DEPTH
+
+   One light source and one set of levels for the whole app.
+
+   Every surface used to sit on the same navy at nearly the same brightness,
+   so cards read as outlines rather than objects. Here the page carries soft
+   coloured light, and everything on it belongs to one of three levels:
+
+     well    pressed in    inputs, figure tiles, tab tracks
+     card    resting       panels and cards
+     raised  lifted        the header, hover, the selected tab
+
+   Rules are scoped to #root on purpose. Page stylesheets load with their page,
+   after this one, and restate the same surfaces; the id is what lets the
+   levels be decided once instead of being chased through each of them.
+   ========================================================================== */
+:root {
+  --lvl-line: rgba(255, 255, 255, 0.085);
+  --lvl-line-lit: rgba(255, 255, 255, 0.19);
+
+  --lvl-card-bg:
+    linear-gradient(180deg, rgba(150, 185, 255, 0.06), rgba(150, 185, 255, 0.012) 34%, transparent),
+    linear-gradient(180deg, rgba(16, 24, 41, 0.84), rgba(9, 13, 24, 0.86));
+  --lvl-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1px 2px rgba(0, 0, 0, 0.45),
+    0 8px 20px -6px rgba(0, 0, 0, 0.5),
+    0 26px 48px -20px rgba(0, 0, 0, 0.65);
+  --lvl-raised-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 2px 4px rgba(0, 0, 0, 0.45),
+    0 16px 32px -8px rgba(0, 0, 0, 0.6),
+    0 36px 64px -22px rgba(0, 0, 0, 0.75);
+
+  --lvl-well-bg: rgba(4, 7, 13, 0.5);
+  --lvl-well-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.55),
+    0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+/* --------------------------------------------------------------------------
+   The light
+
+   A fixed pseudo-element rather than `background-attachment: fixed`, which
+   iOS ignores. It never animates, so it is painted once and composited.
+   -------------------------------------------------------------------------- */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(62vmax 40vmax at 8% -6%, rgba(0, 200, 255, 0.2), transparent 68%),
+    radial-gradient(56vmax 44vmax at 100% 14%, rgba(138, 43, 226, 0.22), transparent 68%),
+    radial-gradient(52vmax 40vmax at 74% 106%, rgba(217, 70, 239, 0.13), transparent 70%),
+    radial-gradient(58vmax 38vmax at -8% 88%, rgba(0, 102, 255, 0.16), transparent 70%);
+}
+
+/* --------------------------------------------------------------------------
+   Header - raised, with the brand's colours along its lower edge
+   -------------------------------------------------------------------------- */
+#root .navbar-container {
+  background: linear-gradient(180deg, rgba(13, 18, 30, 0.9), rgba(8, 11, 19, 0.78));
+  border-bottom-color: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.7);
+}
+
+#root .navbar-container::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(0, 229, 255, 0.55) 22%,
+    rgba(138, 43, 226, 0.6) 55%,
+    rgba(217, 70, 239, 0.4) 78%,
+    transparent
+  );
+}
+
+#root .top-stats-bar { background: rgba(5, 8, 14, 0.55); }
+
+#root .ticker-marquee-container {
+  background: linear-gradient(180deg, rgba(10, 14, 24, 0.55), rgba(14, 19, 32, 0.4));
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+
+/* --------------------------------------------------------------------------
+   Cards
+   -------------------------------------------------------------------------- */
+#root :is(
+  .glass-panel,
+  .core-card,
+  .dex-sidebar-card,
+  .trench-panel,
+  .trenches-live-head,
+  .trench-filter-bar
+) {
+  background: var(--lvl-card-bg);
+  border-color: var(--lvl-line);
+  border-top-color: var(--lvl-line-lit);
+  box-shadow: var(--lvl-card-shadow);
+}
+
+/* Tiles keep the colour that tells them apart, now strong enough to see. */
+#root .home-tile {
+  background:
+    radial-gradient(110% 130% at 0% 0%, color-mix(in srgb, var(--tile-accent) 17%, transparent), transparent 64%),
+    var(--lvl-card-bg);
+  border-color: var(--lvl-line);
+  border-top-color: color-mix(in srgb, var(--tile-accent) 42%, var(--lvl-line));
+  box-shadow: var(--lvl-card-shadow);
+}
+
+/* Which way the asset moved, as light in the corner above the change figure. */
+#root .core-card.trend-up {
+  background:
+    radial-gradient(70% 34% at 100% 0%, rgba(0, 255, 157, 0.1), transparent 74%),
+    var(--lvl-card-bg);
+}
+
+#root .core-card.trend-down {
+  background:
+    radial-gradient(70% 34% at 100% 0%, rgba(244, 63, 94, 0.11), transparent 74%),
+    var(--lvl-card-bg);
+}
+
+/* A panel's heading is lit in its own colour. */
+#root .trench-panel .trench-panel-head {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012));
+}
+
+#root .trench-panel.accent-cyan .trench-panel-head {
+  background: linear-gradient(100deg, rgba(0, 229, 255, 0.13), rgba(255, 255, 255, 0.015) 62%);
+}
+
+#root .trench-panel.accent-yellow .trench-panel-head {
+  background: linear-gradient(100deg, rgba(251, 191, 36, 0.13), rgba(255, 255, 255, 0.015) 62%);
+}
+
+#root .trench-panel.accent-green .trench-panel-head {
+  background: linear-gradient(100deg, rgba(0, 255, 157, 0.12), rgba(255, 255, 255, 0.015) 62%);
+}
+
+/* --------------------------------------------------------------------------
+   Wells
+   -------------------------------------------------------------------------- */
+#root :is(
+  .nav-tabs,
+  .pf-switch,
+  .metric-box,
+  .metric-box-intervals,
+  .metric-box-pressure,
+  .dex-metric-card,
+  .dex-timeframes-bar,
+  .dex-activity-section,
+  .sidebar-search,
+  .tlh-search-input,
+  .tfb-search
+) {
+  background-color: var(--lvl-well-bg);
+  border-color: rgba(255, 255, 255, 0.06);
+  box-shadow: var(--lvl-well-shadow);
+}
+
+#root :is(.sidebar-header, .sidebar-controls-section, .chart-header) {
+  background: rgba(5, 8, 15, 0.34);
+}
+
+/* The selected tab is the raised thing inside a well. */
+#root :is(.btn-tab.active, .pf-switch-btn.active, .btn-portfolio-tab.active) {
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.24), rgba(0, 229, 255, 0.08));
+  border-color: rgba(0, 229, 255, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 14px -4px rgba(0, 229, 255, 0.35);
+}
+
+/* Secondary buttons get an edge, so they read as pressable. */
+#root .btn-secondary {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+@media (min-width: 769px) {
+  #root .wallet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+
+   Lift is for a pointer that can hover; a finger gets a press instead. The
+   page fade is opacity alone: a transform here would become the containing
+   block for the Trenches' pinned tab bar and unpin it.
+   -------------------------------------------------------------------------- */
+#root :is(.home-page, .screener-view-wrapper, .trenches-live-page, .portfolio-section) {
+  animation: depthPageIn 0.24s ease-out;
+}
+
+@keyframes depthPageIn {
+  from { opacity: 0; }
+}
+
+@media (hover: hover) {
+  #root :is(.core-card, .home-tile):hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    border-top-color: rgba(255, 255, 255, 0.32);
+    box-shadow: var(--lvl-raised-shadow);
+  }
+
+  #root .btn-secondary:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+  }
+}
+
+@media (hover: none) {
+  #root :is(.core-card, .home-tile):hover { transform: none; }
+}
+
+#root :is(.btn-primary, .btn-secondary, .account-btn):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------------------
+   Phone bottom bar
+
+   Edge to edge. The marker is a light on the bar's top rim with its glow
+   falling onto the tab beneath, and it travels between tabs.
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root .mobile-bottom-nav {
+    --nav-pad: 8px;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0 var(--nav-pad) env(safe-area-inset-bottom, 0px);
+    align-items: stretch;
+    gap: 0;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 38%),
+      linear-gradient(180deg, rgba(19, 26, 43, 0.86), rgba(7, 10, 18, 0.95));
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    backdrop-filter: blur(26px) saturate(170%);
+    border-top: 0;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.05),
+      0 -1px 0 rgba(0, 0, 0, 0.6),
+      0 -18px 40px -6px rgba(0, 0, 0, 0.7);
+  }
+
+  /* The lit rim. */
+  #root .mobile-bottom-nav::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      rgba(0, 229, 255, 0.35),
+      rgba(255, 255, 255, 0.24) 35%,
+      rgba(138, 43, 226, 0.5) 75%,
+      rgba(217, 70, 239, 0.35)
+    );
+  }
+
+  #root .mobile-nav-marker {
+    position: absolute;
+    top: 0;
+    left: var(--nav-pad);
+    width: calc((100% - 2 * var(--nav-pad)) / var(--nav-count));
+    height: 68px;
+    pointer-events: none;
+    transform: translateX(calc(100% * var(--nav-index)));
+    transition: transform 0.34s cubic-bezier(0.3, 1.2, 0.4, 1);
+    background: radial-gradient(56% 88% at 50% 0%, rgba(0, 229, 255, 0.32), rgba(0, 229, 255, 0.07) 62%, transparent);
+  }
+
+  #root .mobile-nav-marker::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 38px;
+    height: 3px;
+    margin-left: -19px;
+    border-radius: 0 0 4px 4px;
+    background: linear-gradient(90deg, var(--pulse-cyan), var(--pulse-green));
+    box-shadow: 0 0 14px 1px rgba(0, 229, 255, 0.75);
+  }
+
+  #root .mobile-nav-item {
+    position: relative;
+    gap: 5px;
+    padding: 4px 0 0;
+    color: #8391a7;
+    font-family: var(--font-sans);
+    transition: color 0.2s ease;
+  }
+
+  #root .mobile-nav-item.active { color: #ffffff; }
+
+  #root .mobile-nav-icon-wrapper {
+    height: 24px;
+    transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.4, 1), color 0.2s ease;
+  }
+
+  #root .mobile-nav-item.active .mobile-nav-icon-wrapper {
+    color: var(--pulse-cyan);
+    transform: translateY(-1px) scale(1.08);
+    filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.55));
+  }
+
+  #root .mobile-nav-item:active .mobile-nav-icon-wrapper { transform: scale(0.9); }
+
+  #root .mobile-nav-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  #root .mobile-nav-item.active .mobile-nav-label { font-weight: 700; }
+
+  #root .mobile-nav-item:focus-visible {
+    outline: 2px solid var(--pulse-cyan);
+    outline-offset: -4px;
+    border-radius: 12px;
+  }
+
+  /* ---- Loose ends on a phone -------------------------------------------- */
+
+  /* Five exchanges on one line; a four-track grid left the last on its own. */
+  #root .sidebar-dex-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  #root .sidebar-dex-pill { padding: 9px 0; min-width: 0; }
+
+  /* The last tab ran past the edge of its strip. */
+  #root .sidebar-header { padding: 10px; }
+  #root .sidebar-tabs { grid-template-columns: repeat(5, auto); gap: 2px; }
+  #root .sidebar-tab-btn { padding: 9px 4px; gap: 4px; }
+
+  /* Two tabs of equal width. Each label was wrapping to three lines to make
+     room for a badge naming the API's version, which helps nobody choose. */
+  #root .portfolio-nav-switcher { padding: 5px; }
+  #root .portfolio-nav-buttons { gap: 4px; }
+
+  #root .btn-portfolio-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 6px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  #root .btn-portfolio-tab svg { flex: 0 0 auto; }
+  #root .btn-portfolio-tab .live-api-chip,
+  #root .btn-portfolio-tab .tab-extra { display: none; }
+
+  #root .portfolio-wallets-bar .text-xs { font-size: 14px; line-height: 1.5; }
+
+  /* Connecting is the point of the row, so it takes a line; the other four
+     pair up beneath it. */
+  #root .wallet-actions .btn-primary { grid-column: 1 / -1; }
+  #root .wallet-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  #root .wallet-actions :is(.btn-primary, .btn-secondary) { min-width: 0; }
+  #root .portfolio-header { padding: 16px; }
+}
+
+/* The list's two control strips were dark boxes inset in the panel; below the
+   sidebar layout they run to its edges like a heading does. */
+@media (max-width: 1024px) {
+  #root .sidebar-pairs-container { padding: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Sign-in notice
+
+   The message hangs over the ticker, and at 10% red it was read through the
+   prices behind it. On a phone the wallet-app route joins it underneath: held
+   in the header row it pushed the wordmark off the bar.
+   -------------------------------------------------------------------------- */
+#root .account-error {
+  width: max-content;
+  background: #1b0f1a;
+  border-color: rgba(244, 63, 94, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 768px) {
+  #root .account-wallet-route {
+    position: absolute;
+    top: calc(100% + 46px);
+    right: 0;
+    z-index: 60;
+    white-space: nowrap;
+    background: #0c1a26;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Token popup on a phone: flow, then the chart controls, on lines of their own
+   -------------------------------------------------------------------------- */
+@media (max-width: 560px) {
+  #root .tm-chart-bar { flex-direction: column; align-items: stretch; gap: 9px; }
+  #root .tm-flow-track { flex: 1 1 auto; width: auto; }
+  #root .tm-chart-controls { justify-content: space-between; min-width: 0; }
+  #root .tm-intervals { overflow-x: auto; scrollbar-width: none; }
+  #root .tm-interval { padding: 6px 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(.home-page, .screener-view-wrapper, .trenches-live-page, .portfolio-section) { animation: none; }
+  #root :is(.mobile-nav-marker, .mobile-nav-icon-wrapper) { transition: none; }
+}
+
+/* As many cells as there are windows. Curve tokens report only 5M, which sat
+   in the first of four tracks beside an empty grey strip. */
+#root .tm-chips { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+
+/* The narrowest phones: the label is the button, so the icon goes whole rather
+   than being squeezed to a dot. */
+@media (max-width: 360px) {
+  #root .wallet-actions .btn-secondary svg { display: none; }
+}
