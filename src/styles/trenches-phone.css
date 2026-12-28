@@ -1,0 +1,445 @@
+/* ==========================================================================
+   THE TRENCHES - phone layout
+
+   Below 900px the board shows one panel at a time at full width, chosen from
+   the tab bar (TrenchTabs.jsx) or by swiping. It replaces a two-up layout that
+   gave each row about 170px: names cut to four letters, the price, change and
+   market cap each on a line of their own, and graduations, the tape and the
+   movers a long scroll underneath.
+
+   Everything here is page- and board-scoped. That is deliberate: this file is
+   imported last, and the scope is what lets one place decide the phone layout
+   without chasing the per-width overrides in the two stylesheets before it.
+   ========================================================================== */
+
+/* The tab bar only exists on a phone, but its accents are shared tokens. */
+.trench-tab.accent-cyan { --tab-accent: var(--pulse-cyan); }
+.trench-tab.accent-yellow { --tab-accent: var(--pulse-yellow); }
+.trench-tab.accent-green { --tab-accent: var(--pulse-green); }
+.trench-tab.accent-purple { --tab-accent: var(--pulse-purple); }
+
+@media (max-width: 900px) {
+  .trenches-live-page {
+    gap: 10px;
+    padding: 10px 12px calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---- Tab bar ---------------------------------------------------------- */
+
+  /* Holds the bar's place in the page while the bar itself is pinned. */
+  .trench-tabs-dock { height: 50px; flex-shrink: 0; }
+
+  /*
+   * Stays at the top while the list scrolls - see TrenchTabs.jsx for why that
+   * is a class and not `position: sticky`. Opaque, because rows pass beneath.
+   */
+  .trench-tabs.is-stuck {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    left: 12px;
+    right: 12px;
+    z-index: 30;
+  }
+
+  .trench-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(64px, 1fr);
+    gap: 2px;
+    padding: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--tr-dock-bg);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 14px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 10px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  .trench-tabs::-webkit-scrollbar { display: none; }
+
+  .trench-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 0 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .trench-tab.is-active {
+    color: var(--text-primary);
+    background: rgba(255, 255, 255, 0.07);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  /* The panel's own colour, as a short bar under its name. */
+  .trench-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 4px;
+    width: 18px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--tab-accent);
+    box-shadow: 0 0 8px var(--tab-accent);
+    transform: translateX(-50%);
+  }
+
+  .trench-tab:focus-visible {
+    outline: 2px solid var(--pulse-cyan);
+    outline-offset: -2px;
+  }
+
+  /* ---- Filter row ------------------------------------------------------- */
+
+  .trenches-live-page .trench-filter-bar {
+    gap: 8px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+
+  .trenches-live-page .tfb-search-btn,
+  .trenches-live-page .tfb-lead-btn,
+  .trenches-live-page .tfb-star {
+    min-height: 36px;
+    border-radius: 10px;
+  }
+
+  .trenches-live-page .tfb-search-btn { width: 38px; }
+
+  .trenches-live-page .tfb-lead-btn {
+    padding: 0 11px;
+    font-size: 11.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .trenches-live-page .tfb-star { padding: 0 11px; font-size: 11.5px; }
+
+  /* Open: each group takes a line, label over chips, chips sized for a thumb. */
+  .trenches-live-page .trench-filter-bar.is-open .tfb-group {
+    flex: 1 0 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .trenches-live-page .trench-filter-bar.is-open .tfb-chips { gap: 6px; }
+
+  .trenches-live-page .tfb-group .tfb-chip {
+    min-height: 34px;
+    padding: 0 13px;
+    font-size: 12px;
+  }
+
+  .trenches-live-page .tfb-search {
+    min-height: 40px;
+    border-radius: 10px;
+  }
+
+  /* 16px, or iOS zooms the page when the field takes focus. */
+  .trenches-live-page .tfb-search-input { font-size: 16px; }
+
+  .trenches-live-page .tfb-tail { margin-left: auto; font-size: 11px; }
+  .trenches-live-page .trench-filter-bar.is-collapsible .tfb-star { margin-left: 0; }
+
+  /* ---- Board: one panel ------------------------------------------------- */
+
+  .trenches-live-page .trenches-board {
+    display: block;
+    height: auto;
+    min-height: 0;
+    /* Clears the sticky tab bar when a tab change scrolls the board back up. */
+    scroll-margin-top: 70px;
+    /* Sideways drags are swipes between panels, not a page pan. */
+    touch-action: pan-y;
+  }
+
+  .trenches-live-page .trenches-slot { display: none; }
+
+  .trenches-board[data-panel='new'] .slot-new,
+  .trenches-board[data-panel='koth'] .slot-koth,
+  .trenches-board[data-panel='grad'] .slot-grad,
+  .trenches-board[data-panel='activity'] .slot-activity,
+  .trenches-board[data-panel='movers'] .slot-movers {
+    display: flex;
+    animation: trenchPanelIn 0.18s ease-out;
+  }
+
+  /*
+   * The panel grows with its rows and the page does the scrolling. One list
+   * on screen has nothing to be read against, so there is no reason to trap
+   * it in a box with a second scrollbar inside the first.
+   */
+  .trenches-live-page .trenches-slot,
+  .trenches-live-page .trenches-slot .trench-panel {
+    height: auto;
+    min-height: 62vh;
+  }
+
+  .trenches-live-page .trench-panel { border-radius: 16px; }
+
+  .trenches-live-page .trench-panel-scroll {
+    flex: none;
+    overflow: visible;
+  }
+
+  /* ---- Panel heading ---------------------------------------------------- */
+
+  .trenches-live-page .trench-panel-head {
+    min-height: 48px;
+    padding: 6px 8px 6px 14px;
+    gap: 10px;
+  }
+
+  /* Full width now, so the heading carries its real name and its total. */
+  .trenches-live-page .tph-title-full { display: inline; }
+  .trenches-live-page .tph-title-short { display: none; }
+
+  .trenches-live-page .tph-title {
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+  }
+
+  .trenches-live-page .tph-meta { gap: 6px; }
+  .trenches-live-page .tph-agg { font-size: 12px; }
+  .trenches-live-page .tph-count { font-size: 11px; }
+
+  /* Ordering and quality are the heading's two controls; both get a thumb. */
+  .trenches-live-page .trench-sort-btn,
+  .trenches-live-page .trench-quality-btn {
+    min-width: 36px;
+    min-height: 36px;
+    justify-content: center;
+    padding: 0 9px;
+    border-radius: 10px;
+  }
+
+  .trenches-live-page .trench-sort-btn { max-width: 150px; }
+  .trenches-live-page .trench-sort-label { display: inline; font-size: 11px; }
+
+  /* The row is no longer a table, so there are no columns to label. */
+  .trenches-live-page .trench-column .trench-col-labels,
+  .trenches-live-page .trench-movers .trench-col-labels { display: none; }
+
+  /* ---- Token row -------------------------------------------------------- */
+
+  /*
+   * Mark | name over context | price over change | star, with the curve as a
+   * full-width line beneath. Two lines of text and a bar - the same three
+   * things a desktop row says, at a size a thumb can hit.
+   */
+  .trenches-live-page .trenches-board .trench-row {
+    position: relative;
+    grid-template-columns: 44px minmax(0, 1fr) auto 36px;
+    grid-template-areas:
+      'logo ident price star'
+      'logo meta  side  star'
+      'bond bond  bond  bond';
+    align-items: center;
+    gap: 3px 12px;
+    min-height: 68px;
+    padding: 12px 4px 12px 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .trenches-live-page .trenches-board .trench-row.is-grad {
+    grid-template-areas:
+      'logo ident price star'
+      'logo meta  side  star';
+  }
+
+  .trenches-live-page .trenches-board .trench-row.is-mover {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'logo ident price'
+      'logo meta  side';
+    padding-right: 14px;
+  }
+
+  .trenches-live-page .trenches-board .trench-row:active { background: var(--tr-row-hover); }
+
+  /* New and Graduations are ordered by time and King by its curve, which the
+     bar already shows - a position number adds a track and says nothing. */
+  .trenches-live-page .trenches-board .tr-rank,
+  .trenches-live-page .trenches-board .sk-rank { display: none; }
+
+  .trenches-live-page .trenches-board .trench-row .token-logo-img,
+  .trenches-live-page .trenches-board .trench-row .token-logo-fallback,
+  .trenches-live-page .trenches-board .trench-row .tch-avatar {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+  }
+
+  .trenches-live-page .trenches-board .tr-ident {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .trenches-live-page .trenches-board .tr-symbol {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    font-size: 15.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The name takes what the symbol leaves, and gives way first. */
+  .trenches-live-page .trenches-board .tr-name {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 12px;
+  }
+
+  .trenches-live-page .trenches-board .tr-price-cell { justify-content: flex-end; }
+  .trenches-live-page .trenches-board .tr-price { font-size: 15px; }
+
+  .trenches-live-page .trenches-board .tr-side {
+    justify-content: flex-end;
+    gap: 7px;
+    max-width: none;
+  }
+
+  .trenches-live-page .trenches-board .tr-change { font-size: 13px; }
+
+  .trenches-live-page .trenches-board .tr-meta {
+    font-size: 12px;
+    gap: 6px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  /* Room for all of it again: age, market cap and volume. */
+  .trenches-live-page .trenches-board .trench-column .tr-age,
+  .trenches-live-page .trenches-board .trench-column .tr-sep-age,
+  .trenches-live-page .trenches-board .trench-column .tr-vol,
+  .trenches-live-page .trenches-board .trench-column .tr-sep-vol { display: inline; }
+  .trenches-live-page .trenches-board .trench-row.is-mover .tr-meta > * { display: inline; }
+  .trenches-live-page .trenches-board .trench-column .tr-ath { display: inline-flex; }
+
+  /* Every row under Graduations is graduated, so the badge there is the
+     rocket alone and the name keeps the width the word would have taken. */
+  .trenches-live-page .trenches-board .slot-grad .tr-grad-word { display: none; }
+  .trenches-live-page .trenches-board .slot-grad .tr-grad-tag { padding: 3px 6px; }
+
+  /*
+   * What the context line carries, by width. Volume is the first to go: at
+   * 390px the line has about 150px, and a figure cut mid-digit is worse than
+   * one that is not there. The detail panel behind the row has all of it.
+   */
+  @media (max-width: 480px) {
+    .trenches-live-page .trenches-board .trench-column .tr-vol,
+    .trenches-live-page .trenches-board .trench-column .tr-sep-vol,
+    .trenches-live-page .trenches-board .trench-row.is-mover .tr-meta > :nth-last-child(-n + 2) { display: none; }
+  }
+
+  @media (max-width: 360px) {
+    .trenches-live-page .trenches-board .trench-row { gap: 3px 9px; padding-left: 10px; }
+    .trenches-live-page .trenches-board .tr-name,
+    .trenches-live-page .trenches-board .trench-column .tr-ath { display: none; }
+    .trenches-live-page .trench-sort-label { display: none; }
+    .trenches-live-page .tape-maker,
+    .trenches-live-page .trench-col-labels.is-tape > :nth-child(4) { display: none; }
+    .trenches-live-page .trench-col-labels.is-tape,
+    .trenches-live-page .tape-row { grid-template-columns: 40px minmax(0, 1fr) 66px 34px; }
+    /* Whatever still cannot fit fades rather than being cut mid-digit. */
+    .trenches-live-page .trenches-board .tr-meta {
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
+    }
+    .trench-tabs { grid-auto-columns: minmax(54px, 1fr); }
+    .trench-tab { font-size: 11.5px; padding: 0 3px; letter-spacing: 0; }
+  }
+
+  .trenches-live-page .trenches-board .tr-bond {
+    gap: 10px;
+    margin-top: 5px;
+    padding-right: 10px;
+  }
+
+  .trenches-live-page .trenches-board .tr-bond-track { height: 5px; }
+  .trenches-live-page .trenches-board .tr-bond-pct { font-size: 12px; min-width: 30px; text-align: right; }
+
+  /* Always visible - there is no hover on a touch screen - and a full thumb. */
+  .trenches-live-page .trenches-board .tr-star {
+    position: static;
+    align-self: stretch;
+    width: 36px;
+    height: auto;
+    min-height: 40px;
+    opacity: 0.55;
+  }
+
+  .trenches-live-page .trenches-board .tr-star.is-on { opacity: 1; }
+  .trenches-live-page .trenches-board .tr-star svg { width: 16px; height: 16px; }
+
+  /* Loading rows keep the real row's shape, so nothing jumps when data lands. */
+  .trenches-live-page .trenches-board .trench-row.is-skeleton {
+    grid-template-areas:
+      'logo ident price star'
+      'bond bond  bond  bond';
+  }
+
+  .trenches-live-page .trenches-board .sk-logo { grid-area: logo; width: 44px; height: 44px; }
+  .trenches-live-page .trenches-board .sk-ident { grid-area: ident; }
+  .trenches-live-page .trenches-board .sk-num { grid-area: price; }
+  .trenches-live-page .trenches-board .sk-bond { grid-area: bond; height: 5px; margin-top: 6px; }
+
+  /* ---- Trade tape ------------------------------------------------------- */
+
+  .trenches-live-page .trench-col-labels.is-tape,
+  .trenches-live-page .tape-row {
+    grid-template-columns: 40px minmax(0, 1fr) 66px 96px 34px;
+    gap: 10px;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .trenches-live-page .trench-col-labels.is-tape { font-size: 10px; }
+
+  .trenches-live-page .tape-row {
+    min-height: 46px;
+    font-size: 13px;
+  }
+
+  .trenches-live-page .tape-side { font-size: 11px !important; }
+  .trenches-live-page .tape-value { text-align: right; }
+  .trenches-live-page .tape-maker { font-size: 12px; }
+  .trenches-live-page .tape-age { font-size: 11.5px; }
+
+  .trenches-live-page .trench-panel-state {
+    padding: 56px 16px;
+    font-size: 12.5px;
+    gap: 10px;
+  }
+
+  .trenches-live-page .trench-more { font-size: 12px; padding: 18px 12px 22px; }
+}
+
+@keyframes trenchPanelIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trenches-board .trenches-slot { animation: none !important; }
+}
