@@ -150,6 +150,8 @@
 .home-tile.accent-purple { --tile-accent: var(--pulse-purple); --tile-accent-soft: rgba(217, 70, 239, 0.07); }
 .home-tile.accent-blue { --tile-accent: #3b9dff; --tile-accent-soft: rgba(59, 157, 255, 0.07); }
 .home-tile.accent-green { --tile-accent: var(--hc-up); --tile-accent-soft: rgba(0, 255, 157, 0.08); }
+/* Nothing to report yet, so no colour that could be read as a direction. */
+.home-tile.accent-neutral { --tile-accent: #64748b; --tile-accent-soft: rgba(100, 116, 139, 0.07); }
 .home-tile.accent-red { --tile-accent: var(--hc-down); --tile-accent-soft: rgba(244, 63, 94, 0.08); }
 
 .home-tile-label {
@@ -657,3 +659,6 @@
   box-shadow: 0 0 8px var(--pulse-green);
   animation: homePulse 1.2s ease-in-out infinite;
 }
+
+/* A price we do not have, quiet enough not to be read as one. */
+.cc-price.is-missing { color: var(--text-muted); }

@@ -227,7 +227,7 @@ export async function fetchWalletPortfolio(walletAddress, customTokens = []) {
       priceUsd: plsPriceUsd,
       valueUsd: plsValueUsd,
       change24h: plsChange24h,
-      logo: 'https://dd.dexscreener.com/ds-data/tokens/pulsechain/0xa1077a294dde1b09bb078844df40758a5d0f9a27.png',
+      logo: '/tokens/pls.png',
       isNative: true,
       isSpam: false,
     })
