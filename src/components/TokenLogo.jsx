@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react'
-import { getTokenLogoUrl, TOKEN_LOGO_MAP } from '../utils/tokenLogos'
-import { plsfolioLogoUrl } from '../utils/plsfolioLogos'
+import { useState } from 'react'
+import { logoCandidates } from '../utils/tokenLogos'
 
 export default function TokenLogo({
   symbol = 'PLS',
@@ -9,66 +8,15 @@ export default function TokenLogo({
   size = 24,
   className = '',
 }) {
-  const [attemptIndex, setAttemptIndex] = useState(0)
-  const [sources, setSources] = useState([])
-  const [hasError, setHasError] = useState(false)
+  const sources = logoCandidates({ symbol, address, customUrl })
 
-  // Build ordered candidate sources list whenever inputs change
-  useEffect(() => {
-    const cleanSym = (symbol || 'PLS').toUpperCase().trim()
-    const cleanAddr = (address || '').toLowerCase().trim()
-    const candidates = []
+  // Attempts are stamped with the sources they belong to, so a row reused for
+  // another token starts again instead of keeping the last one's failures.
+  const key = sources.join('|')
+  const [attempt, setAttempt] = useState({ key, index: 0 })
+  const index = attempt.key === key ? attempt.index : 0
+  const currentSrc = sources[index]
 
-    // 1. Custom URL (DexScreener pair image)
-    if (customUrl && typeof customUrl === 'string' && (customUrl.startsWith('http://') || customUrl.startsWith('https://'))) {
-      candidates.push(customUrl)
-    }
-
-    // 2. Verified Local / Curated asset by address
-    if (cleanAddr && TOKEN_LOGO_MAP[cleanAddr] && !candidates.includes(TOKEN_LOGO_MAP[cleanAddr])) {
-      candidates.push(TOKEN_LOGO_MAP[cleanAddr])
-    }
-
-    // 3. Verified Local / Curated asset by symbol
-    if (cleanSym && TOKEN_LOGO_MAP[cleanSym] && !candidates.includes(TOKEN_LOGO_MAP[cleanSym])) {
-      candidates.push(TOKEN_LOGO_MAP[cleanSym])
-    }
-
-    // 4. DexScreener PulseChain token CDN
-    if (cleanAddr && cleanAddr.startsWith('0x') && cleanAddr.length === 42) {
-      const dsUrl = `https://dd.dexscreener.com/ds-data/tokens/pulsechain/${cleanAddr}.png`
-      if (!candidates.includes(dsUrl)) candidates.push(dsUrl)
-    }
-
-    // 5. Curated PulseChain artwork, by address.
-    //
-    //    Sits after DexScreener so tokens that already show correctly are left
-    //    alone, and before TrustWallet, which only knows bridged Ethereum
-    //    assets and misses almost everything native to this chain. Address-keyed
-    //    only - symbols are not unique here.
-    const pfUrl = plsfolioLogoUrl(cleanAddr)
-    if (pfUrl && !candidates.includes(pfUrl)) candidates.push(pfUrl)
-
-    // 6. TrustWallet Ethereum bridged asset
-    if (cleanAddr && cleanAddr.startsWith('0x') && cleanAddr.length === 42) {
-      const twUrl = `https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/${cleanAddr}/logo.png`
-      if (!candidates.includes(twUrl)) candidates.push(twUrl)
-    }
-
-    setSources(candidates)
-    setAttemptIndex(0)
-    setHasError(candidates.length === 0)
-  }, [symbol, address, customUrl])
-
-  const handleError = () => {
-    if (attemptIndex + 1 < sources.length) {
-      setAttemptIndex((prev) => prev + 1)
-    } else {
-      setHasError(true)
-    }
-  }
-
-  const currentSrc = sources[attemptIndex]
   const cleanSym = (symbol || 'PLS').toUpperCase().trim()
   const displayLetters = cleanSym.slice(0, 3)
 
@@ -86,7 +34,7 @@ export default function TokenLogo({
     return gradients[hash % gradients.length]
   }
 
-  if (currentSrc && !hasError) {
+  if (currentSrc) {
     return (
       <img
         src={currentSrc}
@@ -103,7 +51,7 @@ export default function TokenLogo({
           display: 'block',
           flexShrink: 0,
         }}
-        onError={handleError}
+        onError={() => setAttempt({ key, index: index + 1 })}
         loading="lazy"
       />
     )

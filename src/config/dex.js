@@ -162,7 +162,7 @@ export const CURATED_TOKENS = [
     decimals: 18,
     isNative: true,
     verified: true,
-    logo: 'https://dd.dexscreener.com/ds-data/tokens/pulsechain/0xa1077a294dde1b09bb078844df40758a5d0f9a27.png',
+    logo: '/tokens/pls.png',
   },
   ...KNOWN_PULSE_TOKENS.filter((t) => t.symbol !== 'WPLS').map((t) => ({
     ...t,
