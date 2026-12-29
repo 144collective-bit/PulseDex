@@ -1,48 +1,9 @@
 import { useEffect, useState } from 'react'
-import {
-  MousePointer2,
-  TrendingUp,
-  MoveUpRight,
-  Minus,
-  Columns3,
-  SeparatorVertical,
-  AlignJustify,
-  ChartNoAxesGantt,
-  Ruler,
-  Square,
-  Type,
-  CirclePlus,
-  CircleMinus,
-  Bell,
-  Undo2,
-  Redo2,
-  Eye,
-  EyeOff,
-  Eraser,
-  Palette,
-  Magnet,
-  Check,
-} from 'lucide-react'
-import {
-  TOOLS, TOOL_GROUPS, DRAWING_COLORS, LINE_WIDTHS, LINE_STYLES, FIB_LEVELS, isFib,
-} from '../utils/chartDrawings'
+import { TOOLS, TOOL_GROUPS } from '../utils/chartDrawings'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
-
-const TOOL_ICONS = {
-  trend: TrendingUp,
-  ray: MoveUpRight,
-  hline: Minus,
-  channel: Columns3,
-  vline: SeparatorVertical,
-  fib: AlignJustify,
-  fibext: ChartNoAxesGantt,
-  measure: Ruler,
-  rect: Square,
-  text: Type,
-  long: CirclePlus,
-  short: CircleMinus,
-}
+import ToolIcon from './chart/ToolIcons'
+import { StyleMenu } from './chart/DrawingStyle'
 
 const spec = (id) => TOOLS.find((t) => t.id === id)
 
@@ -57,7 +18,6 @@ function ToolGroup({ group, tool, onToolChange }) {
   const [last, setLast] = useState(group.tools[0])
   const active = group.tools.includes(tool)
   const shown = active ? tool : last
-  const Icon = TOOL_ICONS[shown]
   const single = group.tools.length === 1
 
   const pick = (id) => {
@@ -79,7 +39,7 @@ function ToolGroup({ group, tool, onToolChange }) {
         aria-haspopup={single ? undefined : 'menu'}
         aria-expanded={single ? undefined : open}
       >
-        <Icon size={15} />
+        <ToolIcon name={shown} />
         {!single && <span className="cdr-more" aria-hidden="true" />}
       </button>
       {open && (
@@ -95,7 +55,6 @@ function ToolGroup({ group, tool, onToolChange }) {
           <p className="cmp-group">{group.label}</p>
           {group.tools.map((id) => {
             const t = spec(id)
-            const ItemIcon = TOOL_ICONS[id]
             return (
               <button
                 key={id}
@@ -104,7 +63,7 @@ function ToolGroup({ group, tool, onToolChange }) {
                 className={`cmp-item cmp-tool ${tool === id ? 'is-on' : ''}`}
                 onClick={() => pick(id)}
               >
-                <ItemIcon size={15} />
+                <ToolIcon name={id} size={22} />
                 <span>
                   {t.label}
                   <small>{t.hint}</small>
@@ -116,25 +75,6 @@ function ToolGroup({ group, tool, onToolChange }) {
         </FloatingMenu>
       )}
     </div>
-  )
-}
-
-/** A short line drawn in the given style, so the menu shows rather than tells. */
-function StylePreview({ color, width, lineStyle }) {
-  const dash = LINE_STYLES.find((l) => l.id === lineStyle)?.dash
-  return (
-    <svg viewBox="0 0 34 8" className="cdr-preview" aria-hidden="true">
-      <line
-        x1="1"
-        y1="4"
-        x2="33"
-        y2="4"
-        stroke={color}
-        strokeWidth={width}
-        strokeDasharray={dash ? dash.join(' ') : undefined}
-        strokeLinecap="round"
-      />
-    </svg>
   )
 }
 
@@ -167,8 +107,6 @@ export default function ChartDrawingTools({
   onUndo,
   onRedo,
 }) {
-  const styleMenu = useDismissable()
-
   /*
    * Single-key shortcuts, the way every charting package has them.
    *
@@ -219,7 +157,7 @@ export default function ChartDrawingTools({
         aria-label="Select"
         aria-pressed={tool === null}
       >
-        <MousePointer2 size={14} />
+        <ToolIcon name="select" />
       </button>
 
       <span className="cdr-sep" aria-hidden="true" />
@@ -236,7 +174,7 @@ export default function ChartDrawingTools({
         aria-label="Place a price alert"
         aria-pressed={tool === 'alert'}
       >
-        <Bell size={14} />
+        <ToolIcon name="alert" />
       </button>
 
       <span className="cdr-sep" aria-hidden="true" />
@@ -253,116 +191,19 @@ export default function ChartDrawingTools({
         aria-label="Magnet"
         aria-pressed={magnet}
       >
-        <Magnet size={14} />
+        <ToolIcon name="magnet" />
       </button>
 
-      <div className="cdr-style" ref={styleMenu.wrapRef}>
-        <button
-          ref={styleMenu.buttonRef}
-          type="button"
-          className={`cdr-btn ${styleMenu.open ? 'active' : ''}`}
-          onClick={styleMenu.toggle}
-          title={selectedId ? 'Style the selected drawing' : 'Style for new drawings'}
-          aria-label="Line style"
-          aria-haspopup="dialog"
-          aria-expanded={styleMenu.open}
-        >
-          <Palette size={14} />
-          <span className="cdr-style-dot" style={{ background: style.color }} aria-hidden="true" />
-        </button>
-
-        {styleMenu.open && (
-          <FloatingMenu
-            anchorRef={styleMenu.buttonRef}
-            floatRef={styleMenu.floatRef}
-            align="left"
-            onDismiss={styleMenu.close}
-            className="cdr-style-menu"
-            role="dialog"
-            aria-label="Line style"
-          >
-            <p className="cdr-menu-head">
-              {selectedId ? 'Selected drawing' : 'New drawings'}
-              <StylePreview {...style} />
-            </p>
-
-            <p className="cmp-group">Colour</p>
-            <div className="cdr-swatches">
-              {DRAWING_COLORS.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`cdr-swatch ${style.color === c ? 'active' : ''}`}
-                  style={{ background: c }}
-                  onClick={() => onStyleChange({ color: c })}
-                  aria-label={`Colour ${c}`}
-                  aria-pressed={style.color === c}
-                />
-              ))}
-            </div>
-
-            <p className="cmp-group">Weight</p>
-            <div className="cdr-widths">
-              {LINE_WIDTHS.map((w) => (
-                <button
-                  key={w}
-                  type="button"
-                  className={`cdr-width ${style.width === w ? 'active' : ''}`}
-                  onClick={() => onStyleChange({ width: w })}
-                  aria-label={`Line weight ${w}`}
-                  aria-pressed={style.width === w}
-                >
-                  <span style={{ height: `${w}px`, background: style.color }} />
-                </button>
-              ))}
-            </div>
-
-            {isFib(selectedId ? style.tool : tool) && (
-              <>
-                <p className="cmp-group">Levels</p>
-                <div className="cdr-levels">
-                  {FIB_LEVELS.map(({ level, color }) => {
-                    const on = style.levels.includes(level)
-                    return (
-                      <button
-                        key={level}
-                        type="button"
-                        aria-pressed={on}
-                        // The last one stays: with none there is no drawing.
-                        disabled={on && style.levels.length === 1}
-                        style={{ '--level': color }}
-                        onClick={() =>
-                          onStyleChange({
-                            levels: on ? style.levels.filter((l) => l !== level) : [...style.levels, level],
-                          })
-                        }
-                      >
-                        {level}
-                      </button>
-                    )
-                  })}
-                </div>
-              </>
-            )}
-
-            <p className="cmp-group">Pattern</p>
-            {LINE_STYLES.map((l) => (
-              <button
-                key={l.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={style.lineStyle === l.id}
-                className={`cmp-item ${style.lineStyle === l.id ? 'is-on' : ''}`}
-                onClick={() => onStyleChange({ lineStyle: l.id })}
-              >
-                <Check size={11} className={style.lineStyle === l.id ? '' : 'is-hidden'} />
-                <StylePreview color={style.color} width={style.width} lineStyle={l.id} />
-                <span>{l.label}</span>
-              </button>
-            ))}
-          </FloatingMenu>
-        )}
-      </div>
+      <StyleMenu
+        tool={selectedId ? style.tool : tool}
+        style={style}
+        onChange={onStyleChange}
+        title={selectedId ? 'Style the selected drawing' : 'Style for new drawings'}
+        heading={selectedId ? 'Selected drawing' : 'New drawings'}
+        className="cdr-btn"
+      >
+        <ToolIcon name="style" />
+      </StyleMenu>
 
       <span className="cdr-sep" aria-hidden="true" />
 
@@ -374,7 +215,7 @@ export default function ChartDrawingTools({
         title="Undo · Ctrl Z"
         aria-label="Undo drawing"
       >
-        <Undo2 size={14} />
+        <ToolIcon name="undo" />
       </button>
       <button
         type="button"
@@ -384,7 +225,7 @@ export default function ChartDrawingTools({
         title="Redo · Ctrl Shift Z"
         aria-label="Redo drawing"
       >
-        <Redo2 size={14} />
+        <ToolIcon name="redo" />
       </button>
       <button
         type="button"
@@ -395,7 +236,7 @@ export default function ChartDrawingTools({
         aria-label={hidden ? 'Show drawings' : 'Hide drawings'}
         aria-pressed={hidden}
       >
-        {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
+        <ToolIcon name={hidden ? 'hide' : 'show'} />
       </button>
 
       <button
@@ -406,9 +247,8 @@ export default function ChartDrawingTools({
         title="Clear every drawing on this pair"
         aria-label="Clear all drawings"
       >
-        <Eraser size={14} />
+        <ToolIcon name="clear" />
       </button>
-
     </div>
   )
 }

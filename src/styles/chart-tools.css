@@ -1,0 +1,331 @@
+/* ==========================================================================
+   CHART TOOLS - the rail, the style panel, the bar beside a selected drawing,
+   and the plot they work on.
+
+   Glass over the dark: a panel lit along its top edge, controls that light up
+   in the logo's cyan to violet when they are in use. The drawings on the canvas
+   are made the same way, in components/chart/drawingPaint.js.
+
+   Loaded after dex.css and chart-pro.css. #root is only used where a phone tier
+   elsewhere has to be outranked.
+   ========================================================================== */
+
+.pair-chart, .cdr-style-menu, .chart-menu-panel {
+  --glass: linear-gradient(180deg, rgba(27, 37, 56, 0.97), rgba(10, 14, 23, 0.98));
+  --glass-edge: rgba(160, 195, 240, 0.17);
+  --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --lit: linear-gradient(150deg, rgba(0, 229, 255, 0.24), rgba(167, 139, 250, 0.2));
+  --lit-edge: inset 0 0 0 1px rgba(0, 229, 255, 0.42);
+}
+
+/* --------------------------------------------------------------------------
+   The plot
+   -------------------------------------------------------------------------- */
+.pair-chart-stage {
+  background:
+    radial-gradient(90% 70% at 12% 0%, rgba(0, 170, 255, 0.085), transparent 70%),
+    radial-gradient(80% 80% at 100% 100%, rgba(139, 92, 246, 0.1), transparent 70%),
+    linear-gradient(180deg, #0a101b, #06090f);
+}
+
+/* The latest price. Its place is set from the chart's own scales. */
+.chart-live {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  z-index: 2;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  color: var(--pulse-green, #00ff9d);
+  background: #fff;
+  box-shadow: 0 0 0 2px currentColor, 0 0 12px 2px currentColor;
+  opacity: 0;
+  pointer-events: none;
+}
+.chart-live.is-down { color: #f43f5e; }
+.chart-live::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  animation: chart-beat 2.4s ease-out infinite;
+}
+/* Two quick rings and a rest, like the trace in the logo. */
+@keyframes chart-beat {
+  0% { transform: scale(1); opacity: 0.9; }
+  30% { transform: scale(2.3); opacity: 0; }
+  31% { transform: scale(1); opacity: 0.6; }
+  70%, 100% { transform: scale(3.2); opacity: 0; }
+}
+
+/* --------------------------------------------------------------------------
+   Tool icons
+   -------------------------------------------------------------------------- */
+.tool-icon { display: block; flex-shrink: 0; overflow: visible; --accent: #6f83a3; }
+.tool-icon .ti-dot { fill: var(--accent); stroke: none; }
+.tool-icon .ti-accent { stroke: var(--accent); }
+.tool-icon .ti-wash { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
+.tool-icon .ti-fill { fill: color-mix(in srgb, currentColor 30%, transparent); }
+.tool-icon .ti-faint { opacity: 0.4; }
+.tool-icon .ti-gain { fill: rgba(0, 255, 157, 0.2); stroke: #2fdc9c; }
+.tool-icon .ti-loss { fill: rgba(244, 63, 94, 0.22); stroke: #f0627b; }
+:is(.cdr-btn:hover:not(:disabled), .cdr-btn.active, .cmp-tool:hover, .cmp-tool.is-on, .chart-hint) .tool-icon { --accent: #00e5ff; }
+
+/* --------------------------------------------------------------------------
+   The rail
+   -------------------------------------------------------------------------- */
+.chart-draw-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 0;
+  gap: 2px;
+  width: 52px;
+  padding: 6px;
+  background: linear-gradient(180deg, rgba(27, 37, 56, 0.72), rgba(11, 16, 26, 0.72));
+  border-right: 1px solid rgba(160, 195, 240, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  /* Scrolls rather than clipping: the chart can be shorter than its tools. */
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.chart-draw-rail::-webkit-scrollbar { display: none; }
+
+/* Shrinks to the chart's height before it resorts to scrolling. */
+.chart-draw-rail > * { flex: 0 1 36px; min-height: 28px; }
+.chart-draw-rail > .cdr-sep { flex: 0 0 1px; min-height: 1px; margin: 4px 6px; }
+.cdr-sep { background: rgba(160, 195, 240, 0.16); }
+:is(.cdr-group, .cdr-style) { position: relative; display: flex; }
+
+.cdr-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: #a9b8cf;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+.cdr-btn:hover:not(:disabled) { color: #fff; background: rgba(150, 190, 240, 0.11); }
+.cdr-btn.active {
+  color: #fff;
+  background: var(--lit);
+  box-shadow: var(--lit-edge), 0 0 16px rgba(0, 229, 255, 0.2);
+}
+.cdr-btn:disabled { opacity: 0.3; cursor: default; }
+.cdr-more {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  border: 2.5px solid transparent;
+  border-right-color: currentColor;
+  border-bottom-color: currentColor;
+  opacity: 0.5;
+}
+.cdr-style-dot {
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #101726;
+}
+
+:is(.cdr-btn, .chart-hint button, .cdr-swatch, .cdr-choices button, .cdr-levels button):focus-visible {
+  outline: 2px solid var(--pulse-cyan);
+  outline-offset: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   Menus and the style panel
+   -------------------------------------------------------------------------- */
+.chart-menu-panel, .cdr-style-menu {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  box-shadow: var(--glass-shadow);
+}
+.cmp-tool { border-radius: 9px; }
+.cmp-tool > .tool-icon {
+  box-sizing: content-box;
+  padding: 6px;
+  color: #c9d6ea;
+  background: rgba(150, 190, 240, 0.08);
+  border-radius: 9px;
+}
+.cmp-tool.is-on { background: var(--lit); }
+
+.cdr-style-menu { z-index: 80; width: 232px; padding: 10px; overscroll-behavior: contain; }
+.cdr-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0;
+  padding: 1px 2px 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  border-bottom: 1px solid rgba(160, 195, 240, 0.12);
+}
+.cdr-label { margin: 10px 2px 5px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.cdr-sample { display: block; flex-shrink: 0; }
+
+.cdr-swatches, .cdr-blends { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px 6px; padding: 0 2px; }
+.cdr-swatch {
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--paint);
+  border: none;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -4px 7px rgba(0, 0, 0, 0.26);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.cdr-swatch:hover { transform: scale(1.1); }
+.cdr-swatch[aria-pressed='true'] {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 0 0 2px #101726, 0 0 0 4px #fff;
+}
+.cdr-blends .cdr-swatch { aspect-ratio: auto; height: 20px; border-radius: 7px; }
+
+.cdr-choices { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 3px; padding: 3px; background: rgba(0, 0, 0, 0.32); border-radius: 10px; }
+.cdr-choices button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.cdr-choices button:hover { background: rgba(150, 190, 240, 0.1); }
+.cdr-choices button[aria-pressed='true'] { background: var(--lit); box-shadow: var(--lit-edge); }
+.cdr-fill { position: relative; width: 30px; height: 15px; overflow: hidden; border: 1.5px solid rgba(200, 216, 240, 0.6); border-radius: 4px; }
+.cdr-fill::before { content: ''; position: absolute; inset: 0; background: var(--paint); opacity: var(--strength); }
+
+/* Which Fibonacci levels are drawn, each lit in its own colour. */
+.cdr-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cdr-levels button {
+  min-height: 25px;
+  padding: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  background: rgba(150, 190, 240, 0.06);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.cdr-levels button[aria-pressed='true'] {
+  color: var(--level);
+  background: color-mix(in srgb, var(--level) 17%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--level) 38%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   On the plot: what a tool is waiting for, and what is selected
+   -------------------------------------------------------------------------- */
+.chart-hint {
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 20px);
+  padding: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: 13px;
+  box-shadow: var(--glass-shadow);
+  transform: translateX(-50%);
+}
+.chart-hint > .tool-icon { margin-left: 5px; color: #fff; }
+.chart-hint strong { padding: 0 6px; color: var(--text-primary); }
+.chart-hint > span:not([class]) { padding-right: 6px; overflow: hidden; text-overflow: ellipsis; }
+.chart-hint button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  color: #a9b8cf;
+  background: none;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.chart-hint button:hover { color: #fff; background: rgba(150, 190, 240, 0.12); }
+.chart-hint button.is-danger:hover { color: #ff8fa3; background: rgba(244, 63, 94, 0.16); }
+.chart-hint button.active { background: var(--lit); }
+.chart-hint svg .is-now { stroke: var(--pulse-cyan); }
+.chart-hint-swatch .cdr-style-dot { position: static; width: 16px; height: 16px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 0 0 2px #101726, 0 0 0 3px rgba(200, 216, 240, 0.4); }
+.chart-hint-sep { width: 1px; height: 18px; margin: 0 3px; flex-shrink: 0; background: rgba(160, 195, 240, 0.18); }
+.chart-hint input {
+  width: 170px;
+  min-width: 60px;
+  height: 30px;
+  padding: 0 9px;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(160, 195, 240, 0.2);
+  border-radius: 9px;
+}
+.chart-hint input:focus { border-color: var(--pulse-cyan); outline: none; }
+/* Beside its drawing. `translate` is set by the chart as the plot moves. */
+.chart-hint.is-placed { top: 0; bottom: auto; left: 0; transform: none; }
+
+/* --------------------------------------------------------------------------
+   Phones: the rail lies down across the top, when it is asked for
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .cdr-style-menu { width: 268px; }
+  .cdr-choices button { height: 38px; }
+  .cdr-levels button { min-height: 36px; font-size: 12px; }
+  .cdr-blends .cdr-swatch { height: 30px; }
+  .chart-hint input { font-size: 16px; }
+  .chart-hint button { width: 36px; height: 38px; }
+}
+
+@media (max-width: 560px) {
+  #root .chart-draw-toggle { display: inline-flex; }
+  #root .pair-chart-body { flex-direction: column; }
+  .chart-draw-rail { display: none; }
+  .has-tools .chart-draw-rail {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 50px;
+    padding: 4px 6px;
+    overflow: auto hidden;
+    border-right: none;
+    border-bottom: 1px solid rgba(160, 195, 240, 0.12);
+  }
+  .has-tools .chart-draw-rail > * { flex: 0 0 42px; min-height: 0; }
+  .has-tools .chart-draw-rail > .cdr-sep { flex: 0 0 1px; height: 22px; margin: auto 4px; }
+  .chart-hint { bottom: 34px; }
+  /* The outline on the chart and the icon already say which it is. */
+  .chart-hint.is-selection strong { max-width: 84px; overflow: hidden; text-overflow: ellipsis; }
+  .chart-hint.is-selection input { width: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-live::after { animation: none; }
+  .cdr-swatch { transition: none; }
+}

@@ -13,9 +13,9 @@ import {
   moveAnchor,
   positionPoints,
   HIT_TOLERANCE,
-  DEFAULT_COLOR,
-  DEFAULT_FIB,
+  DEFAULT_STYLE,
 } from '../utils/chartDrawings'
+import { barScale } from '../utils/chartScale'
 
 /** Below this a press is a click, not a drag - a hand is never quite still. */
 const DRAG_THRESHOLD = 3
@@ -60,9 +60,7 @@ export function useChartDrawings(poolAddress, layoutId = null) {
    * is selected. Selecting a drawing points the menu at that drawing instead,
    * so one control serves both "what will I draw" and "restyle this".
    */
-  const [style, setStyle] = useState({
-    color: DEFAULT_COLOR, width: 1.5, lineStyle: 'solid', levels: DEFAULT_FIB,
-  })
+  const [style, setStyle] = useState(DEFAULT_STYLE)
 
   // Guards the write-back, so the first render after a pair or account change
   // cannot persist the previous one's drawings into the new scope.
@@ -142,6 +140,19 @@ export function useChartDrawings(poolAddress, layoutId = null) {
     (id) => {
       commit((prev) => prev.filter((d) => d.id !== id))
       setSelectedId((cur) => (cur === id ? null : cur))
+    },
+    [commit]
+  )
+
+  /** A second one like it, a little later in time, and in hand to be moved. */
+  const duplicate = useCallback(
+    (id, seconds) => {
+      const from = current.current.find((d) => d.id === id)
+      if (!from) return
+      const points = from.points.map((p) => ({ ...p, time: p.time + seconds }))
+      const made = { ...createDrawing(from.tool, points, from), ...(from.text ? { text: from.text } : {}) }
+      commit((prev) => [...prev, made])
+      setSelectedId(made.id)
     },
     [commit]
   )
@@ -245,6 +256,7 @@ export function useChartDrawings(poolAddress, layoutId = null) {
     setDraft,
     commit,
     remove,
+    duplicate,
     clearAll,
     checkpoint,
     undo,
@@ -271,19 +283,12 @@ export function useChartDrawings(poolAddress, layoutId = null) {
  * `coordinateToLogical` looks like the right call and is not: it rounds to the
  * nearest bar internally, so every anchor landed on a candle however carefully
  * it was placed - four clicks three pixels apart produced two distinct times.
- * The visible logical range is fractional, so interpolating across the time
- * scale's own width gives the real position.
  */
 function logicalAtX(chart, x) {
   const ts = chart.timeScale()
-  const range = ts.getVisibleLogicalRange()
-  const width = ts.width()
-
   // Falls back to the rounded value rather than failing: a snapped anchor is
   // worse than a free one, but far better than no anchor at all.
-  if (!range || !(width > 0)) return ts.coordinateToLogical(x)
-
-  return range.from + (x / width) * (range.to - range.from)
+  return barScale(ts)?.logicalAt(x) ?? ts.coordinateToLogical(x)
 }
 
 export function attachDrawingHandlers({ element, getContext, state, actions }) {

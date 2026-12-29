@@ -1,0 +1,74 @@
+/* ==========================================================================
+   SIDE PANELS - the screener's columns, and the tabs that bring closed ones
+   back. Only where there are columns: below 1025px each panel is its own tab.
+   #root outranks the several older column rules in App.css.
+   ========================================================================== */
+@media (min-width: 1025px) {
+  #root .screener-pro-layout {
+    --left: 336px;
+    --right: 395px;
+    grid-template-columns: var(--left) minmax(0, 1fr) var(--right);
+  }
+  #root .screener-pro-layout.left-closed { grid-template-columns: minmax(0, 1fr) var(--right); padding-left: 10px; }
+  #root .screener-pro-layout.right-closed { grid-template-columns: var(--left) minmax(0, 1fr); padding-right: 10px; }
+  #root .screener-pro-layout.left-closed.right-closed { grid-template-columns: minmax(0, 1fr); }
+  .screener-pro-layout > [hidden] { display: none; }
+
+  /* Nothing beside the chart, so nothing to hold the page to a column. */
+  .app-main-content:has(.left-closed.right-closed) { max-width: none; }
+}
+
+@media (min-width: 1025px) and (max-width: 1400px) {
+  #root .screener-pro-layout { --left: 310px; --right: 360px; }
+}
+
+/* Too narrow for three, so the token panel goes under the chart, and stays
+   there: beside it, closing the pairs list would make the chart narrower. */
+@media (min-width: 1025px) and (max-width: 1280px) {
+  #root .screener-pro-layout { grid-template-columns: var(--left) minmax(0, 1fr); }
+  #root .screener-pro-layout.left-closed { grid-template-columns: minmax(0, 1fr); }
+  #root .left-closed > .screener-side-col { grid-column: auto; }
+}
+
+.side-tab {
+  position: fixed;
+  top: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 24px;
+  height: 112px;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #c9d6ea;
+  background: linear-gradient(180deg, rgba(27, 37, 56, 0.97), rgba(10, 14, 23, 0.98));
+  border: 1px solid rgba(160, 195, 240, 0.2);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  translate: 0 -50%;
+  transition: color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.side-tab span { writing-mode: vertical-rl; }
+.side-tab.is-left { left: 0; border-left: none; border-radius: 0 11px 11px 0; }
+.side-tab.is-left span { rotate: 180deg; }
+.side-tab.is-right { right: 0; border-right: none; border-radius: 11px 0 0 11px; }
+.side-tab:hover { color: #fff; border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 18px rgba(0, 229, 255, 0.24); }
+.side-tab svg { color: var(--pulse-cyan); }
+:is(.side-tab, .sidebar-collapse-btn, .panel-close-btn, .chart-focus-btn):focus-visible {
+  outline: 2px solid var(--pulse-cyan);
+  outline-offset: 1px;
+}
+.chart-focus-btn.is-active { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.45); }
+
+/* Between both panels the chart's own bar has no room for the words. */
+@media (max-width: 1600px) {
+  .screener-pro-layout:not(.left-closed, .right-closed) :is(.chart-focus-btn, .chart-share-btn) .btn-icon-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-tab { transition: none; }
+}

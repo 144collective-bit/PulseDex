@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ExternalLink,
+  FoldHorizontal,
   Maximize2,
   Minimize2,
   RefreshCw,
+  UnfoldHorizontal,
   Zap,
   ArrowLeftRight,
   Share2,
@@ -21,7 +23,31 @@ const MIN_CHART_HEIGHT = 260
 const MAX_CHART_HEIGHT = 1400
 const HEIGHT_STEP = 40
 
-export default function TradingChart({ pair, pairAddress }) {
+/**
+ * How tall the chart can be with its panel filling the window under the page's
+ * own bar. Null until asked for.
+ */
+function useFillHeight(on, wrapperRef, frameRef) {
+  const [height, setHeight] = useState(null)
+  useEffect(() => {
+    if (!on) return undefined
+    const measure = () => {
+      if (!wrapperRef.current || !frameRef.current) return
+      const bar = document.querySelector('.navbar-container')?.offsetHeight ?? 0
+      const around = wrapperRef.current.offsetHeight - frameRef.current.offsetHeight
+      setHeight(Math.max(420, window.innerHeight - bar - around - 2 * FILL_GAP))
+      wrapperRef.current.style.scrollMarginTop = `${bar + FILL_GAP}px`
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [on, wrapperRef, frameRef])
+  return on ? height : null
+}
+/** Left above and below it. */
+const FILL_GAP = 10
+
+export default function TradingChart({ pair, pairAddress, focused = false, onToggleFocus }) {
   const chartWrapperRef = useRef(null)
   const frameRef = useRef(null)
   const dragRef = useRef(null)
@@ -60,9 +86,38 @@ export default function TradingChart({ pair, pairAddress }) {
     }
   })
 
+  /*
+   * With both side panels closed the chart takes the height of the window too.
+   * A height dragged out there is for there: it goes when focus does, and the
+   * one saved for the ordinary layout is left alone.
+   */
+  const fillHeight = useFillHeight(focused, chartWrapperRef, frameRef)
+  const [focusHeight, setFocusHeight] = useState(null)
+  const [wasFocused, setWasFocused] = useState(focused)
+  if (focused !== wasFocused) {
+    setWasFocused(focused)
+    setFocusHeight(null)
+  }
+  const height = focused ? focusHeight ?? fillHeight : chartHeight
+  const changeHeight = focused ? setFocusHeight : setChartHeight
+
+  /*
+   * Brought up to fill the window as it is focused, but not on arriving so.
+   * It waits for the new height: before that the page can be too short to
+   * scroll the chart all the way up.
+   */
+  const shownFocusedRef = useRef(focused)
+  useEffect(() => {
+    if (!focused) shownFocusedRef.current = false
+    if (!focused || fillHeight === null || shownFocusedRef.current) return
+    shownFocusedRef.current = true
+    chartWrapperRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }, [focused, fillHeight])
+
   const clampHeight = (h) => Math.min(MAX_CHART_HEIGHT, Math.max(MIN_CHART_HEIGHT, Math.round(h)))
 
   const persistHeight = (h) => {
+    if (focused) return
     try {
       localStorage.setItem(CHART_HEIGHT_KEY, String(h))
     } catch {
@@ -81,7 +136,7 @@ export default function TradingChart({ pair, pairAddress }) {
   const onResizeMove = (e) => {
     if (!dragRef.current) return
     const { startY, startHeight } = dragRef.current
-    setChartHeight(clampHeight(startHeight + (e.clientY - startY)))
+    changeHeight(clampHeight(startHeight + (e.clientY - startY)))
   }
 
   const endResize = (e) => {
@@ -103,13 +158,14 @@ export default function TradingChart({ pair, pairAddress }) {
     else if (e.key === 'End') next = MAX_CHART_HEIGHT
     if (next === null) return
     e.preventDefault()
-    setChartHeight(next)
+    changeHeight(next)
     persistHeight(next)
   }
 
   // Double-click the handle to return to the responsive default
   const resetHeight = () => {
-    setChartHeight(null)
+    changeHeight(null)
+    if (focused) return
     try {
       localStorage.removeItem(CHART_HEIGHT_KEY)
     } catch {
@@ -206,7 +262,7 @@ export default function TradingChart({ pair, pairAddress }) {
     <div
       className={`trading-chart-wrapper glass-panel ${isFullscreen ? 'fullscreen-chart' : ''} ${isResizing ? 'is-resizing' : ''}`}
       ref={chartWrapperRef}
-      style={chartHeight ? { '--chart-h': `${chartHeight}px` } : undefined}
+      style={height ? { '--chart-h': `${height}px` } : undefined}
     >
       {/* Pro Chart Top Header */}
       <div className="chart-header">
@@ -327,6 +383,20 @@ export default function TradingChart({ pair, pairAddress }) {
           >
             <ExternalLink size={13} />
           </a>
+
+          {onToggleFocus && !isFullscreen && (
+            <button
+              type="button"
+              className={`btn-icon chart-focus-btn ${focused ? 'is-active' : ''}`}
+              onClick={onToggleFocus}
+              aria-pressed={focused}
+              aria-label="Focus the chart"
+              title={focused ? 'Bring the side panels back ( \\ )' : 'Close both side panels ( \\ )'}
+            >
+              {focused ? <FoldHorizontal size={13} /> : <UnfoldHorizontal size={13} />}
+              <span className="btn-icon-label">Focus</span>
+            </button>
+          )}
 
           <button
             className="btn-icon ml-1"
