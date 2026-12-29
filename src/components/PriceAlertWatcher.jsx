@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { BellRing, X } from 'lucide-react'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
 import { describeStudyAlert, isHit, studyCrossing } from '../utils/priceAlerts'
-import { getPoolCandles } from '../services/geckoterminal'
+import { getDatedCandles } from '../services/geckoterminal'
 import { crosshairTime } from '../utils/chartFormat'
 import { formatCryptoPrice } from '../utils/formatters'
 import { fetchWithTimeout } from '../utils/http'
@@ -33,12 +33,13 @@ export default function PriceAlertWatcher() {
   const announce = useCallback(
     (hits) => {
       if (!hits.length) return
-      markHit(hits.map((h) => h.id))
-      setToasts((prev) => [...prev, ...hits].slice(-4))
+      markHit(hits)
+      // One that goes off again takes its own place rather than a second.
+      setToasts((prev) => [...prev.filter((t) => !hits.some((h) => h.id === t.id)), ...hits].slice(-4))
       for (const t of hits) {
         try {
           if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification(t.title, { body: t.detail, tag: t.id })
+            new Notification(t.title, { body: t.detail, tag: `${t.id}-${t.on ?? ''}` })
           }
         } catch {
           // Android only allows these from a service worker; the page has it.
@@ -108,16 +109,17 @@ export default function PriceAlertWatcher() {
       for (const group of sets.values()) {
         const [{ pairAddress, interval, tokenAddress }] = group
         try {
-          const candles = await getPoolCandles(pairAddress, interval, { tokenAddress })
+          const { candles, at: readAt } = await getDatedCandles(pairAddress, interval, { tokenAddress })
           if (stopped) return
           announce(
             group
-              .map((a) => ({ a, at: studyCrossing(a, candles) }))
-              .filter(({ at }) => at !== null)
-              .map(({ a, at }) => ({
+              .map((a) => ({ a, on: studyCrossing(a, candles, readAt / 1000) }))
+              .filter(({ on }) => on !== null)
+              .map(({ a, on }) => ({
                 id: a.id,
+                on,
                 title: `${a.symbol}: ${describeStudyAlert(a)}`,
-                detail: `Crossed on the candle of ${crosshairTime(at, interval === '1d')}`,
+                detail: `On the candle of ${crosshairTime(on, interval === '1d')}`,
               }))
           )
         } catch {

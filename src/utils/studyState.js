@@ -8,7 +8,7 @@
 const say = (text, tone = 'flat') => ({ text, tone })
 
 /** Above and below which each of these is called stretched. */
-const STRETCHED = { rsi: [70, 30], stoch: [80, 20], mfi: [80, 20], cci: [100, -100], willr: [-20, -80] }
+export const STRETCHED = { rsi: [70, 30], stoch: [80, 20], mfi: [80, 20], cci: [100, -100], willr: [-20, -80] }
 
 /** From here up, ADX calls it a trend. */
 export const TRENDING = 25
@@ -68,7 +68,8 @@ export function studyState(kind, at, price) {
  * Where one line passes another, between the bars rather than on one.
  *
  * Both are runs of points carrying the bar they belong to. Touching is not
- * crossing: it counts once the lines come out on the other side.
+ * crossing: it counts once the lines come out on the other side, and `on` is
+ * the bar where they had.
  */
 export function crossings(line, other) {
   const level = new Map(other.map((p) => [p.index, p.value]))
@@ -83,6 +84,7 @@ export function crossings(line, other) {
         index: last.index + (p.index - last.index) * t,
         value: last.value + (p.value - last.value) * t,
         up: gap > 0,
+        on: p.index,
       })
     }
     last = { index: p.index, value: p.value, gap }

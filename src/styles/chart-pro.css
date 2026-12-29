@@ -201,7 +201,7 @@
 .cmp-add button:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); cursor: default; }
 
 
-:is(.cmp-tune, .cmp-choice button, .cmp-add button, .study-alert button):focus-visible {
+:is(.cmp-tune, .cmp-choice button, .cmp-add button, .study-alert button, .price-alert-row button):focus-visible {
   outline: 2px solid var(--pulse-cyan);
   outline-offset: -2px;
 }
@@ -241,7 +241,7 @@
 /* --------------------------------------------------------------------------
    Alerts
    -------------------------------------------------------------------------- */
-.price-alert-panel { width: 236px; padding: 6px; }
+.price-alert-panel { width: 272px; padding: 6px; }
 .price-alert-panel form { display: flex; gap: 6px; }
 .price-alert-panel input {
   flex: 1;
@@ -272,11 +272,14 @@
 .price-alert-row { display: flex; align-items: center; gap: 7px; padding: 7px 2px; font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .price-alert-row > svg { color: var(--pulse-yellow, #fbbf24); }
 .price-alert-row span { font-family: var(--font-mono); color: var(--text-primary); }
-.price-alert-row em { flex: 1; font-size: 11px; font-style: normal; color: var(--text-muted); }
-.price-alert-row.is-hit { opacity: 0.6; }
+.price-alert-row > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 7px; }
+.price-alert-row em { font-size: 11px; font-style: normal; color: var(--text-muted); }
+.price-alert-row > svg { flex: none; }
+.price-alert-row.on-study span { font-family: inherit; text-wrap: pretty; line-height: 1.35; }
+.price-alert-row.is-hit > :is(svg, div) { opacity: 0.6; }
 .price-alert-row button { display: flex; padding: 6px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
 .price-alert-row button:hover { color: var(--pulse-red); }
-.price-alert-panel .cmp-note { margin: 9px 2px 2px; }
+.price-alert-panel .cmp-note { margin: 9px 2px 2px; font-size: 11px; line-height: 1.4; color: var(--text-secondary); }
 .study-alerts { margin-top: 6px; }
 .study-alerts .cmp-group { padding-left: 2px; }
 .study-alert { display: flex; align-items: center; gap: 5px; padding: 3px 2px; font-size: 12px; color: var(--text-secondary); }
@@ -284,6 +287,22 @@
 .price-alert-panel .study-alert input { flex: none; width: 46px; height: 28px; padding: 0 6px; font-size: 12.5px; }
 .study-alert button { min-width: 48px; min-height: 28px; font-weight: 600; }
 .study-alert button:hover { color: var(--text-primary); }
+.study-alert button.is-up[aria-pressed='true'] { color: var(--pulse-green); background: rgba(0, 255, 157, 0.14); box-shadow: inset 0 0 0 1px rgba(0, 255, 157, 0.45); }
+.study-alert button.is-down[aria-pressed='true'] { color: #ff6b81; background: rgba(255, 71, 102, 0.14); box-shadow: inset 0 0 0 1px rgba(255, 71, 102, 0.45); }
+.price-alert-panel .price-alert-repeat {
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 6px;
+}
+.price-alert-panel .price-alert-repeat:hover { color: var(--text-primary); }
+.price-alert-panel .price-alert-repeat[aria-pressed='true'] { color: var(--pulse-cyan); background: rgba(0, 229, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.35); }
 .study-alert button:disabled { opacity: 0.4; cursor: default; }
 
 .dex-alert-wrap { display: flex; }
@@ -311,7 +330,7 @@
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
 }
 .price-alert-toast > div { flex: 1; min-width: 0; }
-.price-alert-toast strong { display: block; font-size: 13px; color: var(--text-primary); }
+.price-alert-toast strong { display: block; text-wrap: balance; font-size: 13px; color: var(--text-primary); }
 .price-alert-toast span { font-size: 11.5px; color: var(--text-secondary); }
 .price-alert-toast button { display: flex; padding: 8px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
 
@@ -341,6 +360,8 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   .cmp-field { font-size: 12.5px; }
   :is(.cmp-choice, .study-alert) button { min-height: 36px; font-size: 12px; }
   .cmp-add button { width: 36px; }
+  .price-alert-panel .price-alert-repeat { min-height: 34px; padding: 0 10px; font-size: 11.5px; }
+  .price-alert-row button { min-width: 34px; min-height: 34px; align-items: center; justify-content: center; }
 }
 
 @media (max-width: 560px) {
