@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { buildPulseXSwapUrl } from '../utils/formatters'
 import PairChart from './PairChart'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import '../styles/dex.css'
 import '../styles/chart-phone.css'
 
@@ -258,6 +259,23 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
     setTimeout(() => setCopiedLink(false), 2000)
   }
 
+  /* A phone has no row to spare for the header: its controls go to our chart's
+     own bar. The embed has no such bar, so with that one the header stays. */
+  const isPhone = useMediaQuery('(max-width: 768px)')
+  const inBar = isPhone && source === 'native'
+  const dexUrl = `https://dexscreener.com/pulsechain/${activePairAddress}`
+  const phoneActions = inBar
+    ? {
+        swapUrl: pair?.baseToken?.address ? swapUrl : null,
+        isFullscreen,
+        onFullscreen: toggleFullscreen,
+        onShare: handleShare,
+        copied: copiedLink,
+        onEmbed: () => setSource('embed'),
+        dexUrl,
+      }
+    : null
+
   return (
     <div
       className={`trading-chart-wrapper glass-panel ${isFullscreen ? 'fullscreen-chart' : ''} ${isResizing ? 'is-resizing' : ''}`}
@@ -265,7 +283,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
       style={height ? { '--chart-h': `${height}px` } : undefined}
     >
       {/* Pro Chart Top Header */}
-      <div className="chart-header">
+      {!inBar && <div className="chart-header">
         <div className="chart-header-left">
           {/* Real-Time DexScreener Engine Indicator */}
           <div className="dex-chart-engine-badge font-mono">
@@ -374,7 +392,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
           </button>
 
           <a
-            href={`https://dexscreener.com/pulsechain/${activePairAddress}`}
+            href={dexUrl}
             target="_blank"
             rel="noopener noreferrer"
             className={`btn-icon chart-out-btn ${source === 'embed' ? '' : 'is-native'}`}
@@ -407,7 +425,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
           </button>
         </div>
-      </div>
+      </div>}
 
       {/*
         Says why the chart changed under the reader.
@@ -437,6 +455,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
             pair={pair}
             height="100%"
             onDataError={handleDataError}
+            phoneActions={phoneActions}
           />
         ) : (
           <iframe

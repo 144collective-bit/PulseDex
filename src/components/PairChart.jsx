@@ -18,12 +18,14 @@ import { useOnchainCandles } from '../hooks/useOnchainCandles'
 import ChartLayoutMenu from './ChartLayoutMenu'
 import { useChartSettings } from '../hooks/useChartSettings'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import { extraPaneHeight } from '../config/chartTools'
 import { useTokenSupply } from '../hooks/useTokenSupply'
 import { useChartDrawings, attachDrawingHandlers } from '../hooks/useChartDrawings'
 import ChartToolbar, { IndicatorMenu, ToolMenu } from './ChartToolbar'
 import ChartDrawingTools from './ChartDrawingTools'
 import { SelectionBar } from './chart/DrawingStyle'
 import ToolIcon from './chart/ToolIcons'
+import PhoneActions from './chart/PhoneActions'
 import PriceAlertPanel from './PriceAlertPanel'
 import { createDrawingPrimitive, makeProjector, priceView } from './chart/drawingPrimitive'
 import { createLayersPrimitive } from './chart/layersPrimitive'
@@ -86,6 +88,8 @@ export default function PairChart({
   pair = null,
   height = 460,
   onDataError,
+  // On a phone, what the header would have held: see PhoneActions.
+  phoneActions = null,
 }) {
   const containerRef = useRef(null)
   const readoutRef = useRef(null)
@@ -314,7 +318,8 @@ export default function PairChart({
           if (dot && last && bars) {
             const x = bars.xAt(layerStateRef.current.candles.length - 1)
             const y = price.priceToCoordinate(last.close)
-            const seen = y !== null && x > 0 && x < plot.width && y > 0 && y < plot.height
+            // Out of the way of a drawing's card, which is there to be read.
+            const seen = y !== null && x > 0 && x < plot.width && y > 0 && y < plot.height && !primitiveRef.current?.covers(x, y)
             dot.style.opacity = seen ? 1 : 0
             if (seen) dot.style.translate = `${x}px ${y}px`
           }
@@ -517,7 +522,7 @@ export default function PairChart({
     const chart = chartRef.current
     if (!chart || !measured) return undefined
 
-    const built = buildStudies(chart, settings, (v) => formatRef.current(v))
+    const built = buildStudies(chart, settings, (v) => formatRef.current(v), containerRef.current?.clientHeight)
     seriesRef.current = built
 
     // Under the drawings, so a line can still be read across a busy layer.
@@ -695,12 +700,22 @@ export default function PairChart({
     }
   }, [alerts, scale, seriesVersion])
 
-  // While a tool is armed a drag draws with it, so it must not pan as well.
+  /*
+   * While a tool is armed a drag draws with it, so it must not pan as well.
+   *
+   * A finger moving up or down on a phone is scrolling the page, which the
+   * chart fills: taking that for itself left no way to reach what is under it.
+   * In full screen there is no page to scroll, and it moves the prices.
+   */
+  const pageScrolls = Boolean(phoneActions) && !phoneActions.isFullscreen
   useEffect(() => {
     if (!chartRef.current || !measured) return
     const free = !draw.tool
-    chartRef.current.applyOptions({ handleScroll: free, handleScale: free })
-  }, [draw.tool, measured])
+    chartRef.current.applyOptions({
+      handleScroll: { mouseWheel: free, pressedMouseMove: free, horzTouchDrag: free, vertTouchDrag: free && !pageScrolls },
+      handleScale: free,
+    })
+  }, [draw.tool, measured, pageScrolls])
 
   /*
    * Pointer handling, wired once the chart and its series exist.
@@ -779,7 +794,7 @@ export default function PairChart({
   const empty = !isLoading && !isError && candles && candles.length === 0
 
   return (
-    <div className="pair-chart">
+    <div className="pair-chart" style={{ '--panes-extra': `${extraPaneHeight(settings)}px` }}>
       <div className="pair-chart-bar">
         <span className="pair-chart-pair">
           {baseSymbol}/{quoteSymbol}
@@ -815,16 +830,27 @@ export default function PairChart({
           </span>
         )}
 
-        <button
-          type="button"
-          className="pair-chart-refresh"
-          onClick={() => refetch()}
-          disabled={isFetching}
-          title="Refresh"
-          aria-label="Refresh chart"
-        >
-          <RefreshCw size={13} className={isFetching ? 'dex-spin' : ''} />
-        </button>
+        {phoneActions ? (
+          <PhoneActions
+            actions={phoneActions}
+            settings={settings}
+            onTypeChange={(type) => update({ type })}
+            onToggleLog={() => update({ logScale: !settings.logScale })}
+            onRefresh={() => refetch()}
+            isFetching={isFetching}
+          />
+        ) : (
+          <button
+            type="button"
+            className="pair-chart-refresh"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            title="Refresh"
+            aria-label="Refresh chart"
+          >
+            <RefreshCw size={13} className={isFetching ? 'dex-spin' : ''} />
+          </button>
+        )}
       </div>
 
       <div className="chart-layer-bar">

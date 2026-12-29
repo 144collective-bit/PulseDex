@@ -74,6 +74,8 @@ export function createDrawingPrimitive(stateRef) {
   let requestUpdate = null
   let hovered = null
   let beat = null
+  /** Where figures were last painted, as [x, y, width, height]. */
+  let covered = []
 
   /** How far along the light is on this drawing, asking for the next frame if so. */
   const beatOf = (id) => {
@@ -102,7 +104,9 @@ export function createDrawingPrimitive(stateRef) {
         const { context: ctx, mediaSize } = scope
         const view = priceView(series, state.scale)
         const project = makeProjector({ chart, series: view, candles: state.candles })
+        covered = []
         const env = {
+          cover: (...box) => covered.push(box),
           yAt: (price) => view.priceToCoordinate(price),
           // Labels are given prices and print what the scale counts.
           format: (price) => state.format(price * state.scale),
@@ -168,6 +172,8 @@ export function createDrawingPrimitive(stateRef) {
       series = param.series
       requestUpdate = param.requestUpdate
     },
+    /** Whether a point is under a card or a tag, near enough to touch one. */
+    covers: (x, y) => covered.some(([l, t, w, h]) => x > l - 7 && x < l + w + 7 && y > t - 7 && y < t + h + 7),
     detached() {
       chart = null
       series = null

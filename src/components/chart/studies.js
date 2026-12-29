@@ -119,7 +119,7 @@ const PANE_LINES = {
 const plain = (v) => (v < 0 ? `−${(-v).toFixed(2)}` : v.toFixed(2))
 
 /** Create every series the settings ask for. `format` prints prices or caps. */
-export function buildStudies(chart, settings, format) {
+export function buildStudies(chart, settings, format, height) {
   const formats = {
     price: { type: 'custom', formatter: format, minMove: 1e-18, base: 1e18 },
     volume: { type: 'custom', formatter: formatVolumeAxis, minMove: 0.01 },
@@ -201,12 +201,14 @@ export function buildStudies(chart, settings, format) {
    *
    * Setting heights one after another had each call take its share from the
    * ones before it, so five studies ended at a third of the size they asked
-   * for. The candles keep at least half however many are open.
+   * for. The candles keep half however many are open, or 300px of a chart that
+   * has grown to fit them. The height is the element's: the chart itself only
+   * catches up on the next frame.
    */
   const all = chart.panes()
-  const total = chart.options().height || 480
+  const total = height || chart.options().height || 480
   const wanted = enabled.reduce((sum, p) => sum + p.height, 0)
-  const fit = Math.min(1, (total * 0.5) / (wanted || 1))
+  const fit = Math.min(1, (total - Math.min(300, total * 0.5)) / (wanted || 1))
   enabled.forEach((p, i) => all[i + 1]?.setStretchFactor(p.height * fit))
   all[0].setStretchFactor(Math.max(1, total - wanted * fit))
 

@@ -294,12 +294,12 @@ function MainApp() {
   const handleToggleWatchlist = (pairAddress) => {
     if (!pairAddress) return
     const addr = pairAddress.toLowerCase()
-    setWatchlist((prev) => {
-      const exists = prev.includes(addr)
-      const updated = exists ? prev.filter((a) => a !== addr) : [...prev, addr]
-      writeScoped('watchlist', account, updated)
-      return updated
-    })
+    // Saved outside a state updater, which has to be free of effects: saving
+    // tells every listener, and in development, where React runs updaters
+    // twice, the star came straight back off.
+    const updated = watchlist.includes(addr) ? watchlist.filter((a) => a !== addr) : [...watchlist, addr]
+    setWatchlist(updated)
+    writeScoped('watchlist', account, updated)
   }
 
   // Select a pair from Search, Markets, or Watchlist
