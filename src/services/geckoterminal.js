@@ -51,6 +51,8 @@ export const CHART_INTERVALS = [
 
 export const DEFAULT_INTERVAL = '1h'
 
+export const INTERVAL_SECONDS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14_400, '1d': 86_400 }
+
 /**
  * The raw OHLCV tuples, from our proxy or - failing that - from the source.
  *

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSiweAuth } from '../context/SiweAuthContext'
 import { readScoped, subscribeScoped, writeScoped } from '../utils/profileStorage'
-import { createAlert, normalizeAlerts } from '../utils/priceAlerts'
+import { createAlert, createStudyAlert, normalizeAlerts } from '../utils/priceAlerts'
 
 const STORE = 'price_alerts'
 
 /**
- * The reader's price alerts, for one pair or for all of them.
+ * The reader's alerts, for one pair or for all of them.
  *
  * Every write starts from what is stored rather than from this component's
  * copy: the chart, the token panel and the watcher all hold one, and whichever
@@ -34,7 +34,7 @@ export function usePriceAlerts(pairAddress = null) {
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         Notification.requestPermission()?.catch?.(() => {})
       }
-      change((items) => [...items, createAlert(spec)])
+      change((items) => [...items, spec.kind ? createStudyAlert(spec) : createAlert(spec)])
     },
     [change]
   )

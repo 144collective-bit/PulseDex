@@ -23,7 +23,9 @@ import {
   Magnet,
   Check,
 } from 'lucide-react'
-import { TOOLS, TOOL_GROUPS, DRAWING_COLORS, LINE_WIDTHS, LINE_STYLES } from '../utils/chartDrawings'
+import {
+  TOOLS, TOOL_GROUPS, DRAWING_COLORS, LINE_WIDTHS, LINE_STYLES, FIB_LEVELS, isFib,
+} from '../utils/chartDrawings'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
 
@@ -314,6 +316,34 @@ export default function ChartDrawingTools({
                 </button>
               ))}
             </div>
+
+            {isFib(selectedId ? style.tool : tool) && (
+              <>
+                <p className="cmp-group">Levels</p>
+                <div className="cdr-levels">
+                  {FIB_LEVELS.map(({ level, color }) => {
+                    const on = style.levels.includes(level)
+                    return (
+                      <button
+                        key={level}
+                        type="button"
+                        aria-pressed={on}
+                        // The last one stays: with none there is no drawing.
+                        disabled={on && style.levels.length === 1}
+                        style={{ '--level': color }}
+                        onClick={() =>
+                          onStyleChange({
+                            levels: on ? style.levels.filter((l) => l !== level) : [...style.levels, level],
+                          })
+                        }
+                      >
+                        {level}
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
+            )}
 
             <p className="cmp-group">Pattern</p>
             {LINE_STYLES.map((l) => (

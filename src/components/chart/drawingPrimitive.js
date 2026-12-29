@@ -16,8 +16,11 @@
 
 import {
   LINE_STYLES,
+  channelOffset,
   fibPrices,
   fibSpan,
+  isFib,
+  logicalAtTime,
   measureStats,
   noteBox,
   positionStats,
@@ -39,39 +42,6 @@ const HANDLE_RADIUS = 4
 export function makeProjector({ chart, series, candles }) {
   const timeScale = chart.timeScale()
 
-  // Times are ascending, so an index lookup is a binary search rather than a
-  // map rebuilt on every frame.
-  const times = candles?.map((c) => c.time) || []
-
-  const logicalForTime = (time) => {
-    if (!times.length) return null
-
-    let lo = 0
-    let hi = times.length - 1
-
-    if (time <= times[0]) {
-      // Before the data: extrapolate at the spacing of the first two bars.
-      const step = times.length > 1 ? times[1] - times[0] : 1
-      return step > 0 ? (time - times[0]) / step : 0
-    }
-    if (time >= times[hi]) {
-      const step = times.length > 1 ? times[hi] - times[hi - 1] : 1
-      return step > 0 ? hi + (time - times[hi]) / step : hi
-    }
-
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1
-      if (times[mid] === time) return mid
-      if (times[mid] < time) lo = mid + 1
-      else hi = mid - 1
-    }
-
-    // Between two bars: interpolate so a drawing does not jump to a candle.
-    const before = hi
-    const span = times[before + 1] - times[before]
-    return span > 0 ? before + (time - times[before]) / span : before
-  }
-
   /*
    * Logical position to pixel, computed rather than asked for.
    *
@@ -87,7 +57,7 @@ export function makeProjector({ chart, series, candles }) {
   const span = range ? range.to - range.from : 0
 
   return (point) => {
-    const logical = logicalForTime(point.time)
+    const logical = logicalAtTime(candles, point.time)
     if (logical === null) return null
 
     const y = series.priceToCoordinate(point.price)
@@ -116,16 +86,13 @@ export function priceView(series, scale = 1) {
   }
 }
 
-/** Extend a segment to the right edge, for rays and channels. */
-function extendRight(a, b, width) {
+/** Where a ray from `a` through `b` leaves the plot, whichever way it points. */
+function extendRay(a, b, { width, height }) {
   const dx = b.x - a.x
-  if (dx === 0) return { x: b.x, y: b.y }
-
-  const slope = (b.y - a.y) / dx
-  // Only ever extended forwards; a ray drawn right-to-left keeps its end.
-  if (dx < 0) return { x: b.x, y: b.y }
-
-  return { x: width, y: b.y + slope * (width - b.x) }
+  const dy = b.y - a.y
+  if (dx === 0) return { x: b.x, y: dy === 0 ? b.y : dy > 0 ? height : 0 }
+  const x = dx > 0 ? Math.max(width, b.x) : Math.min(0, b.x)
+  return { x, y: b.y + (dy / dx) * (x - b.x) }
 }
 
 function strokeLine(ctx, a, b, color, width, dash = null) {
@@ -232,7 +199,7 @@ function paintNote(ctx, drawing, at, selected) {
 }
 
 function paintFib(ctx, drawing, pts, lineWidth, env) {
-  const levels = fibPrices(drawing.tool, drawing.points)
+  const levels = fibPrices(drawing.tool, drawing.points, drawing.levels)
     .map((l) => ({ ...l, y: env.yAt(l.price) }))
     .filter((l) => l.y !== null)
   const { from, to } = fibSpan(pts)
@@ -265,19 +232,22 @@ function paintFib(ctx, drawing, pts, lineWidth, env) {
 }
 
 function paintMeasure(ctx, drawing, pts, env, size) {
-  const { change, pct, bars, seconds } = measureStats(drawing.points, env.barSeconds)
+  const { change, pct, bars, seconds, volume } = measureStats(drawing.points, env.candles)
   const color = change >= 0 ? GAIN : LOSS
   fillBox(ctx, pts[0], pts[1], color, 0.14)
   strokeBox(ctx, pts[0], pts[1], color, 1, null)
 
   const mid = (pts[0].x + pts[1].x) / 2
-  const edge = change >= 0 ? pts[1].y - 32 : pts[1].y + 16
+  const traded = env.formatVolume(volume)
+  const lines = traded ? 3 : 2
+  const edge = change >= 0 ? pts[1].y - 13 - (lines - 1) * 19 : pts[1].y + 16
   const sign = change >= 0 ? '+' : '−'
   pill(ctx, `${sign}${Math.abs(pct ?? 0).toFixed(2)}%  ${sign}${env.format(Math.abs(change))}`, mid, edge, {
     color, align: 'center', size,
   })
   const count = bars === null ? '' : `${bars} bars, `
   pill(ctx, `${count}${formatDuration(seconds)}`, mid, edge + 19, { align: 'center', size })
+  if (traded) pill(ctx, `Volume ${traded}`, mid, edge + 38, { align: 'center', size })
 }
 
 function paintPosition(ctx, drawing, pts, env, size) {
@@ -328,12 +298,12 @@ function paint(ctx, drawing, pts, size, selected, ghost, env) {
   if (drawing.tool === 'hline') {
     strokeLine(ctx, { x: 0, y: pts[0].y }, { x: width, y: pts[0].y }, color, lineWidth, dash)
   } else if (drawing.tool === 'ray') {
-    strokeLine(ctx, pts[0], extendRight(pts[0], pts[1], width), color, lineWidth, dash)
+    strokeLine(ctx, pts[0], extendRay(pts[0], pts[1], size), color, lineWidth, dash)
   } else if (drawing.tool === 'channel') {
     strokeLine(ctx, pts[0], pts[1], color, lineWidth, dash)
 
     if (pts[2]) {
-      const offset = pts[2].y - pts[0].y
+      const offset = channelOffset(pts)
       const a2 = { x: pts[0].x, y: pts[0].y + offset }
       const b2 = { x: pts[1].x, y: pts[1].y + offset }
       strokeLine(ctx, a2, b2, color, lineWidth, dash)
@@ -362,7 +332,7 @@ function paint(ctx, drawing, pts, size, selected, ghost, env) {
     paintMeasure(ctx, drawing, pts, env, size)
   } else if (drawing.tool === 'long' || drawing.tool === 'short') {
     paintPosition(ctx, drawing, pts, env, size)
-  } else if (drawing.tool === 'fib' || drawing.tool === 'fibext') {
+  } else if (isFib(drawing.tool)) {
     strokeLine(ctx, pts[0], pts[1], color, 1, [4, 4])
     if (pts[2]) strokeLine(ctx, pts[1], pts[2], color, 1, [4, 4])
     paintFib(ctx, drawing, pts, lineWidth, env)
@@ -403,7 +373,8 @@ export function createDrawingPrimitive(stateRef) {
           yAt: (price) => view.priceToCoordinate(price),
           // Labels are given prices and print what the scale counts.
           format: (price) => state.format(price * state.scale),
-          barSeconds: state.barSeconds,
+          candles: state.candles,
+          formatVolume: state.formatVolume,
         }
 
         for (const d of state.hidden ? [] : state.drawings) {

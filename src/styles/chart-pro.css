@@ -106,7 +106,7 @@
   max-width: calc(100% - 92px);
   pointer-events: none;
 }
-#root .chart-readout :is(.pair-chart-legend, .chart-notes) {
+#root .chart-readout :is(.pair-chart-legend, .chart-notes, .chart-studies) {
   position: static;
   max-width: none;
   padding: 0;
@@ -149,19 +149,80 @@
   border-radius: 4px;
 }
 
-.cmp-periods { display: flex; align-items: center; gap: 4px; padding: 5px 8px; font-size: 10.5px; color: var(--text-muted); }
-.cmp-periods span { flex: 1; }
-.cmp-periods button {
-  min-width: 26px;
-  height: 22px;
+/* A study and the button to its numbers, and those numbers under it. */
+.cmp-study { display: flex; align-items: stretch; }
+.cmp-study .cmp-item { flex: 1; min-width: 0; }
+.cmp-tune {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.cmp-tune:hover, .cmp-tune.is-open { color: var(--text-primary); background: rgba(255, 255, 255, 0.07); }
+.cmp-tune.is-changed { color: var(--pulse-cyan); }
+.cmp-params {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 6px 6px 26px;
+  padding: 7px 0 7px 10px;
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+}
+.cmp-field { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
+.cmp-field > span { flex: 1; }
+:is(.cmp-field, .cmp-add, .study-alert) input {
+  width: 58px;
+  height: 26px;
+  padding: 0 7px;
+  font-size: 12.5px;
+  font-family: var(--font-mono);
+  text-align: right;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+}
+:is(.cmp-field, .cmp-add, .study-alert) input:focus { border-color: var(--pulse-cyan); outline: none; }
+.cmp-choice { display: flex; gap: 3px; }
+:is(.cmp-choice, .cdr-levels, .study-alert) button {
+  min-height: 24px;
+  padding: 0 8px;
   font-size: 10.5px;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
   border: none;
   border-radius: 5px;
   cursor: pointer;
 }
-.cmp-periods button.active { color: #04121a; font-weight: 700; background: var(--pulse-cyan); }
+.cmp-choice button.active { color: #04121a; font-weight: 700; background: var(--pulse-cyan); }
+.cmp-add { display: flex; gap: 3px; grid-column: span 2; padding: 2px 4px; }
+.cmp-add input { flex: 1; width: 0; text-align: left; }
+.cmp-add input::placeholder { font-size: 11px; font-family: inherit; }
+.cmp-add button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  color: #04121a;
+  background: var(--pulse-cyan);
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cmp-add button:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); cursor: default; }
+
+/* Which Fibonacci levels are drawn, each lit in its own colour. */
+.cdr-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px 8px 6px; }
+.cdr-levels button { padding: 0 2px; font-family: var(--font-mono); opacity: 0.55; }
+.cdr-levels button[aria-pressed='true'] { color: var(--level); background: color-mix(in srgb, var(--level) 16%, transparent); opacity: 1; }
+
+:is(.cmp-tune, .cmp-choice button, .cdr-levels button, .cmp-add button, .study-alert button):focus-visible {
+  outline: 2px solid var(--pulse-cyan);
+  outline-offset: -2px;
+}
 
 /* --------------------------------------------------------------------------
    On the plot
@@ -225,6 +286,18 @@
 }
 .chart-notes svg { color: var(--pulse-cyan); }
 
+/* What each study says about the candle being read. */
+.chart-studies { display: flex; flex-wrap: wrap; gap: 1px 12px; font-family: var(--font-mono); font-size: 10.5px; }
+.chart-studies p { display: flex; gap: 6px; margin: 0; white-space: nowrap; }
+.chart-studies em { font-style: normal; color: var(--text-muted); }
+.chart-studies.is-pane {
+  position: absolute;
+  left: 10px;
+  z-index: 3;
+  pointer-events: none;
+  text-shadow: 0 0 3px #080b11, 0 0 3px #080b11, 0 0 5px #080b11;
+}
+
 .chart-latest {
   position: absolute;
   right: 84px;
@@ -281,6 +354,14 @@
 .price-alert-row button { display: flex; padding: 6px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
 .price-alert-row button:hover { color: var(--pulse-red); }
 .price-alert-panel .cmp-note { margin: 9px 2px 2px; }
+.study-alerts { margin-top: 6px; }
+.study-alerts .cmp-group { padding-left: 2px; }
+.study-alert { display: flex; align-items: center; gap: 5px; padding: 3px 2px; font-size: 12px; color: var(--text-secondary); }
+.study-alert > :first-child { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 6px; }
+.price-alert-panel .study-alert input { flex: none; width: 46px; height: 28px; padding: 0 6px; font-size: 12.5px; }
+.study-alert button { min-width: 48px; min-height: 28px; font-weight: 600; }
+.study-alert button:hover { color: var(--text-primary); }
+.study-alert button:disabled { opacity: 0.4; cursor: default; }
 
 .dex-alert-wrap { display: flex; }
 .dex-alert-wrap > button { flex: 1; }
@@ -331,7 +412,12 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   .cmp-item { min-height: 36px; font-size: 13px; }
   .cmp-tool small { font-size: 11px; }
   .cmp-tool kbd { display: none; }
-  .cmp-periods button { min-width: 34px; height: 32px; font-size: 12px; }
+  .cmp-tune { width: 44px; }
+  /* 16px, or iOS zooms the page to it. */
+  :is(.cmp-field, .cmp-add, .study-alert) input, body .price-alert-panel .study-alert input { height: 36px; font-size: 16px; }
+  .cmp-field { font-size: 12.5px; }
+  :is(.cmp-choice, .cdr-levels, .study-alert) button { min-height: 36px; font-size: 12px; }
+  .cmp-add button { width: 36px; }
   #root .chart-hint input { font-size: 16px; }
 }
 
