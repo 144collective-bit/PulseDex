@@ -36,12 +36,17 @@ export const CHART_INTERVALS = [
    * timeframes this endpoint takes, so offering it would only produce a button
    * that fails.
    */
-  { id: '1m', label: '1M', timeframe: 'minute', aggregate: 1, limit: 300 },
-  { id: '5m', label: '5M', timeframe: 'minute', aggregate: 5, limit: 288 },
-  { id: '15m', label: '15M', timeframe: 'minute', aggregate: 15, limit: 288 },
-  { id: '1h', label: '1H', timeframe: 'hour', aggregate: 1, limit: 240 },
-  { id: '4h', label: '4H', timeframe: 'hour', aggregate: 4, limit: 240 },
-  { id: '1d', label: '1D', timeframe: 'day', aggregate: 1, limit: 180 },
+  /*
+   * A thousand bars, which is the most the source gives and costs the same one
+   * request. An average needs its own length again before it settles: a 200 EMA
+   * over 240 bars had forty points, every one still leaning on its seed.
+   */
+  { id: '1m', label: '1M', timeframe: 'minute', aggregate: 1, limit: 1000 },
+  { id: '5m', label: '5M', timeframe: 'minute', aggregate: 5, limit: 1000 },
+  { id: '15m', label: '15M', timeframe: 'minute', aggregate: 15, limit: 1000 },
+  { id: '1h', label: '1H', timeframe: 'hour', aggregate: 1, limit: 1000 },
+  { id: '4h', label: '4H', timeframe: 'hour', aggregate: 4, limit: 1000 },
+  { id: '1d', label: '1D', timeframe: 'day', aggregate: 1, limit: 1000 },
 ]
 
 export const DEFAULT_INTERVAL = '1h'

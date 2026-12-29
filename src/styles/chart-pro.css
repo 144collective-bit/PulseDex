@@ -1,0 +1,367 @@
+/* ==========================================================================
+   CHART - layers, drawing tools, alerts
+
+   #root-scoped where it sits in the page, because the phone tiers elsewhere
+   are too. Menus and toasts are portalled out of #root, so theirs are not.
+   ========================================================================== */
+
+/* The second bar: what the chart is showing, under how it is drawn. */
+.chart-layer-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  height: 40px;
+  padding: 0 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(255, 255, 255, 0.015);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.chart-layer-bar::-webkit-scrollbar { display: none; }
+.chart-layer-bar > * { flex-shrink: 0; }
+
+.chart-unit { display: flex; padding: 2px; background: rgba(0, 0, 0, 0.3); border-radius: 8px; }
+.chart-unit button {
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.chart-unit button.active { color: #04121a; background: var(--pulse-cyan); }
+.chart-unit button:disabled { opacity: 0.35; cursor: default; }
+
+.chart-menu-label { gap: 5px; }
+
+.chart-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.chart-switch i {
+  position: relative;
+  width: 22px;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 6px;
+  transition: background 0.16s ease;
+}
+.chart-switch i::after {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: 8px;
+  background: #cbd5e1;
+  border-radius: 50%;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+.chart-switch[aria-checked='true'] { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.28); }
+.chart-switch[aria-checked='true'] i { background: rgba(0, 229, 255, 0.35); }
+.chart-switch[aria-checked='true'] i::after { background: var(--pulse-cyan); transform: translateX(10px); }
+
+:is(.chart-unit button, .chart-switch, .chart-menu-btn, .chart-hint button, .chart-latest):focus-visible {
+  outline: 2px solid var(--pulse-cyan);
+  outline-offset: 1px;
+}
+
+#root .chart-draw-toggle { display: none; }
+
+/* The canvas and everything floating on it, so those are placed against the
+   plot and not against the plot plus the rail. */
+.pair-chart-stage { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; }
+.pair-chart-stage .pair-chart-canvas { position: absolute; inset: 0; }
+.pair-chart-body.is-drawing .pair-chart-canvas { touch-action: none; }
+
+/*
+ * The readouts, stacked in the top corner.
+ *
+ * No panel behind them: a box over the busiest part of the chart hid the very
+ * candles it described. An outline in the background colour keeps the figures
+ * legible over whatever passes beneath.
+ */
+.chart-readout {
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  /* Clear of the price scale and its last-price label. */
+  max-width: calc(100% - 92px);
+  pointer-events: none;
+}
+#root .chart-readout :is(.pair-chart-legend, .chart-notes) {
+  position: static;
+  max-width: none;
+  padding: 0;
+  background: none;
+  border: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  text-shadow: 0 0 3px #080b11, 0 0 3px #080b11, 0 0 5px #080b11;
+}
+
+/* --------------------------------------------------------------------------
+   Rail and menus
+   -------------------------------------------------------------------------- */
+/* Shrinks to the chart's height before it resorts to scrolling. */
+#root .chart-draw-rail > * { flex: 0 1 36px; min-height: 27px; }
+#root .chart-draw-rail > .cdr-sep { flex: 0 0 1px; min-height: 1px; margin: 3px 0; }
+#root .chart-draw-rail .cdr-btn { height: auto; }
+.cdr-group { position: relative; display: flex; width: 100%; flex-shrink: 0; }
+.cdr-more {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  border: 3px solid transparent;
+  border-right-color: currentColor;
+  border-bottom-color: currentColor;
+  opacity: 0.55;
+}
+
+.chart-menu-panel { max-height: min(540px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain; }
+
+.cmp-tool { padding: 7px 8px; gap: 10px; }
+.cmp-tool > span { flex: 1; font-weight: 600; color: var(--text-primary); }
+.cmp-tool small { display: block; margin-top: 1px; font-size: 10px; font-weight: 400; color: var(--text-muted); }
+.cmp-tool kbd {
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+.cmp-periods { display: flex; align-items: center; gap: 4px; padding: 5px 8px; font-size: 10.5px; color: var(--text-muted); }
+.cmp-periods span { flex: 1; }
+.cmp-periods button {
+  min-width: 26px;
+  height: 22px;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.cmp-periods button.active { color: #04121a; font-weight: 700; background: var(--pulse-cyan); }
+
+/* --------------------------------------------------------------------------
+   On the plot
+   -------------------------------------------------------------------------- */
+.chart-hint {
+  position: absolute;
+  bottom: 38px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 5px 6px 5px 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: rgba(12, 17, 26, 0.94);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+.chart-hint strong { color: var(--text-primary); }
+.chart-hint span { overflow: hidden; text-overflow: ellipsis; }
+.chart-hint button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.chart-hint button:hover { color: var(--text-primary); }
+.chart-hint input {
+  width: 190px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 7px;
+}
+
+.chart-notes { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.chart-notes p {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+.chart-notes svg { color: var(--pulse-cyan); }
+
+.chart-latest {
+  position: absolute;
+  right: 84px;
+  bottom: 38px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-primary);
+  background: rgba(12, 17, 26, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+   Alerts
+   -------------------------------------------------------------------------- */
+.price-alert-panel { width: 236px; padding: 6px; }
+.price-alert-panel form { display: flex; gap: 6px; }
+.price-alert-panel input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  /* Under 16px an iPhone zooms the page in on focus and leaves it there. */
+  font-size: 16px;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+}
+.price-alert-panel input::placeholder { font-size: 12.5px; }
+.price-alert-panel input:focus { border-color: var(--pulse-cyan); outline: none; }
+.price-alert-panel form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  color: #04121a;
+  background: var(--pulse-cyan);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.price-alert-error { margin: 6px 2px 0; font-size: 11px; color: var(--pulse-red); }
+.price-alert-row { display: flex; align-items: center; gap: 7px; padding: 7px 2px; font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.price-alert-row > svg { color: var(--pulse-yellow, #fbbf24); }
+.price-alert-row span { font-family: var(--font-mono); color: var(--text-primary); }
+.price-alert-row em { flex: 1; font-size: 11px; font-style: normal; color: var(--text-muted); }
+.price-alert-row.is-hit { opacity: 0.6; }
+.price-alert-row button { display: flex; padding: 6px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
+.price-alert-row button:hover { color: var(--pulse-red); }
+.price-alert-panel .cmp-note { margin: 9px 2px 2px; }
+
+.dex-alert-wrap { display: flex; }
+.dex-alert-wrap > button { flex: 1; }
+
+.price-alert-toasts {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 14px;
+  z-index: 100001;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, calc(100vw - 28px));
+}
+.price-alert-toast {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 10px 11px 14px;
+  color: var(--pulse-yellow, #fbbf24);
+  background: #0c111a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+}
+.price-alert-toast > div { flex: 1; min-width: 0; }
+.price-alert-toast strong { display: block; font-size: 13px; color: var(--text-primary); }
+.price-alert-toast span { font-size: 11.5px; color: var(--text-secondary); }
+.price-alert-toast button { display: flex; padding: 8px; color: var(--text-muted); background: none; border: none; cursor: pointer; }
+
+/* Menus open over a chart that fills the page, not under it. */
+body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 100000; }
+
+/* --------------------------------------------------------------------------
+   Phones: the rail lies down across the top, when it is asked for
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root .chart-layer-bar { height: 44px; gap: 5px; padding: 0 6px; }
+  #root .chart-unit button { height: 30px; padding: 0 8px; }
+  #root .chart-switch { height: 34px; padding: 0 8px; }
+  /* The words are the control here; the icon and the knob are what fits. */
+  #root .chart-switch :is(i, svg) { display: none; }
+  #root .chart-layer-bar .chart-menu-btn { justify-content: center; min-width: 36px; }
+  #root .chart-label-tight { display: none; }
+  #root .chart-switch[aria-checked='true'] { background: var(--pulse-cyan-bg); }
+  #root .chart-label-wide { display: none; }
+
+  .cmp-item { min-height: 36px; font-size: 13px; }
+  .cmp-tool small { font-size: 11px; }
+  .cmp-tool kbd { display: none; }
+  .cmp-periods button { min-width: 34px; height: 32px; font-size: 12px; }
+  #root .chart-hint input { font-size: 16px; }
+}
+
+@media (max-width: 560px) {
+  #root .chart-draw-toggle { display: inline-flex; }
+  #root .pair-chart-body { flex-direction: column; }
+  #root .pair-chart-body.has-tools .chart-draw-rail {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    height: 44px;
+    overflow: auto hidden;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  #root .pair-chart-body.has-tools :is(.cdr-group, .cdr-style) { width: auto; }
+  #root .pair-chart-body.has-tools .chart-draw-rail > * { flex: 0 0 auto; }
+  #root .pair-chart-body.has-tools .cdr-btn { width: 40px; height: 43px; border-left: none; }
+  #root .pair-chart-body.has-tools .cdr-sep { width: 1px; height: 22px; margin: auto 3px; flex-shrink: 0; }
+  #root .chart-hint { bottom: 34px; }
+}
+
+@media (max-width: 768px) {
+  /* Over the bottom bar, whose height the last rows were hidden behind. */
+  body :is(.chart-menu-panel, .cdr-style-menu) { z-index: 100000; }
+}
+
+@media (max-width: 360px) {
+  #root .chart-layer-bar { gap: 3px; padding: 0 4px; }
+  #root .chart-unit button { padding: 0 6px; font-size: 10.5px; }
+  #root .chart-switch { padding: 0 6px; font-size: 10.5px; }
+  #root .chart-layer-bar .chart-menu-btn { min-width: 30px; padding: 0 4px; }
+}

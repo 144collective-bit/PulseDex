@@ -14,7 +14,15 @@
  * second while a line is being dragged.
  */
 
-import { LINE_STYLES } from '../../utils/chartDrawings'
+import {
+  LINE_STYLES,
+  fibPrices,
+  fibSpan,
+  measureStats,
+  noteBox,
+  positionStats,
+} from '../../utils/chartDrawings'
+import { formatDuration } from '../../utils/chartFormat'
 
 const HANDLE_RADIUS = 4
 
@@ -91,6 +99,23 @@ export function makeProjector({ chart, series, candles }) {
   }
 }
 
+/**
+ * The series as a drawing sees it: always in price.
+ *
+ * The scale can be showing market cap, which is the price times the supply.
+ * Drawings are stored as prices regardless, so a line drawn on one is in the
+ * right place on the other, and still is after tokens are burned.
+ */
+export function priceView(series, scale = 1) {
+  return {
+    priceToCoordinate: (price) => series.priceToCoordinate(price * scale),
+    coordinateToPrice: (y) => {
+      const v = series.coordinateToPrice(y)
+      return v === null ? null : v / scale
+    },
+  }
+}
+
 /** Extend a segment to the right edge, for rays and channels. */
 function extendRight(a, b, width) {
   const dx = b.x - a.x
@@ -130,8 +155,157 @@ function drawHandles(ctx, points, color) {
   ctx.restore()
 }
 
+const FONT = "'JetBrains Mono', ui-monospace, monospace"
+const READOUT_HEIGHT = 46
+const GAIN = '#00ff9d'
+const LOSS = '#f43f5e'
+
+function boxOf(a, b) {
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    w: Math.abs(b.x - a.x),
+    h: Math.abs(b.y - a.y),
+  }
+}
+
+function fillBox(ctx, a, b, color, alpha) {
+  const r = boxOf(a, b)
+  ctx.save()
+  ctx.globalAlpha = alpha
+  ctx.fillStyle = color
+  ctx.fillRect(r.x, r.y, r.w, r.h)
+  ctx.restore()
+}
+
+function strokeBox(ctx, a, b, color, width, dash) {
+  const r = boxOf(a, b)
+  ctx.save()
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  if (dash) ctx.setLineDash(dash)
+  ctx.strokeRect(r.x, r.y, r.w, r.h)
+  ctx.restore()
+}
+
+/**
+ * A label that stays on the plot.
+ *
+ * Drawings run off the edges all the time; a figure that goes with them is one
+ * the reader has to scroll to find.
+ */
+function pill(ctx, text, x, y, { color = '#e2e8f0', bg = 'rgba(8,11,17,0.88)', align = 'left', size }) {
+  ctx.save()
+  ctx.font = `600 11px ${FONT}`
+  ctx.textBaseline = 'middle'
+  const w = ctx.measureText(text).width + 12
+  let left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x
+  left = Math.max(4, Math.min(size.width - w - 4, left))
+  // Below the readouts, which would otherwise print through it.
+  const top = Math.max(READOUT_HEIGHT, Math.min(size.height - 22, y - 9))
+  ctx.fillStyle = bg
+  ctx.beginPath()
+  ctx.roundRect(left, top, w, 18, 5)
+  ctx.fill()
+  ctx.fillStyle = color
+  ctx.fillText(text, left + 6, top + 9.5)
+  ctx.restore()
+}
+
+const percent = (share) => `${(share * 100).toFixed(2)}%`
+
+function paintNote(ctx, drawing, at, selected) {
+  const box = noteBox(drawing.text, at)
+  ctx.save()
+  ctx.font = `600 12px ${FONT}`
+  ctx.textBaseline = 'middle'
+  ctx.fillStyle = 'rgba(8,11,17,0.88)'
+  ctx.strokeStyle = drawing.color
+  ctx.lineWidth = selected ? 1.8 : 1
+  ctx.beginPath()
+  ctx.roundRect(box.x, box.y, box.width, box.height, 6)
+  ctx.fill()
+  ctx.stroke()
+  ctx.fillStyle = drawing.color
+  ctx.fillText(drawing.text, box.x + 8, box.y + box.height / 2 + 0.5)
+  ctx.restore()
+}
+
+function paintFib(ctx, drawing, pts, lineWidth, env) {
+  const levels = fibPrices(drawing.tool, drawing.points)
+    .map((l) => ({ ...l, y: env.yAt(l.price) }))
+    .filter((l) => l.y !== null)
+  const { from, to } = fibSpan(pts)
+
+  levels.forEach((l, i) => {
+    const next = levels[i + 1]
+    if (next) fillBox(ctx, { x: from, y: l.y }, { x: to, y: next.y }, next.color, 0.07)
+  })
+
+  ctx.save()
+  ctx.font = `600 10.5px ${FONT}`
+  ctx.textBaseline = 'bottom'
+  // Text nearer than a line's height is a smudge; the nearer level gives way.
+  let lastY = null
+  for (const l of levels) {
+    strokeLine(ctx, { x: from, y: l.y }, { x: to, y: l.y }, l.color, Math.max(1, lineWidth - 0.5))
+    if (lastY !== null && Math.abs(l.y - lastY) < 12) continue
+    lastY = l.y
+    const text = `${l.level}  ${env.format(l.price)}`
+    const x = Math.max(4, from + 4)
+    // Outlined, because it is usually printed on top of candles.
+    ctx.strokeStyle = 'rgba(8,11,17,0.9)'
+    ctx.lineWidth = 3.5
+    ctx.lineJoin = 'round'
+    ctx.strokeText(text, x, l.y - 2)
+    ctx.fillStyle = l.color
+    ctx.fillText(text, x, l.y - 2)
+  }
+  ctx.restore()
+}
+
+function paintMeasure(ctx, drawing, pts, env, size) {
+  const { change, pct, bars, seconds } = measureStats(drawing.points, env.barSeconds)
+  const color = change >= 0 ? GAIN : LOSS
+  fillBox(ctx, pts[0], pts[1], color, 0.14)
+  strokeBox(ctx, pts[0], pts[1], color, 1, null)
+
+  const mid = (pts[0].x + pts[1].x) / 2
+  const edge = change >= 0 ? pts[1].y - 32 : pts[1].y + 16
+  const sign = change >= 0 ? '+' : '−'
+  pill(ctx, `${sign}${Math.abs(pct ?? 0).toFixed(2)}%  ${sign}${env.format(Math.abs(change))}`, mid, edge, {
+    color, align: 'center', size,
+  })
+  const count = bars === null ? '' : `${bars} bars, `
+  pill(ctx, `${count}${formatDuration(seconds)}`, mid, edge + 19, { align: 'center', size })
+}
+
+function paintPosition(ctx, drawing, pts, env, size) {
+  const [entry, target, stop] = pts
+  const { reward, risk, ratio } = positionStats(drawing.points)
+  const corner = { x: target.x, y: entry.y }
+
+  fillBox(ctx, { x: entry.x, y: target.y }, corner, GAIN, 0.16)
+  fillBox(ctx, { x: entry.x, y: stop.y }, corner, LOSS, 0.16)
+  strokeLine(ctx, { x: entry.x, y: target.y }, target, GAIN, 1.5)
+  strokeLine(ctx, { x: entry.x, y: stop.y }, stop, LOSS, 1.5)
+  strokeLine(ctx, entry, corner, '#e2e8f0', 1.2)
+
+  const mid = (entry.x + target.x) / 2
+  const away = target.y < entry.y ? -1 : 1
+  pill(ctx, `Target ${env.format(drawing.points[1].price)}  +${percent(reward)}`, mid, target.y + away * 12, {
+    color: GAIN, align: 'center', size,
+  })
+  pill(ctx, `Stop ${env.format(drawing.points[2].price)}  −${percent(risk)}`, mid, stop.y - away * 12, {
+    color: LOSS, align: 'center', size,
+  })
+  pill(ctx, ratio === null ? 'No risk set' : `Reward ${ratio.toFixed(2)} : 1 risk`, mid, entry.y, {
+    align: 'center', size,
+  })
+}
+
 /** The points each shape needs before there is anything to draw. */
-const MIN_POINTS = { hline: 1, trend: 2, ray: 2, channel: 2 }
+const MIN_POINTS = { hline: 1, vline: 1, text: 1, long: 3, short: 3 }
 
 /**
  * Paint one drawing. Shared by the saved set and the one being drawn.
@@ -142,7 +316,8 @@ const MIN_POINTS = { hline: 1, trend: 2, ray: 2, channel: 2 }
  * the library's own render loop, which took the whole page down rather than
  * skipping a frame.
  */
-function paint(ctx, drawing, pts, width, selected, ghost) {
+function paint(ctx, drawing, pts, size, selected, ghost, env) {
+  const { width, height } = size
   if (pts.length < (MIN_POINTS[drawing.tool] ?? 2)) return
 
   const color = drawing.color
@@ -176,6 +351,21 @@ function paint(ctx, drawing, pts, width, selected, ghost) {
       ctx.fill()
       ctx.restore()
     }
+  } else if (drawing.tool === 'vline') {
+    strokeLine(ctx, { x: pts[0].x, y: 0 }, { x: pts[0].x, y: height }, color, lineWidth, dash)
+  } else if (drawing.tool === 'text') {
+    paintNote(ctx, drawing, pts[0], selected)
+  } else if (drawing.tool === 'rect') {
+    fillBox(ctx, pts[0], pts[1], color, 0.12)
+    strokeBox(ctx, pts[0], pts[1], color, lineWidth, dash)
+  } else if (drawing.tool === 'measure') {
+    paintMeasure(ctx, drawing, pts, env, size)
+  } else if (drawing.tool === 'long' || drawing.tool === 'short') {
+    paintPosition(ctx, drawing, pts, env, size)
+  } else if (drawing.tool === 'fib' || drawing.tool === 'fibext') {
+    strokeLine(ctx, pts[0], pts[1], color, 1, [4, 4])
+    if (pts[2]) strokeLine(ctx, pts[1], pts[2], color, 1, [4, 4])
+    paintFib(ctx, drawing, pts, lineWidth, env)
   } else {
     strokeLine(ctx, pts[0], pts[1], color, lineWidth, dash)
   }
@@ -207,12 +397,19 @@ export function createDrawingPrimitive(stateRef) {
         // destructuring the wrong key yields undefined rather than an error,
         // so the layer silently drew nothing at all.
         const { context: ctx, mediaSize } = scope
-        const project = makeProjector({ chart, series, candles: state.candles })
+        const view = priceView(series, state.scale)
+        const project = makeProjector({ chart, series: view, candles: state.candles })
+        const env = {
+          yAt: (price) => view.priceToCoordinate(price),
+          // Labels are given prices and print what the scale counts.
+          format: (price) => state.format(price * state.scale),
+          barSeconds: state.barSeconds,
+        }
 
-        for (const d of state.drawings) {
+        for (const d of state.hidden ? [] : state.drawings) {
           const pts = d.points.map(project)
           if (pts.some((p) => !p)) continue
-          paint(ctx, d, pts, mediaSize.width, d.id === state.selectedId, false)
+          paint(ctx, d, pts, mediaSize, d.id === state.selectedId, false, env)
         }
 
         /*
@@ -227,7 +424,7 @@ export function createDrawingPrimitive(stateRef) {
           const live = draft.preview ? [...draft.points, draft.preview] : draft.points
           const pts = live.map(project)
           if (!pts.some((p) => !p)) {
-            paint(ctx, draft, pts, mediaSize.width, false, true)
+            paint(ctx, { ...draft, points: live }, pts, mediaSize, false, true, env)
           }
         }
       })

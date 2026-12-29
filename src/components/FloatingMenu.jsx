@@ -67,14 +67,22 @@ export default function FloatingMenu({
   useEffect(() => {
     if (!onDismiss) return undefined
 
-    const onMove = () => onDismiss()
+    const onMove = (event) => {
+      const menu = ref.current
+      // Scrolling the menu's own list is using it, not leaving it.
+      if (event.target instanceof Node && menu?.contains(event.target)) return
+      // A phone's keyboard resizes and scrolls the page as it opens, which was
+      // closing any menu with a field in it the moment the field was tapped.
+      if (menu?.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return
+      onDismiss()
+    }
     window.addEventListener('scroll', onMove, true)
     window.addEventListener('resize', onMove)
     return () => {
       window.removeEventListener('scroll', onMove, true)
       window.removeEventListener('resize', onMove)
     }
-  }, [onDismiss])
+  }, [onDismiss, ref])
 
   return createPortal(
     <div
@@ -93,6 +101,7 @@ export default function FloatingMenu({
     >
       {children}
     </div>,
-    document.body
+    // Only what is inside the fullscreen element is painted while there is one.
+    document.fullscreenElement || document.body
   )
 }

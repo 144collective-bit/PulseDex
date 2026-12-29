@@ -7,7 +7,10 @@ import {
   hitTest,
   timeAtLogical,
   magnetize,
-  TOOLS,
+  clicksFor,
+  moveAnchor,
+  positionPoints,
+  HIT_TOLERANCE,
   DEFAULT_COLOR,
 } from '../utils/chartDrawings'
 
@@ -15,6 +18,14 @@ const STORE = 'chart_drawings'
 
 /** Below this a press is a click, not a drag - a hand is never quite still. */
 const DRAG_THRESHOLD = 3
+
+/** A press this far from where it began is drawing the shape, not placing a point. */
+const PLACE_THRESHOLD = 12
+
+/** A fingertip covers what a cursor points at. */
+const TOUCH_TOLERANCE = 16
+
+const MAX_HISTORY = 60
 
 /**
  * Drawings for one pool: state, interaction and storage.
@@ -33,6 +44,15 @@ export function useChartDrawings(poolAddress) {
   const [selectedId, setSelectedId] = useState(null)
   const [draft, setDraft] = useState(null)
   const [magnet, setMagnet] = useState(false)
+  const [hidden, setHidden] = useState(false)
+
+  // The set as it is right now, ahead of React's next render: several pointer
+  // moves can land between two of those, and each has to build on the last.
+  const current = useRef([])
+  const history = useRef({ past: [], future: [] })
+  const [depth, setDepth] = useState({ undo: 0, redo: 0 })
+  const syncDepth = () =>
+    setDepth({ undo: history.current.past.length, redo: history.current.future.length })
 
   /*
    * The style new drawings take, and the one the style menu edits when nothing
@@ -48,7 +68,11 @@ export function useChartDrawings(poolAddress) {
   useEffect(() => {
     if (!key) return
     const scope = `${key}|${account || 'guest'}`
-    setDrawings(normalizeDrawings(readScoped(key, account, null)?.items))
+    current.current = normalizeDrawings(readScoped(key, account, null)?.items)
+    history.current = { past: [], future: [] }
+    syncDepth()
+    setDrawings(current.current)
+    setHidden(false)
     setSelectedId(null)
     setDraft(null)
     setTool(null)
@@ -63,16 +87,53 @@ export function useChartDrawings(poolAddress) {
     [key, account]
   )
 
-  const commit = useCallback(
-    (updater) => {
-      setDrawings((prev) => {
-        const next = typeof updater === 'function' ? updater(prev) : updater
-        persist(next)
-        return next
-      })
+  const put = useCallback(
+    (next) => {
+      current.current = next
+      setDrawings(next)
+      persist(next)
     },
     [persist]
   )
+
+  /** Remember the set as it stands, so undo can come back to it. */
+  const checkpoint = useCallback(() => {
+    const { past } = history.current
+    history.current = { past: [...past, current.current].slice(-MAX_HISTORY), future: [] }
+    syncDepth()
+  }, [])
+
+  /*
+   * `track: false` is for the moves inside one drag. The drag takes a single
+   * checkpoint as it starts; one per pointer move would make undo crawl back
+   * along the path the hand took.
+   */
+  const commit = useCallback(
+    (updater, { track = true } = {}) => {
+      if (track) checkpoint()
+      put(typeof updater === 'function' ? updater(current.current) : updater)
+    },
+    [checkpoint, put]
+  )
+
+  const step = useCallback(
+    (from, to) => {
+      const stack = history.current[from]
+      if (!stack.length) return
+      history.current = {
+        ...history.current,
+        [from]: stack.slice(0, -1),
+        [to]: [...history.current[to], current.current],
+      }
+      put(stack.at(-1))
+      setSelectedId(null)
+      setDraft(null)
+      syncDepth()
+    },
+    [put]
+  )
+  const undo = useCallback(() => step('past', 'future'), [step])
+  const redo = useCallback(() => step('future', 'past'), [step])
 
   const remove = useCallback(
     (id) => {
@@ -133,6 +194,25 @@ export function useChartDrawings(poolAddress) {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [selectedId, remove])
 
+  /** Undo and redo, by the keys everything else uses for them. */
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!(e.metaKey || e.ctrlKey) || e.altKey) return
+      const el = document.activeElement
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
+      const key = e.key.toLowerCase()
+      const back = key === 'z' && !e.shiftKey
+      const forward = (key === 'z' && e.shiftKey) || key === 'y'
+      // Only taken when there is something to take it for.
+      if (back && history.current.past.length) undo()
+      else if (forward && history.current.future.length) redo()
+      else return
+      e.preventDefault()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [undo, redo])
+
   /** Escape cancels a half-drawn shape and puts the pointer back. */
   useEffect(() => {
     if (!tool) return undefined
@@ -161,6 +241,13 @@ export function useChartDrawings(poolAddress) {
     commit,
     remove,
     clearAll,
+    checkpoint,
+    undo,
+    redo,
+    canUndo: depth.undo > 0,
+    canRedo: depth.redo > 0,
+    hidden,
+    setHidden,
     hasDrawings: drawings.length > 0,
   }
 }
@@ -196,6 +283,11 @@ function logicalAtX(chart, x) {
 
 export function attachDrawingHandlers({ element, getContext, state, actions }) {
   let press = null
+  // Where the press that placed the last anchor began, while it is still down.
+  let placing = null
+
+  const setPanning = (on) =>
+    getContext()?.chart.applyOptions({ handleScroll: on, handleScale: on })
 
   const toPoint = (event) => {
     const ctx = getContext()
@@ -205,9 +297,13 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
     const x = event.clientX - rect.left
     const y = event.clientY - rect.top
 
+    // Below the candles are the studies, which have scales of their own. A
+    // price read off one of those would put the anchor somewhere unseen.
+    if (y < 0 || y > ctx.paneHeight) return null
+
     const price = ctx.series.coordinateToPrice(y)
     const logical = logicalAtX(ctx.chart, x)
-    if (price === null || logical === null) return null
+    if (price === null || !(price > 0) || logical === null) return null
 
     const candles = ctx.candles || []
     if (!candles.length) return null
@@ -231,6 +327,34 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
     return snapped ? { x, y, ...snapped } : free
   }
 
+  /** Put down one anchor, and finish the shape if that was its last. */
+  const place = (s, point) => {
+    const points = [...(s.draft?.points || []), { time: point.time, price: point.price }]
+
+    if (points.length < clicksFor(s.tool)) {
+      actions.setDraft({ tool: s.tool, points, preview: null, ...s.style })
+      return
+    }
+
+    let anchors = points
+    if (s.tool === 'long' || s.tool === 'short') {
+      // About a fifth of what is on screen: large enough to grab at any zoom.
+      const { chart, candles } = getContext()
+      const range = chart.timeScale().getVisibleLogicalRange()
+      const bar = candles.length > 1 ? candles.at(-1).time - candles.at(-2).time : 3600
+      anchors = positionPoints(s.tool, points[0], bar * (range ? (range.to - range.from) / 5 : 20))
+    }
+
+    const made = createDrawing(s.tool, anchors, s.style)
+    actions.commit((prev) => [...prev, made])
+    actions.setDraft(null)
+    // One shape per selection, like every charting package: the reader goes
+    // back to the pointer rather than drawing a second by accident.
+    actions.setTool(null)
+    // Left selected, so its handles are out and its note can be typed.
+    actions.setSelectedId(made.id)
+  }
+
   const onPointerDown = (event) => {
     if (event.button !== 0) return
     const ctx = getContext()
@@ -240,8 +364,14 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
     const s = state()
 
     // Placing a new shape.
+    if (s.tool === 'alert') {
+      actions.placeAlert(point.price)
+      actions.setTool(null)
+      event.preventDefault()
+      return
+    }
+
     if (s.tool) {
-      const spec = TOOLS.find((t) => t.id === s.tool)
 
       /*
        * Only committed anchors accumulate here.
@@ -252,20 +382,8 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
        * mouse between the two clicks of a trend line, which everyone does,
        * saved it with three anchors instead of two.
        */
-      const points = [
-        ...(s.draft?.points || []),
-        { time: point.time, price: point.price },
-      ].slice(0, spec.points)
-
-      if (points.length >= spec.points) {
-        actions.commit((prev) => [...prev, createDrawing(s.tool, points, s.style)])
-        actions.setDraft(null)
-        // One shape per selection, like every charting package: the reader
-        // goes back to the pointer rather than drawing a second by accident.
-        actions.setTool(null)
-      } else {
-        actions.setDraft({ tool: s.tool, points, preview: null, ...s.style })
-      }
+      place(s, point)
+      placing = { x: point.x, y: point.y }
 
       event.preventDefault()
       return
@@ -273,7 +391,8 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
 
     // Otherwise: select, and possibly begin a drag.
     const project = ctx.project()
-    const hit = hitTest(s.drawings, point.x, point.y, project)
+    const tolerance = event.pointerType === 'touch' ? TOUCH_TOLERANCE : HIT_TOLERANCE
+    const hit = s.hidden ? null : hitTest(s.drawings, point.x, point.y, project, tolerance)
 
     actions.setSelectedId(hit ? hit.drawing.id : null)
 
@@ -283,13 +402,13 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
         handle: hit.handle,
         startX: point.x,
         startY: point.y,
-        origin: hit.drawing.points.map((p) => ({ ...p })),
+        origin: hit.drawing,
         moved: false,
       }
       // Stop the chart panning under a drawing being dragged.
       event.preventDefault()
       event.stopPropagation()
-      ctx.chart.applyOptions({ handleScroll: false, handleScale: false })
+      setPanning(false)
     }
   }
 
@@ -312,6 +431,7 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
     if (!press.moved && Math.hypot(point.x - press.startX, point.y - press.startY) < DRAG_THRESHOLD) {
       return
     }
+    if (!press.moved) actions.checkpoint()
     press.moved = true
 
     const ctx = getContext()
@@ -350,18 +470,41 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
         // A handle moves one anchor; the body moves all of them together.
         const points =
           handle === null
-            ? origin.map((p) => ({ time: shiftTime(p.time), price: p.price + priceDelta }))
-            : d.points.map((p, i) => (i === handle ? { time: point.time, price: point.price } : p))
+            ? origin.points.map((p) => ({ time: shiftTime(p.time), price: p.price + priceDelta }))
+            : moveAnchor(origin, handle, { time: point.time, price: point.price })
 
-        return { ...d, points }
-      })
+        // A price is never zero or less, so a shape stops at the floor whole
+        // rather than losing the anchors that went through it.
+        return points.every((p) => p.price > 0) ? { ...d, points } : d
+      }),
+      { track: false }
     )
   }
 
-  const endPress = () => {
+  const endPress = (event) => {
+    /*
+     * Press, drag and let go draws a two-point shape in one movement.
+     *
+     * On a phone it is the only comfortable way: a tap says where a point went
+     * once it is already there, a drag shows the line before it is let go.
+     */
+    if (placing) {
+      const from = placing
+      placing = null
+      const s = state()
+      const point = event?.type === 'pointerup' ? toPoint(event) : null
+      if (s.draft && point && Math.hypot(point.x - from.x, point.y - from.y) > PLACE_THRESHOLD) {
+        place(s, point)
+      }
+    }
     if (!press) return
     press = null
-    getContext()?.chart.applyOptions({ handleScroll: true, handleScale: true })
+    setPanning(true)
+  }
+
+  // Stops the page scrolling away under a finger that is drawing.
+  const onTouchMove = (event) => {
+    if (press || placing) event.preventDefault()
   }
 
   /*
@@ -375,12 +518,14 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
    * line is being stretched to the edge.
    */
   element.addEventListener('pointerdown', onPointerDown, true)
+  element.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
   window.addEventListener('pointermove', onPointerMove, true)
   window.addEventListener('pointerup', endPress, true)
   window.addEventListener('pointercancel', endPress, true)
 
   return () => {
     element.removeEventListener('pointerdown', onPointerDown, true)
+    element.removeEventListener('touchmove', onTouchMove, { capture: true })
     window.removeEventListener('pointermove', onPointerMove, true)
     window.removeEventListener('pointerup', endPress, true)
     window.removeEventListener('pointercancel', endPress, true)

@@ -17,6 +17,9 @@
 /* The bottom bar sits in a layer above the page, so it would cover the axis. */
 body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
 
+/* Said twice already by the source switch beside them. */
+#root :is(.dex-chart-engine-badge, .chart-v-sep, .chart-switch-btn) { display: none; }
+
 @media (max-width: 768px) {
   #root .chart-header { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
   #root .chart-header-left { flex-wrap: nowrap; min-width: 0; }
@@ -48,10 +51,9 @@ body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
   #root :is(.chart-log-btn, .chart-menu-btn) { height: 34px; padding: 0 8px; }
   #root .pair-chart-refresh { padding: 9px 6px; }
 
-  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container { height: clamp(340px, 50dvh, 520px) !important; }
+  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container { height: clamp(400px, 60dvh, 620px) !important; }
 
-  /* Clear of the price scale, whose last-price label it used to cover. */
-  #root .pair-chart-legend { right: 84px; max-width: none; font-size: 10px; }
+  #root .pair-chart-legend { font-size: 10px; }
   #root .pcl-pair { display: none; }
 
   #root .chart-fallback-note { padding: 10px 12px; font-size: 11.5px; line-height: 1.45; }

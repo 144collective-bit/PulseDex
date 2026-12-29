@@ -14,6 +14,7 @@ import { useProfileRoute } from './hooks/useProfileRoute'
 import { usePlsPrice } from './hooks/usePumpTires'
 import Navbar from './components/Navbar'
 import MobileBottomNav from './components/MobileBottomNav'
+import PriceAlertWatcher from './components/PriceAlertWatcher'
 import TickerMarquee from './components/TickerMarquee'
 import SidebarPairs from './components/SidebarPairs'
 import PairHeader from './components/PairHeader'
@@ -487,6 +488,7 @@ function MainApp() {
       </main>
 
       {/* Mobile Native Bottom Navigation */}
+      <PriceAlertWatcher />
       <MobileBottomNav
         activeTab={activeTab}
         setActiveTab={selectTab}

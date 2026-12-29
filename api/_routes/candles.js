@@ -29,12 +29,12 @@ const UPSTREAM = 'https://api.geckoterminal.com/api/v2/networks/pulsechain'
  * happened when 1m was added.
  */
 export const INTERVALS = {
-  '1m': { timeframe: 'minute', aggregate: 1, limit: 300 },
-  '5m': { timeframe: 'minute', aggregate: 5, limit: 288 },
-  '15m': { timeframe: 'minute', aggregate: 15, limit: 288 },
-  '1h': { timeframe: 'hour', aggregate: 1, limit: 240 },
-  '4h': { timeframe: 'hour', aggregate: 4, limit: 240 },
-  '1d': { timeframe: 'day', aggregate: 1, limit: 180 },
+  '1m': { timeframe: 'minute', aggregate: 1, limit: 1000, fresh: 20 },
+  '5m': { timeframe: 'minute', aggregate: 5, limit: 1000, fresh: 45 },
+  '15m': { timeframe: 'minute', aggregate: 15, limit: 1000, fresh: 60 },
+  '1h': { timeframe: 'hour', aggregate: 1, limit: 1000, fresh: 90 },
+  '4h': { timeframe: 'hour', aggregate: 4, limit: 1000, fresh: 180 },
+  '1d': { timeframe: 'day', aggregate: 1, limit: 1000, fresh: 300 },
 }
 
 const ADDRESS = /^0x[a-fA-F0-9]{40}$/
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid token address' })
   }
 
-  const { timeframe, aggregate, limit } = INTERVALS[intervalId]
+  const { timeframe, aggregate, limit, fresh } = INTERVALS[intervalId]
   const target =
     `${UPSTREAM}/pools/${pool}/ohlcv/${timeframe}` +
     `?aggregate=${aggregate}&limit=${limit}${token ? `&token=${token}` : ''}`
@@ -95,14 +95,16 @@ export default async function handler(req, res) {
     }
 
     /*
-     * Cached at the edge for half a minute, and served stale for five more
-     * while it refreshes behind the reader's back.
+     * Cached at the edge for a share of the candle's own length, and served
+     * stale for an hour more while it refreshes behind the reader's back.
      *
-     * That second part is what makes this resilient rather than merely
-     * efficient: when the upstream is rate limiting us, the CDN keeps handing
-     * out the last good candles instead of every chart going dark together.
+     * A day candle asked for twice a minute is the same candle, and the limit
+     * those requests spend is the one the short intervals need. The stale part
+     * is what makes this resilient rather than merely efficient: when the
+     * upstream is rate limiting us, the CDN keeps handing out the last good
+     * candles instead of every chart going dark together.
      */
-    res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=300')
+    res.setHeader('Cache-Control', `s-maxage=${fresh}, stale-while-revalidate=3600`)
     return res.status(200).json({ ohlcv: rows })
   } catch (err) {
     const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError'

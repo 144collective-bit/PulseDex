@@ -14,7 +14,133 @@ export const TOOLS = [
   { id: 'ray', label: 'Ray', points: 2, hint: 'Extends past the second point', key: 'r' },
   { id: 'hline', label: 'Price level', points: 1, hint: 'Click a price', key: 'h' },
   { id: 'channel', label: 'Channel', points: 3, hint: 'Two points, then the width', key: 'c' },
+  { id: 'vline', label: 'Time line', points: 1, hint: 'Click a candle', key: 'l' },
+  { id: 'fib', label: 'Fib retracement', points: 2, hint: 'From the start of the move to its end', key: 'f' },
+  { id: 'fibext', label: 'Fib extension', points: 3, hint: 'Start, end, then the pullback', key: 'e' },
+  { id: 'rect', label: 'Rectangle', points: 2, hint: 'Two opposite corners', key: 'b' },
+  { id: 'text', label: 'Note', points: 1, hint: 'Click where the note goes', key: 'n' },
+  { id: 'measure', label: 'Measure', points: 2, hint: 'Change in price, bars and time', key: 'g' },
+  // One click places a whole position; its target and stop are then dragged.
+  { id: 'long', label: 'Long position', points: 3, clicks: 1, hint: 'Click the entry', key: 'p' },
+  { id: 'short', label: 'Short position', points: 3, clicks: 1, hint: 'Click the entry', key: 's' },
 ]
+
+/** How the rail groups them. A group of one is a plain button. */
+export const TOOL_GROUPS = [
+  { id: 'lines', label: 'Lines', tools: ['trend', 'ray', 'hline', 'vline', 'channel'] },
+  { id: 'fib', label: 'Fibonacci', tools: ['fib', 'fibext'] },
+  { id: 'position', label: 'Position planner', tools: ['long', 'short'] },
+  { id: 'measure', label: 'Measure', tools: ['measure'] },
+  { id: 'shapes', label: 'Shapes and notes', tools: ['rect', 'text'] },
+]
+
+/** Clicks it takes to place a tool, where that is fewer than its anchors. */
+export const clicksFor = (tool) => {
+  const spec = TOOLS.find((t) => t.id === tool)
+  return spec?.clicks ?? spec?.points ?? 1
+}
+
+export const MAX_NOTE = 80
+
+/**
+ * Fibonacci levels, each with the colour it always takes.
+ *
+ * Retracement counts back from the end of the move, so 0 sits on the second
+ * point and 1 on the first - the way every other package draws it.
+ */
+export const FIB_LEVELS = [
+  { level: 0, color: '#94a3b8' },
+  { level: 0.236, color: '#f43f5e' },
+  { level: 0.382, color: '#f97316' },
+  { level: 0.5, color: '#fbbf24' },
+  { level: 0.618, color: '#00ff9d' },
+  { level: 0.786, color: '#00e5ff' },
+  { level: 1, color: '#94a3b8' },
+]
+
+export const FIB_EXTENSIONS = [
+  { level: 0, color: '#94a3b8' },
+  { level: 0.618, color: '#fbbf24' },
+  { level: 1, color: '#00ff9d' },
+  { level: 1.272, color: '#00e5ff' },
+  { level: 1.618, color: '#3ba9ff' },
+  { level: 2, color: '#a78bfa' },
+  { level: 2.618, color: '#ff7ac6' },
+]
+
+/** The price each level of a Fibonacci drawing sits at. */
+export function fibPrices(tool, points) {
+  const [a, b, c] = points
+  if (!a || !b) return []
+  const move = b.price - a.price
+  if (tool === 'fibext') {
+    if (!c) return []
+    return FIB_EXTENSIONS.map((l) => ({ ...l, price: c.price + move * l.level })).filter((l) => l.price > 0)
+  }
+  return FIB_LEVELS.map((l) => ({ ...l, price: b.price - move * l.level })).filter((l) => l.price > 0)
+}
+
+/** Share of the entry price a new position starts with at risk; target is twice it. */
+const DEFAULT_RISK = 0.05
+
+/** The three anchors of a position, from the one click that places it. */
+export function positionPoints(tool, entry, span, risk = DEFAULT_RISK) {
+  const sign = tool === 'short' ? -1 : 1
+  const time = entry.time + span
+  return [
+    entry,
+    { time, price: entry.price * (1 + sign * risk * 2) },
+    { time, price: entry.price * (1 - sign * risk) },
+  ]
+}
+
+/** What a position risks and stands to make, both as a share of the entry. */
+export function positionStats(points) {
+  const [entry, target, stop] = points
+  const reward = Math.abs(target.price - entry.price) / entry.price
+  const risk = Math.abs(entry.price - stop.price) / entry.price
+  return { reward, risk, ratio: risk > 0 ? reward / risk : null }
+}
+
+/** What a measurement spans. `bars` is null when there is nothing to count by. */
+export function measureStats(points, barSeconds) {
+  const [a, b] = points
+  const change = b.price - a.price
+  const seconds = Math.abs(b.time - a.time)
+  return {
+    change,
+    pct: a.price > 0 ? (change / a.price) * 100 : null,
+    seconds,
+    bars: barSeconds > 0 ? Math.round(seconds / barSeconds) : null,
+  }
+}
+
+/**
+ * Move one anchor, keeping the shape one its tool can mean.
+ *
+ * A position's target and stop share their right edge and stay on their own
+ * sides of the entry: a long whose stop is dragged above it is not a long, and
+ * the ratio printed on it would be a number about nothing.
+ */
+export function moveAnchor(drawing, index, point) {
+  const { tool, points } = drawing
+  if (tool !== 'long' && tool !== 'short') {
+    return points.map((p, i) => (i === index ? point : p))
+  }
+
+  const [entry, target, stop] = points
+  const [lo, hi] = tool === 'long' ? [stop, target] : [target, stop]
+  if (index === 0) {
+    // The entry slides between them and can never leave.
+    const price = Math.min(hi.price, Math.max(lo.price, point.price))
+    return [{ time: Math.min(point.time, target.time), price }, target, stop]
+  }
+
+  const above = (index === 1) === (tool === 'long')
+  const price = above ? Math.max(entry.price, point.price) : Math.min(entry.price, point.price)
+  const time = Math.max(point.time, entry.time)
+  return points.map((p, i) => (i === 0 ? p : { time, price: i === index ? price : p.price }))
+}
 
 /** Line weights offered in the style menu. */
 export const LINE_WIDTHS = [1, 1.5, 2, 3]
@@ -44,6 +170,7 @@ export function createDrawing(tool, points, style = {}) {
     color: style.color || DEFAULT_COLOR,
     width: style.width || 1.5,
     lineStyle: style.lineStyle || 'solid',
+    ...(tool === 'text' ? { text: 'Note' } : {}),
   }
 }
 
@@ -132,6 +259,7 @@ export function normalizeDrawings(raw) {
       color: DRAWING_COLORS.includes(d.color) ? d.color : DEFAULT_COLOR,
       width: LINE_WIDTHS.includes(d.width) ? d.width : 1.5,
       lineStyle: LINE_STYLES.some((l) => l.id === d.lineStyle) ? d.lineStyle : 'solid',
+      ...(d.tool === 'text' ? { text: String(d.text ?? '').slice(0, MAX_NOTE) || 'Note' } : {}),
     })
   }
 
@@ -174,6 +302,28 @@ export function distanceToRay(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy))
 }
 
+/** Shapes with an inside, which is where a hand goes to move them. */
+const FILLED = new Set(['rect', 'measure', 'long', 'short'])
+
+/** How far across the chart a Fibonacci's levels run, never too short to read. */
+export function fibSpan(pts) {
+  const xs = pts.map((p) => p.x)
+  const from = Math.min(...xs)
+  return { from, to: Math.max(...xs, from + 120) }
+}
+
+/**
+ * The box a note is drawn in.
+ *
+ * Worked out from the letter count rather than measured, so the click test and
+ * the renderer agree without a canvas to ask. The font is monospaced, which is
+ * what makes that exact.
+ */
+export function noteBox(text, at) {
+  const width = Math.max(1, [...(text || 'Note')].length) * 7.25 + 16
+  return { x: at.x, y: at.y - 24, width, height: 22 }
+}
+
 /**
  * Which drawing a click lands on, and on what part of it.
  *
@@ -181,21 +331,55 @@ export function distanceToRay(px, py, x1, y1, x2, y2) {
  * click on an overlap grabs the thing drawn most recently - which is what the
  * reader was last looking at.
  */
-export function hitTest(drawings, x, y, project) {
+export function hitTest(drawings, x, y, project, tolerance = HIT_TOLERANCE) {
   for (let i = drawings.length - 1; i >= 0; i -= 1) {
     const d = drawings[i]
     const pts = d.points.map(project).filter(Boolean)
     if (pts.length !== d.points.length) continue
 
     for (let h = 0; h < pts.length; h += 1) {
-      if (Math.hypot(x - pts[h].x, y - pts[h].y) <= HIT_TOLERANCE + 2) {
+      if (Math.hypot(x - pts[h].x, y - pts[h].y) <= tolerance + 2) {
         return { drawing: d, handle: h }
       }
     }
 
     if (d.tool === 'hline') {
-      if (Math.abs(y - pts[0].y) <= HIT_TOLERANCE) return { drawing: d, handle: null }
+      if (Math.abs(y - pts[0].y) <= tolerance) return { drawing: d, handle: null }
       continue
+    }
+
+    if (d.tool === 'vline') {
+      if (Math.abs(x - pts[0].x) <= tolerance) return { drawing: d, handle: null }
+      continue
+    }
+
+    if (d.tool === 'text') {
+      const box = noteBox(d.text, pts[0])
+      if (x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height) {
+        return { drawing: d, handle: null }
+      }
+      continue
+    }
+
+    if (FILLED.has(d.tool)) {
+      const xs = pts.map((p) => p.x)
+      const ys = pts.map((p) => p.y)
+      const inside =
+        x >= Math.min(...xs) - tolerance && x <= Math.max(...xs) + tolerance &&
+        y >= Math.min(...ys) - tolerance && y <= Math.max(...ys) + tolerance
+      if (inside) return { drawing: d, handle: null }
+      continue
+    }
+
+    if (d.tool === 'fib' || d.tool === 'fibext') {
+      const { from, to } = fibSpan(pts)
+      const onLevel =
+        x >= from && x <= to &&
+        fibPrices(d.tool, d.points).some((l) => {
+          const at = project({ time: d.points[0].time, price: l.price })
+          return at && Math.abs(y - at.y) <= tolerance
+        })
+      if (onLevel) return { drawing: d, handle: null }
     }
 
     const [a, b] = pts
@@ -204,13 +388,13 @@ export function hitTest(drawings, x, y, project) {
         ? distanceToRay(x, y, a.x, a.y, b.x, b.y)
         : distanceToSegment(x, y, a.x, a.y, b.x, b.y)
 
-    if (dist <= HIT_TOLERANCE) return { drawing: d, handle: null }
+    if (dist <= tolerance) return { drawing: d, handle: null }
 
     // A channel is two parallel lines; the second is the first plus an offset.
     if (d.tool === 'channel' && pts[2]) {
       const offset = pts[2].y - pts[0].y
       const far = distanceToSegment(x, y, a.x, a.y + offset, b.x, b.y + offset)
-      if (far <= HIT_TOLERANCE) return { drawing: d, handle: null }
+      if (far <= tolerance) return { drawing: d, handle: null }
     }
   }
 
