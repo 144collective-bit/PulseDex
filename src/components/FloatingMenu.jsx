@@ -92,7 +92,9 @@ export default function FloatingMenu({
         position: 'fixed',
         top: position ? `${position.top}px` : 0,
         left: position ? `${position.left}px` : 0,
-        maxHeight: `calc(100vh - ${MARGIN * 2}px)`,
+        // From where it sits, so one that grows as it is used scrolls inside
+        // itself instead of running off the bottom of the screen.
+        maxHeight: `calc(100dvh - ${(position?.top ?? MARGIN) + MARGIN}px)`,
         overflowY: 'auto',
         // Hidden for the single frame between mounting and being measured.
         visibility: position ? 'visible' : 'hidden',

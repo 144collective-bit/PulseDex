@@ -46,24 +46,52 @@ export const SMA_PERIODS = [
   { period: 200, color: '#e2e8f0' },
 ]
 
+/** A number a study is built from, and the range it can sensibly take. */
+const num = (key, label, def, min = 1, max = 500, step = 1) => ({ key, label, def, min, max, step })
+const pick = (key, label, def, options) => ({ key, label, def, options })
+
 /**
- * Studies drawn over the candles that have nothing to choose.
+ * Studies drawn over the candles.
  *
- * Each is stored under its id, as a flat flag.
+ * Each is stored under its id as a flag. `params` is what can be changed about
+ * it, starting from TradingView's own defaults, and `name` is printed with
+ * whichever of those say what the line is.
  */
 export const OVERLAYS = [
-  { id: 'bollinger', label: 'Bollinger 20 / 2', color: '#7c8b99' },
-  { id: 'vwap', label: 'VWAP', color: '#c6ff3d' },
-  { id: 'supertrend', label: 'Supertrend 10 / 3', color: '#00ff9d' },
-  { id: 'ichimoku', label: 'Ichimoku cloud', color: '#3ba9ff' },
-  { id: 'profile', label: 'Volume profile', color: '#a78bfa' },
+  {
+    id: 'bollinger', name: 'Bollinger', color: '#7c8b99', shown: ['length', 'mult'],
+    params: [num('length', 'Length', 20, 2), num('mult', 'Deviations', 2, 0.1, 10, 0.1)],
+  },
+  {
+    id: 'vwap', name: 'VWAP', color: '#c6ff3d', shown: [],
+    params: [
+      pick('anchor', 'Restarts each', 'day', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]),
+      num('bands', 'Bands (0 for none)', 0, 0, 10, 0.1),
+    ],
+  },
+  {
+    id: 'supertrend', name: 'Supertrend', color: '#00ff9d', shown: ['length', 'mult'],
+    params: [num('length', 'ATR length', 10), num('mult', 'Factor', 3, 0.1, 50, 0.1)],
+  },
+  {
+    id: 'sar', name: 'Parabolic SAR', color: '#fbbf24', shown: [],
+    params: [
+      num('start', 'Start', 0.02, 0.001, 1, 0.01), num('step', 'Increment', 0.02, 0.001, 1, 0.01),
+      num('max', 'Maximum', 0.2, 0.01, 1, 0.01),
+    ],
+  },
+  {
+    id: 'ichimoku', name: 'Ichimoku', color: '#3ba9ff', shown: [],
+    params: [
+      num('conversion', 'Conversion', 9), num('base', 'Base', 26), num('span', 'Leading span', 52),
+      num('shift', 'Displacement', 26, 1, 200),
+    ],
+  },
+  {
+    id: 'profile', name: 'Volume profile', color: '#a78bfa', shown: [],
+    params: [num('rows', 'Rows', 24, 5, 100), num('area', 'Value area %', 70, 10, 100)],
+  },
 ]
-
-export const RSI_PERIODS = [7, 9, 14, 21]
-
-/** Where the RSI bands sit. Editable later; fixed for now at the convention. */
-export const RSI_BANDS = [70, 30]
-export const STOCH_BANDS = [80, 20]
 
 /**
  * Studies that need their own scale, and so their own pane.
@@ -71,14 +99,86 @@ export const STOCH_BANDS = [80, 20]
  * Order matters: panes are laid out top to bottom in this order, and the
  * builder assigns indices from whichever are enabled - so turning volume off
  * moves the ones below it up rather than leaving a gap.
+ *
+ * `bands` are the levels ruled across a pane, highest first.
  */
 export const PANES = [
-  { id: 'volume', label: 'Volume', height: 70 },
-  { id: 'rsi', label: 'RSI', height: 88 },
-  { id: 'macd', label: 'MACD 12/26/9', height: 96 },
-  { id: 'stoch', label: 'Stochastic 14/3/3', height: 88 },
-  { id: 'atr', label: 'ATR 14', height: 76 },
+  { id: 'volume', name: 'Volume', height: 70, shown: [], params: [num('average', 'Average (0 for none)', 20, 0)] },
+  {
+    id: 'rsi', name: 'RSI', height: 88, shown: ['length'], bands: [70, 50, 30],
+    params: [num('length', 'Length', 14), num('average', 'Average (0 for none)', 14, 0)],
+  },
+  {
+    id: 'macd', name: 'MACD', height: 96, shown: ['fast', 'slow', 'signal'], bands: [0],
+    params: [num('fast', 'Fast', 12), num('slow', 'Slow', 26), num('signal', 'Signal', 9, 1, 100)],
+  },
+  {
+    id: 'stoch', name: 'Stochastic', height: 88, shown: ['length', 'smooth', 'signal'], bands: [80, 50, 20],
+    params: [num('length', '%K length', 14), num('smooth', '%K smoothing', 1, 1, 100), num('signal', '%D smoothing', 3, 1, 100)],
+  },
+  {
+    id: 'mfi', name: 'Money flow', short: 'MFI', height: 88, shown: ['length'], bands: [80, 50, 20],
+    params: [num('length', 'Length', 14)],
+  },
+  {
+    id: 'cci', name: 'CCI', height: 88, shown: ['length'], bands: [100, 0, -100],
+    params: [num('length', 'Length', 20, 2)],
+  },
+  {
+    id: 'willr', name: 'Williams %R', height: 88, shown: ['length'], bands: [-20, -50, -80],
+    params: [num('length', 'Length', 14)],
+  },
+  {
+    id: 'adx', name: 'ADX / DMI', short: 'ADX', height: 88, shown: ['length', 'smooth'],
+    params: [num('smooth', 'ADX smoothing', 14, 1, 100), num('length', 'DI length', 14)],
+  },
+  { id: 'obv', name: 'On-balance volume', short: 'OBV', height: 76, shown: [], params: [] },
+  { id: 'atr', name: 'ATR', height: 76, shown: ['length'], params: [num('length', 'Length', 14)] },
 ]
+
+const STUDIES = [...OVERLAYS, ...PANES]
+
+const DEFAULT_PARAMS = Object.fromEntries(
+  STUDIES.map((s) => [s.id, Object.fromEntries(s.params.map((p) => [p.key, p.def]))])
+)
+
+/** The value a parameter can take nearest the one asked for, or null for none. */
+export function fitParam(spec, raw) {
+  if (spec.options) return spec.options.some(([id]) => id === raw) ? raw : null
+  // Number('') is 0, which is a value; an empty box is not.
+  if (raw === '' || raw === null || raw === undefined || !Number.isFinite(Number(raw))) return null
+  const held = Math.min(spec.max, Math.max(spec.min, Number(raw)))
+  return spec.step < 1 ? Math.round(held * 1000) / 1000 : Math.round(held)
+}
+
+function normalizeParams(raw) {
+  return Object.fromEntries(
+    STUDIES.map((s) => [
+      s.id,
+      Object.fromEntries(s.params.map((p) => [p.key, fitParam(p, raw?.params?.[s.id]?.[p.key]) ?? p.def])),
+    ])
+  )
+}
+
+/** "MACD 12/26/9": a study by name, with the numbers that make it that one. */
+export function studyLabel(id, settings, { short = false } = {}) {
+  const s = STUDIES.find((x) => x.id === id)
+  const name = (short && s.short) || s.name
+  const figures = s.shown.map((key) => settings.params[id][key]).join('/')
+  return figures ? `${name} ${figures}` : name
+}
+
+/** The most averages of one kind at once, and the longest worth drawing. */
+export const MAX_AVERAGES = 8
+const MA_RANGE = { min: 2, max: 500, step: 1 }
+export const fitPeriod = (raw) => fitParam(MA_RANGE, raw)
+
+const EXTRA_COLORS = ['#ff9ecb', '#9be15d', '#ffd1a6', '#8ab4ff', '#e0a3ff', '#7fe0d0']
+
+/** The colour an average always takes, whether or not it is one of the usual ones. */
+export const averageColor = (kind, period) =>
+  (kind === 'ema' ? EMA_PERIODS : SMA_PERIODS).find((o) => o.period === period)?.color ||
+  EXTRA_COLORS[(period + (kind === 'ema' ? 0 : 3)) % EXTRA_COLORS.length]
 
 export const DEFAULT_CHART_SETTINGS = {
   interval: DEFAULT_INTERVAL,
@@ -89,22 +189,23 @@ export const DEFAULT_CHART_SETTINGS = {
   bollinger: false,
   vwap: false,
   supertrend: false,
+  sar: false,
   ichimoku: false,
   profile: false,
-  rsiPeriod: 14,
-  panes: { volume: true, rsi: false, macd: false, stoch: false, atr: false },
+  params: DEFAULT_PARAMS,
+  panes: Object.fromEntries(PANES.map((p) => [p.id, p.id === 'volume'])),
   // What the scale counts, and the two layers read from the chain.
   unit: 'price',
   liquidity: false,
   trades: false,
 }
 
-const asPeriodList = (raw, allowed) => {
+const asPeriodList = (raw) => {
   if (!Array.isArray(raw)) return []
-  const valid = new Set(allowed.map((o) => o.period))
-  // De-duplicated and ordered, so two stored copies of the same period cannot
-  // stack two identical lines on the chart.
-  return [...new Set(raw.filter((p) => valid.has(p)))].sort((a, b) => a - b)
+  // Whole numbers in range only, de-duplicated and ordered, so two stored
+  // copies of the same period cannot stack two identical lines on the chart.
+  const valid = raw.filter((p) => Number.isInteger(p) && fitPeriod(p) === p)
+  return [...new Set(valid)].slice(0, MAX_AVERAGES).sort((a, b) => a - b)
 }
 
 /**
@@ -122,14 +223,18 @@ export function normalizeChartSettings(raw) {
   const legacy = raw?.overlays
   const ema = legacy
     ? [legacy.ema20 && 20, legacy.ema50 && 50].filter(Boolean)
-    : asPeriodList(raw?.ema, EMA_PERIODS)
-  const sma = legacy ? [legacy.sma200 && 200].filter(Boolean) : asPeriodList(raw?.sma, SMA_PERIODS)
+    : asPeriodList(raw?.ema)
+  const sma = legacy ? [legacy.sma200 && 200].filter(Boolean) : asPeriodList(raw?.sma)
 
   const overlays = {}
   for (const o of OVERLAYS) overlays[o.id] = Boolean(raw?.[o.id])
   if (legacy) overlays.bollinger = Boolean(legacy.bollinger)
 
-  const rsiPeriod = RSI_PERIODS.includes(raw?.rsiPeriod) ? raw.rsiPeriod : base.rsiPeriod
+  const params = normalizeParams(raw)
+  // RSI's length was once the only number that could be changed.
+  if (!raw?.params && raw?.rsiPeriod) {
+    params.rsi.length = fitParam(PANES.find((p) => p.id === 'rsi').params[0], raw.rsiPeriod) ?? 14
+  }
 
   const panes = {}
   for (const p of PANES) {
@@ -145,7 +250,7 @@ export function normalizeChartSettings(raw) {
     ema,
     sma,
     ...overlays,
-    rsiPeriod,
+    params,
     panes,
     unit: raw?.unit === 'cap' ? 'cap' : 'price',
     liquidity: Boolean(raw?.liquidity),

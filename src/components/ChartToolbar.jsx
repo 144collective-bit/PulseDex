@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   CandlestickChart,
   LineChart,
@@ -7,8 +8,13 @@ import {
   RotateCcw,
   Check,
   ChevronDown,
+  Plus,
+  SlidersHorizontal,
 } from 'lucide-react'
-import { CHART_TYPES, EMA_PERIODS, OVERLAYS, PANES, RSI_PERIODS, SMA_PERIODS, studyCount } from '../config/chartTools'
+import {
+  CHART_TYPES, EMA_PERIODS, MAX_AVERAGES, OVERLAYS, PANES, SMA_PERIODS, averageColor, fitParam, fitPeriod, studyCount,
+  studyLabel,
+} from '../config/chartTools'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
 
@@ -123,20 +129,170 @@ export default function ChartToolbar({ settings, onTypeChange, onToggleLog }) {
 }
 
 /**
+ * One number of a study.
+ *
+ * Drawn as it is typed, so a length can be tried by eye. Something half typed
+ * or out of range is left alone until the box is, and then put right.
+ */
+function NumberField({ spec, value, onChange }) {
+  const [text, setText] = useState(null)
+  const shown = text ?? String(value)
+  const type = (raw) => {
+    setText(raw)
+    const fitted = fitParam(spec, raw)
+    if (fitted !== null && fitted === Number(raw)) onChange(fitted)
+  }
+  return (
+    <label className="cmp-field">
+      <span>{spec.label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={shown}
+        onChange={(e) => type(e.target.value)}
+        onBlur={() => {
+          const fitted = fitParam(spec, shown)
+          if (fitted !== null && fitted !== value) onChange(fitted)
+          setText(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+          e.preventDefault()
+          setText(null)
+          onChange(fitParam(spec, value + (e.key === 'ArrowUp' ? spec.step : -spec.step)))
+        }}
+      />
+    </label>
+  )
+}
+
+/** A study: its switch, and behind the button beside it, its numbers. */
+function StudyRow({ study, settings, on, onToggle, onSetParams, expanded, onExpand }) {
+  const values = settings.params[study.id]
+  const changed = study.params.some((p) => values[p.key] !== p.def)
+  return (
+    <>
+      <div className="cmp-study">
+        <Row on={on} swatch={study.color} onClick={onToggle}>{studyLabel(study.id, settings)}</Row>
+        {study.params.length > 0 && (
+          <button
+            type="button"
+            className={`cmp-tune ${expanded ? 'is-open' : ''} ${changed ? 'is-changed' : ''}`}
+            onClick={onExpand}
+            aria-expanded={expanded}
+            aria-label={`${study.name} settings`}
+            title={`${study.name} settings`}
+          >
+            <SlidersHorizontal size={12} />
+          </button>
+        )}
+      </div>
+      {expanded && (
+        <div className="cmp-params">
+          {study.params.map((p) =>
+            p.options ? (
+              <div key={p.key} className="cmp-field" role="group" aria-label={p.label}>
+                <span>{p.label}</span>
+                <div className="cmp-choice">
+                  {p.options.map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={values[p.key] === id ? 'active' : ''}
+                      aria-pressed={values[p.key] === id}
+                      onClick={() => onSetParams(study.id, { [p.key]: id })}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <NumberField key={p.key} spec={p} value={values[p.key]} onChange={(v) => onSetParams(study.id, { [p.key]: v })} />
+            )
+          )}
+          {changed && (
+            <button type="button" className="cmp-reset" onClick={() => onSetParams(study.id, null)}>
+              <RotateCcw size={11} />
+              <span>Defaults</span>
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  )
+}
+
+/** The usual averages, any others in use, and a box to add one. */
+function Averages({ kind, list, settings, onToggleMa }) {
+  const [text, setText] = useState('')
+  const active = settings[kind]
+  const usual = list.map((o) => o.period)
+  const periods = [...new Set([...usual, ...active])].sort((a, b) => a - b)
+  const full = active.length >= MAX_AVERAGES
+
+  const add = (event) => {
+    event.preventDefault()
+    const period = fitPeriod(text.trim())
+    if (period === null || full) return
+    if (!active.includes(period)) onToggleMa(kind, period)
+    setText('')
+  }
+
+  return (
+    <div className="cmp-grid">
+      {periods.map((period) => (
+        <Row
+          key={period}
+          on={active.includes(period)}
+          swatch={averageColor(kind, period)}
+          onClick={() => (active.includes(period) || !full) && onToggleMa(kind, period)}
+        >
+          {period}
+        </Row>
+      ))}
+      <form className="cmp-add" onSubmit={add}>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={full ? `${MAX_AVERAGES} at most` : 'Other'}
+          disabled={full}
+          aria-label={`Add ${kind.toUpperCase()} length`}
+        />
+        <button type="submit" disabled={full || !text.trim()} aria-label={`Add ${kind.toUpperCase()}`}>
+          <Plus size={12} />
+        </button>
+      </form>
+    </div>
+  )
+}
+
+/**
  * Every study in one menu, on every screen.
  *
  * They were in two places - averages and RSI in the drawing rail, the rest in
  * the bar - and the rail is not there on a phone, so neither were they.
  */
-export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, onSetRsiPeriod, onReset }) {
-  const averages = (kind, list) => (
-    <div className="cmp-grid">
-      {list.map(({ period, color }) => (
-        <Row key={period} on={settings[kind].includes(period)} swatch={color} onClick={() => onToggleMa(kind, period)}>
-          {period}
-        </Row>
-      ))}
-    </div>
+export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, onSetParams, onReset }) {
+  const [open, setOpen] = useState(null)
+  const row = (study, on, onToggle) => (
+    <StudyRow
+      key={study.id}
+      study={study}
+      settings={settings}
+      on={on}
+      onToggle={onToggle}
+      onSetParams={onSetParams}
+      expanded={open === study.id}
+      onExpand={() => {
+        // Opening a study's settings is asking for that study.
+        if (open !== study.id && !on) onToggle()
+        setOpen(open === study.id ? null : study.id)
+      }}
+    />
   )
 
   return (
@@ -153,34 +309,13 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
       wide
     >
       <p className="cmp-group">On the candles</p>
-      {OVERLAYS.map((o) => (
-        <Row key={o.id} on={settings[o.id]} swatch={o.color} onClick={() => onUpdate({ [o.id]: !settings[o.id] })}>
-          {o.label}
-        </Row>
-      ))}
+      {OVERLAYS.map((o) => row(o, settings[o.id], () => onUpdate({ [o.id]: !settings[o.id] })))}
       <p className="cmp-group">Exponential average</p>
-      {averages('ema', EMA_PERIODS)}
+      <Averages kind="ema" list={EMA_PERIODS} settings={settings} onToggleMa={onToggleMa} />
       <p className="cmp-group">Simple average</p>
-      {averages('sma', SMA_PERIODS)}
+      <Averages kind="sma" list={SMA_PERIODS} settings={settings} onToggleMa={onToggleMa} />
       <p className="cmp-group">Below the chart</p>
-      {PANES.map((p) => (
-        <Row key={p.id} on={Boolean(settings.panes[p.id])} onClick={() => onTogglePane(p.id)}>
-          {p.id === 'rsi' ? `RSI ${settings.rsiPeriod}` : p.label}
-        </Row>
-      ))}
-      <div className="cmp-periods" role="group" aria-label="RSI period">
-        <span>RSI period</span>
-        {RSI_PERIODS.map((period) => (
-          <button
-            key={period}
-            type="button"
-            className={settings.panes.rsi && settings.rsiPeriod === period ? 'active' : ''}
-            onClick={() => onSetRsiPeriod(period)}
-          >
-            {period}
-          </button>
-        ))}
-      </div>
+      {PANES.map((p) => row(p, Boolean(settings.panes[p.id]), () => onTogglePane(p.id)))}
       <div className="cmp-foot">
         <button type="button" className="cmp-reset" onClick={onReset}>
           <RotateCcw size={11} />

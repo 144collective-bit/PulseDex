@@ -71,15 +71,12 @@ export function useChartSettings() {
     [update]
   )
 
-  /**
-   * Choosing a period also switches RSI on.
-   *
-   * Picking "21" from a menu is the act of asking for RSI; making that a
-   * second click on a separate toggle would be a step that exists only because
-   * the state has two fields in it.
-   */
-  const setRsiPeriod = useCallback(
-    (period) => update({ rsiPeriod: period, panes: { ...live.current.settings.panes, rsi: true } }),
+  /** Change some of a study's numbers. `null` puts it back to its defaults. */
+  const setParams = useCallback(
+    (id, patch) => {
+      const { params } = live.current.settings
+      update({ params: { ...params, [id]: patch && { ...params[id], ...patch } } })
+    },
     [update]
   )
 
@@ -107,7 +104,7 @@ export function useChartSettings() {
     update,
     toggleMa,
     togglePane,
-    setRsiPeriod,
+    setParams,
     reset,
     layoutId: state.activeId,
     layouts: state.layouts,

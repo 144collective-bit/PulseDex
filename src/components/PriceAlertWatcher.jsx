@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellRing, X } from 'lucide-react'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
-import { isHit } from '../utils/priceAlerts'
+import { describeStudyAlert, isHit, studyCrossing } from '../utils/priceAlerts'
+import { getPoolCandles } from '../services/geckoterminal'
+import { crosshairTime } from '../utils/chartFormat'
 import { formatCryptoPrice } from '../utils/formatters'
 import { fetchWithTimeout } from '../utils/http'
 import '../styles/chart-pro.css'
 
 const POLL_MS = 20_000
+/** Studies only move on when a candle closes, and candles are rate limited. */
+const STUDY_POLL_MS = 60_000
 /** The most pools the endpoint takes at once. */
 const PER_CALL = 30
 
 /**
- * Watches every price alert while PulseDex is open.
+ * Watches every alert while PulseDex is open.
  *
  * Mounted once, above the pages, so an alert set on the chart still goes off
  * from the portfolio. There is no server behind it, which is why every place
@@ -26,14 +30,33 @@ export default function PriceAlertWatcher() {
     live.current = alerts
   }, [alerts])
 
-  const waiting = alerts.some((a) => !a.hitAt)
+  const announce = useCallback(
+    (hits) => {
+      if (!hits.length) return
+      markHit(hits.map((h) => h.id))
+      setToasts((prev) => [...prev, ...hits].slice(-4))
+      for (const t of hits) {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(t.title, { body: t.detail, tag: t.id })
+          }
+        } catch {
+          // Android only allows these from a service worker; the page has it.
+        }
+      }
+    },
+    [markHit]
+  )
+
+  const onPrice = alerts.some((a) => !a.hitAt && a.kind === 'price')
+  const onStudy = alerts.some((a) => !a.hitAt && a.kind !== 'price')
 
   useEffect(() => {
-    if (!waiting) return undefined
+    if (!onPrice) return undefined
     let stopped = false
 
     const check = async () => {
-      const open = live.current.filter((a) => !a.hitAt)
+      const open = live.current.filter((a) => !a.hitAt && a.kind === 'price')
       const pools = [...new Set(open.map((a) => a.pairAddress))]
       const prices = new Map()
       for (let i = 0; i < pools.length; i += PER_CALL) {
@@ -48,25 +71,15 @@ export default function PriceAlertWatcher() {
         }
       }
       if (stopped) return
-
-      const hits = open.filter((a) => isHit(a, prices.get(a.pairAddress)))
-      if (!hits.length) return
-      markHit(hits.map((a) => a.id))
-      const made = hits.map((a) => ({
-        id: a.id,
-        title: `${a.symbol} ${a.direction === 'up' ? 'rose to' : 'fell to'} ${formatCryptoPrice(prices.get(a.pairAddress))}`,
-        detail: `Your alert was set at ${formatCryptoPrice(a.price)}`,
-      }))
-      setToasts((prev) => [...prev, ...made].slice(-4))
-      for (const t of made) {
-        try {
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification(t.title, { body: t.detail, tag: t.id })
-          }
-        } catch {
-          // Android only allows these from a service worker; the page has it.
-        }
-      }
+      announce(
+        open
+          .filter((a) => isHit(a, prices.get(a.pairAddress)))
+          .map((a) => ({
+            id: a.id,
+            title: `${a.symbol} ${a.direction === 'up' ? 'rose to' : 'fell to'} ${formatCryptoPrice(prices.get(a.pairAddress))}`,
+            detail: `Your alert was set at ${formatCryptoPrice(a.price)}`,
+          }))
+      )
     }
 
     check()
@@ -75,7 +88,53 @@ export default function PriceAlertWatcher() {
       stopped = true
       window.clearInterval(timer)
     }
-  }, [waiting, markHit])
+  }, [onPrice, announce])
+
+  useEffect(() => {
+    if (!onStudy) return undefined
+    let stopped = false
+    let busy = false
+
+    const check = async () => {
+      if (busy) return
+      busy = true
+      // One read per set of candles, however many alerts are waiting on it.
+      const sets = new Map()
+      for (const a of live.current) {
+        if (a.hitAt || a.kind === 'price') continue
+        const key = `${a.pairAddress}|${a.interval}|${a.tokenAddress}`
+        sets.set(key, [...(sets.get(key) || []), a])
+      }
+      for (const group of sets.values()) {
+        const [{ pairAddress, interval, tokenAddress }] = group
+        try {
+          const candles = await getPoolCandles(pairAddress, interval, { tokenAddress })
+          if (stopped) return
+          announce(
+            group
+              .map((a) => ({ a, at: studyCrossing(a, candles) }))
+              .filter(({ at }) => at !== null)
+              .map(({ a, at }) => ({
+                id: a.id,
+                title: `${a.symbol}: ${describeStudyAlert(a)}`,
+                detail: `Crossed on the candle of ${crosshairTime(at, interval === '1d')}`,
+              }))
+          )
+        } catch {
+          // Rate limited or offline. Nothing is missed: the next look checks
+          // every candle since the alert was set.
+        }
+      }
+      busy = false
+    }
+
+    check()
+    const timer = window.setInterval(check, STUDY_POLL_MS)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [onStudy, announce])
 
   if (!toasts.length) return null
   // Left up until dismissed: the reader may have been away when it went off.

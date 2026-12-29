@@ -56,28 +56,36 @@ export const FIB_LEVELS = [
   { level: 0.618, color: '#00ff9d' },
   { level: 0.786, color: '#00e5ff' },
   { level: 1, color: '#94a3b8' },
-]
-
-export const FIB_EXTENSIONS = [
-  { level: 0, color: '#94a3b8' },
-  { level: 0.618, color: '#fbbf24' },
-  { level: 1, color: '#00ff9d' },
-  { level: 1.272, color: '#00e5ff' },
+  { level: 1.272, color: '#7fe0d0' },
   { level: 1.618, color: '#3ba9ff' },
   { level: 2, color: '#a78bfa' },
   { level: 2.618, color: '#ff7ac6' },
+  { level: 3.618, color: '#c084fc' },
+  { level: 4.236, color: '#fb7185' },
 ]
 
+/** The ones a new drawing starts with; the rest are a press away. */
+export const DEFAULT_FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618, 2.618, 3.618, 4.236]
+
+export const isFib = (tool) => tool === 'fib' || tool === 'fibext'
+
+function fibChoice(raw) {
+  if (!Array.isArray(raw)) return DEFAULT_FIB
+  const chosen = FIB_LEVELS.map((l) => l.level).filter((l) => raw.includes(l))
+  // A Fibonacci with every level off would be a drawing nobody could find.
+  return chosen.length ? chosen : DEFAULT_FIB
+}
+
 /** The price each level of a Fibonacci drawing sits at. */
-export function fibPrices(tool, points) {
+export function fibPrices(tool, points, levels = DEFAULT_FIB) {
   const [a, b, c] = points
-  if (!a || !b) return []
+  if (!a || !b || (tool === 'fibext' && !c)) return []
   const move = b.price - a.price
-  if (tool === 'fibext') {
-    if (!c) return []
-    return FIB_EXTENSIONS.map((l) => ({ ...l, price: c.price + move * l.level })).filter((l) => l.price > 0)
-  }
-  return FIB_LEVELS.map((l) => ({ ...l, price: b.price - move * l.level })).filter((l) => l.price > 0)
+  // An extension runs on from the pullback; a retracement counts back.
+  const at = tool === 'fibext' ? (l) => c.price + move * l : (l) => b.price - move * l
+  return FIB_LEVELS.filter((l) => levels.includes(l.level))
+    .map((l) => ({ ...l, price: at(l.level) }))
+    .filter((l) => l.price > 0)
 }
 
 /** Share of the entry price a new position starts with at risk; target is twice it. */
@@ -102,16 +110,25 @@ export function positionStats(points) {
   return { reward, risk, ratio: risk > 0 ? reward / risk : null }
 }
 
-/** What a measurement spans. `bars` is null when there is nothing to count by. */
-export function measureStats(points, barSeconds) {
+/**
+ * What a measurement spans.
+ *
+ * Bars are counted, not worked out from the time: a quiet pool has no candle
+ * where nothing traded, so an hour of it can be far fewer than twelve.
+ */
+export function measureStats(points, candles) {
   const [a, b] = points
   const change = b.price - a.price
-  const seconds = Math.abs(b.time - a.time)
+  const [from, to] = [a, b]
+    .map((p) => Math.round(logicalAtTime(candles, p.time) ?? 0))
+    .sort((x, y) => x - y)
+  const inside = (candles || []).slice(Math.max(0, from), Math.max(0, to + 1))
   return {
     change,
     pct: a.price > 0 ? (change / a.price) * 100 : null,
-    seconds,
-    bars: barSeconds > 0 ? Math.round(seconds / barSeconds) : null,
+    seconds: Math.abs(b.time - a.time),
+    bars: candles?.length ? to - from : null,
+    volume: inside.reduce((sum, c) => sum + (c.volume || 0), 0),
   }
 }
 
@@ -171,7 +188,27 @@ export function createDrawing(tool, points, style = {}) {
     width: style.width || 1.5,
     lineStyle: style.lineStyle || 'solid',
     ...(tool === 'text' ? { text: 'Note' } : {}),
+    ...(isFib(tool) ? { levels: fibChoice(style.levels) } : {}),
   }
+}
+
+const steps = new WeakMap()
+
+/**
+ * Seconds from one bar to the next.
+ *
+ * The shortest there is, because a candle nothing traded in is left out: taken
+ * from the last two alone, one quiet spell would stretch everything drawn past
+ * the newest candle, and the next trade would snap it back.
+ */
+export function barStep(candles) {
+  if (!candles || candles.length < 2) return 0
+  if (!steps.has(candles)) {
+    let least = Infinity
+    for (let i = 1; i < candles.length; i += 1) least = Math.min(least, candles[i].time - candles[i - 1].time)
+    steps.set(candles, least)
+  }
+  return steps.get(candles)
 }
 
 /**
@@ -179,29 +216,42 @@ export function createDrawing(tool, points, style = {}) {
  *
  * Drawings are no longer pinned to candles, so a click between two bars has to
  * resolve to a time between their timestamps rather than to whichever is
- * nearer. Outside the loaded range it extrapolates at the local bar spacing,
- * which is what lets a line be anchored past the newest candle and still hold
- * its place as new ones arrive.
+ * nearer. Outside the loaded range it extrapolates at the bar spacing, which is
+ * what lets a line be anchored past the newest candle and still hold its place
+ * as new ones arrive.
  */
 export function timeAtLogical(candles, logical) {
   const n = candles?.length || 0
   if (!n) return null
 
   const at = (i) => candles[i].time
-
   if (n === 1) return at(0)
-
-  if (logical <= 0) {
-    const step = at(1) - at(0)
-    return at(0) + logical * step
-  }
-  if (logical >= n - 1) {
-    const step = at(n - 1) - at(n - 2)
-    return at(n - 1) + (logical - (n - 1)) * step
-  }
+  if (logical <= 0) return at(0) + logical * barStep(candles)
+  if (logical >= n - 1) return at(n - 1) + (logical - (n - 1)) * barStep(candles)
 
   const i = Math.floor(logical)
   return at(i) + (logical - i) * (at(i + 1) - at(i))
+}
+
+/** The other way round: the fractional bar position a time sits at. */
+export function logicalAtTime(candles, time) {
+  const n = candles?.length || 0
+  if (!n) return null
+
+  const at = (i) => candles[i].time
+  const step = barStep(candles) || 1
+  if (time <= at(0)) return (time - at(0)) / step
+  if (time >= at(n - 1)) return n - 1 + (time - at(n - 1)) / step
+
+  let lo = 0
+  let hi = n - 1
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1
+    if (at(mid) <= time) lo = mid
+    else hi = mid
+  }
+  // Between two bars: interpolate so a drawing does not jump to a candle.
+  return lo + (time - at(lo)) / (at(hi) - at(lo))
 }
 
 /**
@@ -259,6 +309,7 @@ export function normalizeDrawings(raw) {
       color: DRAWING_COLORS.includes(d.color) ? d.color : DEFAULT_COLOR,
       width: LINE_WIDTHS.includes(d.width) ? d.width : 1.5,
       lineStyle: LINE_STYLES.some((l) => l.id === d.lineStyle) ? d.lineStyle : 'solid',
+      ...(isFib(d.tool) ? { levels: fibChoice(d.levels) } : {}),
       ...(d.tool === 'text' ? { text: String(d.text ?? '').slice(0, MAX_NOTE) || 'Note' } : {}),
     })
   }
@@ -287,7 +338,18 @@ export function distanceToSegment(px, py, x1, y1, x2, y2) {
 }
 
 /**
- * Distance to an infinite-to-the-right ray through two points.
+ * How far below its first rail a channel's second one runs, on screen.
+ *
+ * Measured from the rail at the third point rather than from the first anchor,
+ * so the second rail passes through where the reader clicked.
+ */
+export function channelOffset([a, b, c]) {
+  const t = b.x === a.x ? 0 : (c.x - a.x) / (b.x - a.x)
+  return c.y - (a.y + t * (b.y - a.y))
+}
+
+/**
+ * Distance to a ray through two points.
  *
  * Clamped only at the near end: past the second point the ray keeps going, so
  * a click out there should still find it.
@@ -371,11 +433,11 @@ export function hitTest(drawings, x, y, project, tolerance = HIT_TOLERANCE) {
       continue
     }
 
-    if (d.tool === 'fib' || d.tool === 'fibext') {
+    if (isFib(d.tool)) {
       const { from, to } = fibSpan(pts)
       const onLevel =
         x >= from && x <= to &&
-        fibPrices(d.tool, d.points).some((l) => {
+        fibPrices(d.tool, d.points, d.levels).some((l) => {
           const at = project({ time: d.points[0].time, price: l.price })
           return at && Math.abs(y - at.y) <= tolerance
         })
@@ -392,7 +454,7 @@ export function hitTest(drawings, x, y, project, tolerance = HIT_TOLERANCE) {
 
     // A channel is two parallel lines; the second is the first plus an offset.
     if (d.tool === 'channel' && pts[2]) {
-      const offset = pts[2].y - pts[0].y
+      const offset = channelOffset(pts)
       const far = distanceToSegment(x, y, a.x, a.y + offset, b.x, b.y + offset)
       if (far <= tolerance) return { drawing: d, handle: null }
     }

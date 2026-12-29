@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
+  barStep, channelOffset, createDrawing, DEFAULT_FIB, logicalAtTime, timeAtLogical,
   fibPrices, hitTest, measureStats, moveAnchor, normalizeDrawings, positionPoints, positionStats, TOOLS, TOOL_GROUPS,
 } from './chartDrawings'
 import { axisTime, formatCap, formatDuration, formatPrice } from './chartFormat'
 import { tradeMarks } from './chartTrades'
-import { createAlert, isHit, normalizeAlerts, parseAmount } from './priceAlerts'
+import {
+  createAlert, createStudyAlert, describeStudyAlert, isHit, normalizeAlerts, parseAmount, studyCrossing,
+} from './priceAlerts'
+import { macd, rsi } from './indicators'
 import { resolveSupply } from './tokenSupply'
-import { normalizeChartSettings, studyCount } from '../config/chartTools'
+import { fitParam, normalizeChartSettings, studyCount, studyLabel, OVERLAYS, PANES } from '../config/chartTools'
 
 const at = (time, price) => ({ time, price })
 
@@ -66,8 +70,40 @@ describe('the tool list', () => {
   })
 })
 
-it('measures a move', () => {
-  expect(measureStats([at(0, 100), at(7200, 90)], 3600)).toMatchObject({ change: -10, pct: -10, bars: 2 })
+describe('on a pool with quiet spells', () => {
+  // Hourly, with nothing traded at 2, 3 or 6.
+  const candles = [0, 1, 4, 5, 7].map((h) => ({ time: h * 3600, volume: h + 1 }))
+  it('counts the candles there are, not the hours', () => {
+    expect(measureStats([at(3600, 100), at(5 * 3600, 90)], candles)).toEqual({
+      change: -10, pct: -10, seconds: 4 * 3600, bars: 2, volume: 2 + 5 + 6,
+    })
+  })
+  it('spaces what is drawn past the last candle by the real step', () => {
+    expect(barStep(candles)).toBe(3600)
+    expect(timeAtLogical(candles, 6)).toBe(9 * 3600)
+  })
+  it('turns a place on the chart into a time and back', () => {
+    for (const l of [-3.5, 0, 0.4, 1.7, 4, 9.25]) expect(logicalAtTime(candles, timeAtLogical(candles, l))).toBeCloseTo(l, 9)
+  })
+})
+
+describe('drawings land where they were put', () => {
+  const project = (p) => ({ x: p.time, y: p.price })
+  it("runs a channel's second rail through the third click", () => {
+    const pts = [at(0, 100), at(100, 200), at(50, 100)].map(project)
+    expect(channelOffset(pts)).toBe(-50)
+    const channel = { id: 'c', tool: 'channel', points: [at(0, 100), at(100, 200), at(50, 100)] }
+    expect(hitTest([channel], 80, 130, project)?.drawing.id).toBe('c')
+  })
+  it('keeps the fib levels chosen, and never none', () => {
+    const points = [at(0, 100), at(1, 200)]
+    const d = createDrawing('fib', points, { levels: [0.5, 0, 9] })
+    expect(d.levels).toEqual([0, 0.5])
+    expect(fibPrices('fib', points, d.levels).map((l) => l.price)).toEqual([200, 150])
+    const [none, old] = normalizeDrawings([{ ...d, levels: [] }, { id: 'old', tool: 'fib', points }])
+    expect([none.levels, old.levels]).toEqual([DEFAULT_FIB, DEFAULT_FIB])
+    expect(createDrawing('trend', points, { levels: [0] }).levels).toBeUndefined()
+  })
 })
 
 describe('chart figures', () => {
@@ -115,6 +151,54 @@ describe('price alerts', () => {
   })
 })
 
+describe('indicator alerts', () => {
+  // Falls for a while, then climbs, so both studies cross on the way back up.
+  const candles = Array.from({ length: 90 }, (_, i) => ({ time: i * 3600, close: 100 + Math.abs(i - 55) + (i % 3) }))
+  const made = (over) => ({
+    ...createStudyAlert({
+      kind: 'rsi', pairAddress: `0x${'A'.repeat(40)}`, symbol: 'X', interval: '1h', direction: 'up', level: 60,
+      params: { length: 14, average: 14 }, ...over,
+    }),
+    since: 0,
+  })
+  const macdAlert = made({ kind: 'macd', params: { fast: 12, slow: 26, signal: 9 } })
+  const later = 200 * 3600
+
+  it('go off on the candle that crossed', () => {
+    const line = rsi(candles, 14)
+    const i = line.findIndex((p, n) => n && p.value > 60 && line[n - 1].value <= 60)
+    expect(studyCrossing(made(), candles, later)).toBe(line[i].time)
+
+    const bars = macd(candles).histogram
+    const j = bars.findIndex((p, n) => n && p.value > 0 && bars[n - 1].value <= 0)
+    expect(studyCrossing(macdAlert, candles, later)).toBe(bars[j].time)
+  })
+  it('wait for the candle to finish, and ignore what came before them', () => {
+    const when = studyCrossing(made(), candles, later)
+    expect(studyCrossing(made(), candles, when + 3599)).toBeNull()
+    expect(studyCrossing(made(), candles, when + 3600)).toBe(when)
+    expect(studyCrossing({ ...made(), since: later }, candles, later)).toBeNull()
+  })
+  it('are never mistaken for a price', () => {
+    expect(isHit(made(), 999)).toBe(false)
+  })
+  it('survive storage, and are dropped when they make no sense', () => {
+    const all = [made(), macdAlert]
+    expect(normalizeAlerts(all)).toEqual(all)
+    const broken = [{ level: 100 }, { interval: '7m' }, { params: {} }, { kind: 'constructor' }, { since: null }]
+    expect(normalizeAlerts(broken.map((b) => ({ ...made(), ...b })))).toEqual([])
+  })
+  it('say what they are waiting for', () => {
+    expect(describeStudyAlert(made())).toBe('RSI 14 above 60 on 1H')
+    expect(describeStudyAlert(macdAlert)).toBe('MACD crosses up on 1H')
+  })
+  it('keep alerts set before there were kinds', () => {
+    const { kind, ...old } = createAlert({ pairAddress: `0x${'a'.repeat(40)}`, symbol: 'X', price: 2, now: 1 })
+    expect(kind).toBe('price')
+    expect(normalizeAlerts([old])[0].kind).toBe('price')
+  })
+})
+
 describe('resolveSupply', () => {
   it('uses the listed figure unless the contract rules it out', () => {
     expect(resolveSupply({ marketCap: 90, priceUsd: 1, total: 100 })).toMatchObject({ supply: 90, source: 'listed' })
@@ -130,5 +214,32 @@ describe('chart settings', () => {
     expect(s).toMatchObject({ vwap: true, ichimoku: false, unit: 'cap', liquidity: true, trades: false })
     expect(studyCount(s)).toBe(2)
     expect(normalizeChartSettings({ unit: 'nonsense' }).unit).toBe('price')
+  })
+  it("start every study from TradingView's numbers", () => {
+    const s = normalizeChartSettings({})
+    expect(['bollinger', 'supertrend', 'rsi', 'macd', 'stoch', 'atr'].map((id) => studyLabel(id, s))).toEqual([
+      'Bollinger 20/2', 'Supertrend 10/3', 'RSI 14', 'MACD 12/26/9', 'Stochastic 14/1/3', 'ATR 14',
+    ])
+  })
+  it('keep changed numbers, hold them in range, and drop nonsense', () => {
+    const { params } = normalizeChartSettings({
+      params: { macd: { fast: 5, slow: 99_999, signal: 'x' }, vwap: { anchor: 'year', bands: 1.5 } },
+    })
+    expect(params.macd).toEqual({ fast: 5, slow: 500, signal: 9 })
+    expect(params.vwap).toEqual({ anchor: 'day', bands: 1.5 })
+    const again = normalizeChartSettings({ params })
+    expect(again.params).toEqual(params)
+    expect(fitParam({ min: 1, max: 9, step: 1 }, '')).toBeNull()
+  })
+  it('carry over an RSI length chosen before the rest could be', () => {
+    expect(normalizeChartSettings({ rsiPeriod: 21 }).params.rsi.length).toBe(21)
+  })
+  it('take any length of average, up to eight', () => {
+    expect(normalizeChartSettings({ ema: [21, 7, 21, 1, 9999, 3.5, '8'] }).ema).toEqual([7, 21])
+    expect(normalizeChartSettings({ sma: [2, 3, 4, 5, 6, 7, 8, 9, 10] }).sma).toHaveLength(8)
+  })
+  it('give every study its own id', () => {
+    const ids = [...OVERLAYS, ...PANES].map((x) => x.id)
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })

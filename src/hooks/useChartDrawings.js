@@ -7,12 +7,14 @@ import {
   normalizeDrawings,
   hitTest,
   timeAtLogical,
+  barStep,
   magnetize,
   clicksFor,
   moveAnchor,
   positionPoints,
   HIT_TOLERANCE,
   DEFAULT_COLOR,
+  DEFAULT_FIB,
 } from '../utils/chartDrawings'
 
 /** Below this a press is a click, not a drag - a hand is never quite still. */
@@ -58,7 +60,9 @@ export function useChartDrawings(poolAddress, layoutId = null) {
    * is selected. Selecting a drawing points the menu at that drawing instead,
    * so one control serves both "what will I draw" and "restyle this".
    */
-  const [style, setStyle] = useState({ color: DEFAULT_COLOR, width: 1.5, lineStyle: 'solid' })
+  const [style, setStyle] = useState({
+    color: DEFAULT_COLOR, width: 1.5, lineStyle: 'solid', levels: DEFAULT_FIB,
+  })
 
   // Guards the write-back, so the first render after a pair or account change
   // cannot persist the previous one's drawings into the new scope.
@@ -158,7 +162,9 @@ export function useChartDrawings(poolAddress, layoutId = null) {
     (patch) => {
       setStyle((prev) => ({ ...prev, ...patch }))
       if (!selectedId) return
-      commit((prev) => prev.map((d) => (d.id === selectedId ? { ...d, ...patch } : d)))
+      // Back through the same check storage uses, so a level is only ever put
+      // on something that has levels.
+      commit((prev) => normalizeDrawings(prev.map((d) => (d.id === selectedId ? { ...d, ...patch } : d))))
     },
     [selectedId, commit]
   )
@@ -340,7 +346,7 @@ export function attachDrawingHandlers({ element, getContext, state, actions }) {
       // About a fifth of what is on screen: large enough to grab at any zoom.
       const { chart, candles } = getContext()
       const range = chart.timeScale().getVisibleLogicalRange()
-      const bar = candles.length > 1 ? candles.at(-1).time - candles.at(-2).time : 3600
+      const bar = barStep(candles) || 3600
       anchors = positionPoints(s.tool, points[0], bar * (range ? (range.to - range.from) / 5 : 20))
     }
 

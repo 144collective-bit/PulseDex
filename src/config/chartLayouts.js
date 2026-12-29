@@ -79,10 +79,10 @@ export function normalizeLayouts(raw) {
 /** One line on what a setup shows, for the menu. */
 export function describeSettings(s) {
   const parts = [
-    ...OVERLAYS.filter((o) => s[o.id]).map((o) => o.label.replace(/ [\d/ ]+$/, '')),
+    ...OVERLAYS.filter((o) => s[o.id]).map((o) => o.name),
     s.ema.length && `EMA ${s.ema.join('/')}`,
     s.sma.length && `SMA ${s.sma.join('/')}`,
-    ...PANES.filter((p) => p.id !== 'volume' && s.panes[p.id]).map((p) => p.label.split(' ')[0]),
+    ...PANES.filter((p) => p.id !== 'volume' && s.panes[p.id]).map((p) => p.short || p.name),
     s.liquidity && 'Liquidity',
     s.trades && 'Trades',
     s.unit === 'cap' && 'MCap',
