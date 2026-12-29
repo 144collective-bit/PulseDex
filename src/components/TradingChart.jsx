@@ -14,6 +14,7 @@ import {
 import { buildPulseXSwapUrl } from '../utils/formatters'
 import PairChart from './PairChart'
 import '../styles/dex.css'
+import '../styles/chart-phone.css'
 
 const CHART_HEIGHT_KEY = 'pulsedex_chart_height'
 const MIN_CHART_HEIGHT = 260
@@ -162,21 +163,31 @@ export default function TradingChart({ pair, pairAddress }) {
   const embedUrl = `https://dexscreener.com/pulsechain/${activePairAddress}?embed=1&theme=dark&trades=0&info=0&sound=0`
   const swapUrl = buildPulseXSwapUrl(pair?.quoteToken?.address, pair?.baseToken?.address)
 
-  // Fullscreen Toggle
+  /*
+   * Fullscreen, with or without the browser's help.
+   *
+   * iPhones have no fullscreen for anything but video, so there the class
+   * alone fills the page. Where the browser does take part it can also leave
+   * by itself - Escape, or the back gesture - and the class has to follow.
+   */
   const toggleFullscreen = () => {
-    if (!chartWrapperRef.current) return
-    if (!isFullscreen) {
-      if (chartWrapperRef.current.requestFullscreen) {
-        chartWrapperRef.current.requestFullscreen()
-      }
-      setIsFullscreen(true)
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen()
-      }
+    if (isFullscreen) {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
       setIsFullscreen(false)
+      return
     }
+    // A refusal is fine: the class below fills the page without it.
+    chartWrapperRef.current?.requestFullscreen?.()?.catch(() => {})
+    setIsFullscreen(true)
   }
+
+  useEffect(() => {
+    const onChange = () => {
+      if (!document.fullscreenElement) setIsFullscreen(false)
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [])
 
   const reloadChart = () => {
     setIsReloading(true)
@@ -247,19 +258,25 @@ export default function TradingChart({ pair, pairAddress }) {
 
         {/* Header Right: Controls & Direct Link */}
         <div className="chart-header-right font-mono">
-          <button
-            className={`btn-icon ${isReloading ? 'is-loading' : ''}`}
-            onClick={reloadChart}
-            title="Reload Live Chart"
-          >
-            <RefreshCw size={13} className={isReloading ? 'animate-spin' : ''} />
-            <span className="btn-icon-label">Reload</span>
-          </button>
+          {/* The embed's only: this remounts the iframe, and did nothing to
+              our own chart, which has a refresh in its own bar. */}
+          {source === 'embed' && (
+            <button
+              className={`btn-icon chart-reload-btn ${isReloading ? 'is-loading' : ''}`}
+              onClick={reloadChart}
+              title="Reload DexScreener chart"
+              aria-label="Reload DexScreener chart"
+            >
+              <RefreshCw size={13} className={isReloading ? 'animate-spin' : ''} />
+              <span className="btn-icon-label">Reload</span>
+            </button>
+          )}
 
           <button
-            className="btn-icon"
+            className="btn-icon chart-share-btn"
             onClick={handleShare}
-            title="Copy Direct Link to Pair"
+            title="Copy link"
+            aria-label="Copy link"
           >
             {copiedLink ? <Check size={13} className="text-pulse-green" /> : <Share2 size={13} />}
             <span className="btn-icon-label">{copiedLink ? 'Copied' : 'Share'}</span>
@@ -285,7 +302,7 @@ export default function TradingChart({ pair, pairAddress }) {
           */}
           <button
             type="button"
-            className={`btn-icon ${source === 'embed' ? 'text-pulse-cyan is-active' : ''}`}
+            className={`btn-icon chart-switch-btn ${source === 'embed' ? 'text-pulse-cyan is-active' : ''}`}
             onClick={() => setSource(source === 'embed' ? 'native' : 'embed')}
             aria-pressed={source === 'embed'}
             title={
@@ -304,7 +321,7 @@ export default function TradingChart({ pair, pairAddress }) {
             href={`https://dexscreener.com/pulsechain/${activePairAddress}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn-icon"
+            className={`btn-icon chart-out-btn ${source === 'embed' ? '' : 'is-native'}`}
             title="Open this pair on DexScreener in a new tab"
             aria-label="Open on DexScreener"
           >
@@ -315,6 +332,7 @@ export default function TradingChart({ pair, pairAddress }) {
             className="btn-icon ml-1"
             onClick={toggleFullscreen}
             title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen Chart'}
+            aria-label={isFullscreen ? 'Exit full screen' : 'Full screen chart'}
           >
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
           </button>

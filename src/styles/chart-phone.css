@@ -1,0 +1,63 @@
+/* ==========================================================================
+   CHART - phone layout, and fullscreen at every width
+
+   The chart's header had grown to three rows of controls on a phone, two of
+   them saying what the source switch already says. It is one row now: which
+   chart, then what you can do with it.
+
+   #root-scoped because the phone tiers in App.css set the chart's height with
+   !important, and this has to outrank them.
+   ========================================================================== */
+
+/* Fullscreen takes what is left under the header, however tall that is. The
+   fixed phone heights applied here too, leaving most of the screen empty. */
+#root .fullscreen-chart { height: 100dvh; }
+#root .fullscreen-chart .chart-iframe-container { flex: 1 1 0; height: 0 !important; min-height: 0; }
+
+/* The bottom bar sits in a layer above the page, so it would cover the axis. */
+body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
+
+@media (max-width: 768px) {
+  #root .chart-header { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+  #root .chart-header-left { flex-wrap: nowrap; min-width: 0; }
+  #root .chart-header-right { flex-shrink: 0; margin-left: auto; gap: 5px; }
+
+  #root :is(.dex-chart-engine-badge, .chart-v-sep, .chart-live-status, .chart-switch-btn, .chart-out-btn.is-native, .chart-reload-btn) { display: none; }
+
+  #root .chart-source-toggle { padding: 3px; border-radius: 11px; }
+  #root .chart-source-btn { min-height: 32px; padding: 0 11px; font-size: 11.5px; letter-spacing: 0; border-radius: 8px; }
+
+  #root .chart-header-right .btn-icon {
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    margin: 0;
+    padding: 0;
+    border-radius: 11px;
+  }
+  #root .chart-header-right svg { width: 16px; height: 16px; }
+
+  /* Intervals first: they are what a thumb comes here for, and the pair is
+     named in the header above and again on the chart. */
+  #root .pair-chart-bar { height: 44px; gap: 5px; padding: 0 6px; }
+  #root :is(.pair-chart-pair, .pair-chart-bar .bar-sep) { display: none; }
+  #root .pair-chart-intervals { flex: 1 0 auto; gap: 1px; }
+  #root .pair-chart-interval { flex: 1; min-width: 29px; height: 34px; padding: 0 4px; }
+  #root .chart-tools { gap: 5px; }
+  #root .chart-type-btn { width: 30px; height: 32px; }
+  #root :is(.chart-log-btn, .chart-menu-btn) { height: 34px; padding: 0 8px; }
+  #root .pair-chart-refresh { padding: 9px 6px; }
+
+  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container { height: clamp(340px, 50dvh, 520px) !important; }
+
+  /* Clear of the price scale, whose last-price label it used to cover. */
+  #root .pair-chart-legend { right: 84px; max-width: none; font-size: 10px; }
+  #root .pcl-pair { display: none; }
+
+  #root .chart-fallback-note { padding: 10px 12px; font-size: 11.5px; line-height: 1.45; }
+}
+
+@media (max-width: 360px) {
+  #root .chart-share-btn { display: none; }
+  #root .chart-source-btn { padding: 0 8px; font-size: 11px; }
+}
