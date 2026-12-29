@@ -11,10 +11,11 @@ import {
   Loader2,
   AlertTriangle,
   HelpCircle,
+  Zap,
 } from 'lucide-react'
 import { usePoolSwaps } from '../services/poolSwaps'
 import { useTokenSafety } from '../services/tokenSafety'
-import { formatAddress } from '../utils/formatters'
+import { formatAddress, formatCryptoPrice, formatTimeAgo, formatTradeTime } from '../utils/formatters'
 import '../styles/trades.css'
 
 
@@ -137,14 +138,14 @@ export default function TradeHistory({ pair }) {
   const formatUsd = (num) => {
     if (num === null || !isFinite(num)) return '—'
     if (num >= 1000) return `$${num.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+    // Dust is not nothing, and the row's own amount says so.
+    if (num > 0 && num < 0.01) return '<$0.01'
     return `$${num.toFixed(2)}`
   }
 
   const formatPrice = (val) => {
     if (val === null || !isFinite(val)) return '—'
-    if (val < 0.0001) return `$${val.toFixed(8)}`
-    if (val < 1) return `$${val.toFixed(5)}`
-    return `$${val.toFixed(2)}`
+    return formatCryptoPrice(val)
   }
 
   const formatToken = (num) => {
@@ -166,21 +167,23 @@ export default function TradeHistory({ pair }) {
             className={`trade-main-tab ${activeTab === 'trades' ? 'active' : ''}`}
             onClick={() => setActiveTab('trades')}
           >
-            ⚡ Live Swaps ({filteredTrades.length})
+            <Zap size={13} />
+            <span>Swaps</span>
+            <span className="trade-tab-count">{filteredTrades.length}</span>
           </button>
           <button
             className={`trade-main-tab ${activeTab === 'liquidity' ? 'active' : ''}`}
             onClick={() => setActiveTab('liquidity')}
           >
             <Droplets size={13} />
-            <span>Liquidity Pools</span>
+            <span>Liquidity</span>
           </button>
           <button
             className={`trade-main-tab ${activeTab === 'security' ? 'active' : ''}`}
             onClick={() => setActiveTab('security')}
           >
             <ShieldCheck size={13} />
-            <span>Security & Audit</span>
+            <span>Security</span>
           </button>
         </div>
 
@@ -192,7 +195,7 @@ export default function TradeHistory({ pair }) {
                 { label: 'All', val: 0 },
                 { label: '>$50', val: 50 },
                 { label: '>$200', val: 200 },
-                { label: '🐋 >$1K', val: 1000 },
+                { label: '>$1K', val: 1000 },
               ].map((opt) => (
                 <button
                   key={opt.label}
@@ -228,9 +231,10 @@ export default function TradeHistory({ pair }) {
 
             {/* CSV export */}
             <button
-              className="btn-icon"
+              className="btn-icon trade-export-btn"
               onClick={exportCSV}
               title="Export Trades to CSV"
+              aria-label="Export trades to CSV"
             >
               <Download size={13} />
             </button>
@@ -266,7 +270,7 @@ export default function TradeHistory({ pair }) {
             <div className="trades-state font-mono">
               <span>
                 {trades.length === 0
-                  ? 'No swaps found in this pool&rsquo;s recent transfers'
+                  ? 'No swaps found in this pool’s recent transfers'
                   : 'No swaps match these filters'}
               </span>
             </div>
@@ -301,14 +305,13 @@ export default function TradeHistory({ pair }) {
                        both surfaces. */
                     style={{ '--wash': `${washWidth(trade.usdValue)}%` }}
                   >
-                    <td className="trade-time text-muted">
-                      {trade.timestamp.toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        second: '2-digit',
-                      })}
+                    {/* The clock where there is a column for it, the age on a
+                        phone. Only one is ever painted. */}
+                    <td className="trade-time text-muted" title={trade.timestamp.toLocaleString()}>
+                      <span className="trade-clock">{formatTradeTime(trade.timestamp)}</span>
+                      <span className="trade-age">{formatTimeAgo(trade.timestamp.getTime() / 1000)}</span>
                     </td>
-                    <td>
+                    <td className="trade-side">
                       <span className={`trade-type-tag ${isBuy ? 'badge-green' : 'badge-red'}`}>
                         {isBuy ? <ArrowDownLeft size={10} /> : <ArrowUpRight size={10} />}
                         {trade.type.toUpperCase()}
@@ -321,13 +324,15 @@ export default function TradeHistory({ pair }) {
                     </td>
                     <td className="trade-amount text-primary">
                       {formatToken(trade.tokenAmount)}
+                      <span className="trade-unit"> {baseSymbol}</span>
                     </td>
                     <td className="trade-price text-muted">
                       {formatPrice(trade.price)}
                     </td>
-                    <td>
+                    <td className="trade-maker">
                       {trade.maker ? (
-                        <span
+                        <button
+                          type="button"
                           className="maker-chip"
                           onClick={() => copyToClipboard(trade.maker)}
                           title={`Copy ${trade.maker}`}
@@ -338,20 +343,21 @@ export default function TradeHistory({ pair }) {
                           ) : (
                             <Copy size={10} />
                           )}
-                        </span>
+                        </button>
                       ) : (
                         <span className="text-muted">&mdash;</span>
                       )}
                     </td>
-                    <td>
+                    <td className="trade-tx">
                       <a
                         href={`https://scan.pulsechain.com/tx/${trade.txHash}`}
+                        aria-label="View transaction on PulseScan"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="tx-link"
                         title={trade.txHash}
                       >
-                        {trade.txHash.slice(0, 8)}&hellip;
+                        <span className="trade-hash">{trade.txHash.slice(0, 8)}&hellip;</span>
                         <ExternalLink size={10} />
                       </a>
                     </td>

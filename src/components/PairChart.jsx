@@ -14,6 +14,7 @@ import { getPoolCandles, CHART_INTERVALS, DEFAULT_INTERVAL } from '../services/g
 import { legendForCandle, activeCandle, DIRECTION } from '../utils/chartLegend'
 import { useOnchainCandles } from '../hooks/useOnchainCandles'
 import { EMA_PERIODS, SMA_PERIODS, RSI_BANDS, PANES } from '../config/chartTools'
+import { formatCryptoPrice } from '../utils/formatters'
 import { sma, ema, bollinger, rsi, macd } from '../utils/indicators'
 import ChartToolbar from './ChartToolbar'
 import ChartDrawingTools from './ChartDrawingTools'
@@ -29,7 +30,8 @@ function formatPrice(value) {
   if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
   if (n >= 1) return n.toFixed(4)
   if (n >= 0.0001) return n.toFixed(6)
-  return n.toExponential(4)
+  // The app's own notation (0.0₅3142), not 3.1420e-6.
+  return formatCryptoPrice(n).replace('$', '')
 }
 
 const UP = '#00ff9d'
@@ -650,7 +652,7 @@ export default function PairChart({
           {baseSymbol}/{quoteSymbol}
         </span>
 
-        <span className="bar-sep" aria-hidden="true" />
+        <span className="bar-sep is-first" aria-hidden="true" />
 
         <div className="pair-chart-intervals" role="group" aria-label="Chart interval">
           {CHART_INTERVALS.map((i) => (

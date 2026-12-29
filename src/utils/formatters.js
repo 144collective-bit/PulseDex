@@ -189,3 +189,15 @@ export function formatPercent(value, digits = 1) {
 
   return `${num >= 0 ? '+' : ''}${rounded}%`
 }
+
+/**
+ * A trade's clock time, with its date once that is not today.
+ *
+ * A quiet pool's tape reaches back days, and a bare "09:51" from last week
+ * reads as this morning.
+ */
+export function formatTradeTime(date, now = new Date()) {
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  if (date.toDateString() === now.toDateString()) return time
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`
+}
