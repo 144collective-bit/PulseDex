@@ -79,7 +79,7 @@ function formatQuotedPrice(value, quote) {
  * Returns null when there is no candle to describe, so the caller renders
  * nothing rather than a row of dashes.
  */
-export function legendForCandle(candle, { quote = null } = {}) {
+export function legendForCandle(candle, { quote = null, format = null } = {}) {
   if (!candle) return null
 
   /*
@@ -98,14 +98,16 @@ export function legendForCandle(candle, { quote = null } = {}) {
   if (![open, high, low, close].every(Number.isFinite)) return null
 
   const changePct = candleChangePct(candle)
+  // `format` is for a scale that is not a price at all, like market cap.
+  const print = format || ((v) => formatQuotedPrice(v, quote))
 
   return {
     time: candle.time ?? null,
     quote,
-    open: formatQuotedPrice(open, quote),
-    high: formatQuotedPrice(high, quote),
-    low: formatQuotedPrice(low, quote),
-    close: formatQuotedPrice(close, quote),
+    open: print(open),
+    high: print(high),
+    low: print(low),
+    close: print(close),
     volume: formatVolume(candle.volume, quote),
     changePct,
     changeLabel: changePct === null ? null : `${changePct >= 0 ? '+' : ''}${changePct.toFixed(2)}%`,

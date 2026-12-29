@@ -44,10 +44,24 @@ export const SMA_PERIODS = [
   { period: 200, color: '#e2e8f0' },
 ]
 
+/**
+ * Studies drawn over the candles that have nothing to choose.
+ *
+ * Each is stored under its id, as a flat flag.
+ */
+export const OVERLAYS = [
+  { id: 'bollinger', label: 'Bollinger 20 / 2', color: '#7c8b99' },
+  { id: 'vwap', label: 'VWAP', color: '#c6ff3d' },
+  { id: 'supertrend', label: 'Supertrend 10 / 3', color: '#00ff9d' },
+  { id: 'ichimoku', label: 'Ichimoku cloud', color: '#3ba9ff' },
+  { id: 'profile', label: 'Volume profile', color: '#a78bfa' },
+]
+
 export const RSI_PERIODS = [7, 9, 14, 21]
 
 /** Where the RSI bands sit. Editable later; fixed for now at the convention. */
 export const RSI_BANDS = [70, 30]
+export const STOCH_BANDS = [80, 20]
 
 /**
  * Studies that need their own scale, and so their own pane.
@@ -60,6 +74,8 @@ export const PANES = [
   { id: 'volume', label: 'Volume', height: 70 },
   { id: 'rsi', label: 'RSI', height: 88 },
   { id: 'macd', label: 'MACD 12/26/9', height: 96 },
+  { id: 'stoch', label: 'Stochastic 14/3/3', height: 88 },
+  { id: 'atr', label: 'ATR 14', height: 76 },
 ]
 
 export const DEFAULT_CHART_SETTINGS = {
@@ -68,8 +84,16 @@ export const DEFAULT_CHART_SETTINGS = {
   ema: [],
   sma: [],
   bollinger: false,
+  vwap: false,
+  supertrend: false,
+  ichimoku: false,
+  profile: false,
   rsiPeriod: 14,
-  panes: { volume: true, rsi: false, macd: false },
+  panes: { volume: true, rsi: false, macd: false, stoch: false, atr: false },
+  // What the scale counts, and the two layers read from the chain.
+  unit: 'price',
+  liquidity: false,
+  trades: false,
 }
 
 const asPeriodList = (raw, allowed) => {
@@ -97,7 +121,10 @@ export function normalizeChartSettings(raw) {
     ? [legacy.ema20 && 20, legacy.ema50 && 50].filter(Boolean)
     : asPeriodList(raw?.ema, EMA_PERIODS)
   const sma = legacy ? [legacy.sma200 && 200].filter(Boolean) : asPeriodList(raw?.sma, SMA_PERIODS)
-  const bollinger = legacy ? Boolean(legacy.bollinger) : Boolean(raw?.bollinger)
+
+  const overlays = {}
+  for (const o of OVERLAYS) overlays[o.id] = Boolean(raw?.[o.id])
+  if (legacy) overlays.bollinger = Boolean(legacy.bollinger)
 
   const rsiPeriod = RSI_PERIODS.includes(raw?.rsiPeriod) ? raw.rsiPeriod : base.rsiPeriod
 
@@ -108,15 +135,26 @@ export function normalizeChartSettings(raw) {
     panes[p.id] = raw?.panes?.[p.id] === undefined ? base.panes[p.id] : Boolean(raw.panes[p.id])
   }
 
-  return { type, logScale: Boolean(raw?.logScale), ema, sma, bollinger, rsiPeriod, panes }
+  return {
+    type,
+    logScale: Boolean(raw?.logScale),
+    ema,
+    sma,
+    ...overlays,
+    rsiPeriod,
+    panes,
+    unit: raw?.unit === 'cap' ? 'cap' : 'price',
+    liquidity: Boolean(raw?.liquidity),
+    trades: Boolean(raw?.trades),
+  }
 }
 
-/** How many moving averages are drawn, for the EMA button's badge. */
-export function maCount(settings) {
-  return (settings?.ema?.length || 0) + (settings?.sma?.length || 0) + (settings?.bollinger ? 1 : 0)
-}
-
-/** Studies left in the general menu, for its badge. */
+/** How many studies are on, for the menu's badge. Volume is part of the chart. */
 export function studyCount(settings) {
-  return PANES.filter((p) => p.id !== 'volume' && p.id !== 'rsi' && settings?.panes?.[p.id]).length
+  return (
+    (settings?.ema?.length || 0) +
+    (settings?.sma?.length || 0) +
+    OVERLAYS.filter((o) => settings?.[o.id]).length +
+    PANES.filter((p) => p.id !== 'volume' && settings?.panes?.[p.id]).length
+  )
 }

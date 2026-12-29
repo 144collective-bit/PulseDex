@@ -364,6 +364,7 @@ export default function TradingChart({ pair, pairAddress }) {
             tokenAddress={baseTokenAddress}
             baseSymbol={baseSymbol}
             quoteSymbol={quoteSymbol}
+            pair={pair}
             height="100%"
             onDataError={handleDataError}
           />

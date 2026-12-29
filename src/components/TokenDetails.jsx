@@ -22,7 +22,12 @@ import { useEscapeKey } from '../hooks/useEscapeKey'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
 import { formatCryptoPrice, safeExternalUrl } from '../utils/formatters'
+import { useDismissable } from '../hooks/useDismissable'
+import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import FloatingMenu from './FloatingMenu'
+import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
+import '../styles/chart-pro.css'
 
 
 export default function TokenDetails({
@@ -37,7 +42,9 @@ export default function TokenDetails({
   const [copiedToken, setCopiedToken] = useState(false)
   const [timeframe, setTimeframe] = useState('24H') // '5M', '1H', '6H', '24H'
   const [showMoreSocials, setShowMoreSocials] = useState(false)
-  const [alertActive, setAlertActive] = useState(false)
+  const alertMenu = useDismissable()
+  const { alerts } = usePriceAlerts(pair?.pairAddress)
+  const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
   const [showOtherPoolsModal, setShowOtherPoolsModal] = useState(false)
   useEscapeKey(showOtherPoolsModal, () => setShowOtherPoolsModal(false))
 
@@ -498,13 +505,37 @@ export default function TokenDetails({
           <span className="dex-action-counter-chip">{watchlistCount}</span>
         </button>
 
-        <button
-          className={`dex-action-pill-btn ${alertActive ? 'active' : ''}`}
-          onClick={() => setAlertActive(!alertActive)}
-        >
-          <Bell size={14} />
-          <span>Alerts</span>
-        </button>
+        {/* This used to light up and do nothing. */}
+        <div className="dex-alert-wrap" ref={alertMenu.wrapRef}>
+          <button
+            ref={alertMenu.buttonRef}
+            className={`dex-action-pill-btn ${alertsWaiting ? 'active' : ''}`}
+            onClick={alertMenu.toggle}
+            aria-haspopup="dialog"
+            aria-expanded={alertMenu.open}
+          >
+            <Bell size={14} />
+            <span>Alerts</span>
+            {alertsWaiting > 0 && <span className="dex-action-counter-chip">{alertsWaiting}</span>}
+          </button>
+          {alertMenu.open && (
+            <FloatingMenu
+              anchorRef={alertMenu.buttonRef}
+              floatRef={alertMenu.floatRef}
+              align="right"
+              onDismiss={alertMenu.close}
+              className="chart-menu-panel is-wide"
+              role="dialog"
+              aria-label="Price alerts"
+            >
+              <PriceAlertPanel
+                pairAddress={pair.pairAddress}
+                symbol={pair.baseToken?.symbol}
+                price={Number(pair.priceUsd)}
+              />
+            </FloatingMenu>
+          )}
+        </div>
       </div>
 
       {/* ⚡ Instant DEX Aggregator Widget for Selected Token */}

@@ -1,17 +1,29 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   MousePointer2,
   TrendingUp,
   MoveUpRight,
   Minus,
   Columns3,
-  Trash2,
+  SeparatorVertical,
+  AlignJustify,
+  ChartNoAxesGantt,
+  Ruler,
+  Square,
+  Type,
+  CirclePlus,
+  CircleMinus,
+  Bell,
+  Undo2,
+  Redo2,
+  Eye,
+  EyeOff,
   Eraser,
   Palette,
   Magnet,
   Check,
 } from 'lucide-react'
-import { TOOLS, DRAWING_COLORS, LINE_WIDTHS, LINE_STYLES } from '../utils/chartDrawings'
+import { TOOLS, TOOL_GROUPS, DRAWING_COLORS, LINE_WIDTHS, LINE_STYLES } from '../utils/chartDrawings'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
 
@@ -20,6 +32,89 @@ const TOOL_ICONS = {
   ray: MoveUpRight,
   hline: Minus,
   channel: Columns3,
+  vline: SeparatorVertical,
+  fib: AlignJustify,
+  fibext: ChartNoAxesGantt,
+  measure: Ruler,
+  rect: Square,
+  text: Type,
+  long: CirclePlus,
+  short: CircleMinus,
+}
+
+const spec = (id) => TOOLS.find((t) => t.id === id)
+
+/**
+ * One family of tools behind one button.
+ *
+ * Twelve tools down a rail is taller than the chart beside it. The button
+ * wears the icon of whichever was used last, so the group says what it holds.
+ */
+function ToolGroup({ group, tool, onToolChange }) {
+  const { open, setOpen, toggle, close, wrapRef, buttonRef, floatRef } = useDismissable()
+  const [last, setLast] = useState(group.tools[0])
+  const active = group.tools.includes(tool)
+  const shown = active ? tool : last
+  const Icon = TOOL_ICONS[shown]
+  const single = group.tools.length === 1
+
+  const pick = (id) => {
+    setLast(id)
+    setOpen(false)
+    onToolChange(tool === id ? null : id)
+  }
+
+  return (
+    <div className="cdr-group" ref={wrapRef}>
+      <button
+        ref={buttonRef}
+        type="button"
+        className={`cdr-btn ${active ? 'active' : ''}`}
+        onClick={() => (single ? pick(shown) : toggle())}
+        title={single ? `${group.label} · ${spec(shown).key.toUpperCase()}` : group.label}
+        aria-label={group.label}
+        aria-pressed={single ? active : undefined}
+        aria-haspopup={single ? undefined : 'menu'}
+        aria-expanded={single ? undefined : open}
+      >
+        <Icon size={15} />
+        {!single && <span className="cdr-more" aria-hidden="true" />}
+      </button>
+      {open && (
+        <FloatingMenu
+          anchorRef={buttonRef}
+          floatRef={floatRef}
+          align="left"
+          onDismiss={close}
+          className="chart-menu-panel is-wide"
+          role="menu"
+          aria-label={group.label}
+        >
+          <p className="cmp-group">{group.label}</p>
+          {group.tools.map((id) => {
+            const t = spec(id)
+            const ItemIcon = TOOL_ICONS[id]
+            return (
+              <button
+                key={id}
+                type="button"
+                role="menuitem"
+                className={`cmp-item cmp-tool ${tool === id ? 'is-on' : ''}`}
+                onClick={() => pick(id)}
+              >
+                <ItemIcon size={15} />
+                <span>
+                  {t.label}
+                  <small>{t.hint}</small>
+                </span>
+                <kbd>{t.key.toUpperCase()}</kbd>
+              </button>
+            )
+          })}
+        </FloatingMenu>
+      )}
+    </div>
+  )
 }
 
 /** A short line drawn in the given style, so the menu shows rather than tells. */
@@ -61,10 +156,14 @@ export default function ChartDrawingTools({
   magnet,
   onToggleMagnet,
   selectedId,
-  onDeleteSelected,
   onClearAll,
   hasDrawings,
-  children,
+  hidden,
+  onToggleHidden,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
 }) {
   const styleMenu = useDismissable()
 
@@ -90,6 +189,9 @@ export default function ChartDrawingTools({
       } else if (key === 'v') {
         event.preventDefault()
         onToolChange(null)
+      } else if (key === 'a') {
+        event.preventDefault()
+        onToolChange(tool === 'alert' ? null : 'alert')
       } else if (key === 'm') {
         event.preventDefault()
         onToggleMagnet()
@@ -120,22 +222,20 @@ export default function ChartDrawingTools({
 
       <span className="cdr-sep" aria-hidden="true" />
 
-      {TOOLS.map((t) => {
-        const Icon = TOOL_ICONS[t.id]
-        return (
-          <button
-            key={t.id}
-            type="button"
-            className={`cdr-btn ${tool === t.id ? 'active' : ''}`}
-            onClick={() => onToolChange(tool === t.id ? null : t.id)}
-            title={`${t.label} · ${t.key.toUpperCase()} — ${t.hint}`}
-            aria-label={t.label}
-            aria-pressed={tool === t.id}
-          >
-            <Icon size={14} />
-          </button>
-        )
-      })}
+      {TOOL_GROUPS.map((group) => (
+        <ToolGroup key={group.id} group={group} tool={tool} onToolChange={onToolChange} />
+      ))}
+
+      <button
+        type="button"
+        className={`cdr-btn ${tool === 'alert' ? 'active' : ''}`}
+        onClick={() => onToolChange(tool === 'alert' ? null : 'alert')}
+        title="Price alert · A — click the price to be told about"
+        aria-label="Place a price alert"
+        aria-pressed={tool === 'alert'}
+      >
+        <Bell size={14} />
+      </button>
 
       <span className="cdr-sep" aria-hidden="true" />
 
@@ -239,12 +339,33 @@ export default function ChartDrawingTools({
       <button
         type="button"
         className="cdr-btn"
-        onClick={onDeleteSelected}
-        disabled={!selectedId}
-        title="Delete selected · Del"
-        aria-label="Delete selected drawing"
+        onClick={onUndo}
+        disabled={!canUndo}
+        title="Undo · Ctrl Z"
+        aria-label="Undo drawing"
       >
-        <Trash2 size={14} />
+        <Undo2 size={14} />
+      </button>
+      <button
+        type="button"
+        className="cdr-btn"
+        onClick={onRedo}
+        disabled={!canRedo}
+        title="Redo · Ctrl Shift Z"
+        aria-label="Redo drawing"
+      >
+        <Redo2 size={14} />
+      </button>
+      <button
+        type="button"
+        className={`cdr-btn ${hidden ? 'active' : ''}`}
+        onClick={onToggleHidden}
+        disabled={!hasDrawings}
+        title={hidden ? 'Show drawings' : 'Hide drawings'}
+        aria-label={hidden ? 'Show drawings' : 'Hide drawings'}
+        aria-pressed={hidden}
+      >
+        {hidden ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
 
       <button
@@ -258,13 +379,6 @@ export default function ChartDrawingTools({
         <Eraser size={14} />
       </button>
 
-      {/* Studies live at the foot of the rail, below the drawing set. */}
-      {children && (
-        <>
-          <span className="cdr-sep" aria-hidden="true" />
-          {children}
-        </>
-      )}
     </div>
   )
 }

@@ -56,11 +56,57 @@ function toDecimal(value, decimals) {
 export async function fetchPoolSwaps(poolAddress, baseAddress, limit = 30) {
   if (!poolAddress) return []
 
-  const url = `${PULSESCAN_BASE_URL}/addresses/${poolAddress}/token-transfers?type=ERC-20`
-  const res = await fetchWithRetry(url)
-  const items = res?.items
-  if (!Array.isArray(items)) return []
+  const res = await fetchWithRetry(transfersUrl(poolAddress))
+  if (!Array.isArray(res?.items)) return []
 
+  return swapsFromTransfers(res.items, poolAddress, baseAddress).slice(0, limit)
+}
+
+const transfersUrl = (poolAddress, page = {}) =>
+  `${PULSESCAN_BASE_URL}/addresses/${poolAddress}/token-transfers?${new URLSearchParams({ type: 'ERC-20', ...page })}`
+
+/** How many pages the chart reads back. About twenty-five swaps each. */
+const HISTORY_PAGES = 6
+
+/**
+ * A longer run of swaps, for marking on the chart.
+ *
+ * The transfers are joined before they are grouped, because a swap's two legs
+ * can fall either side of a page break. A later page failing keeps what the
+ * earlier ones found: a shorter history is still a true one.
+ */
+export async function fetchSwapHistory(poolAddress, baseAddress) {
+  const items = []
+  let page = {}
+  for (let i = 0; i < HISTORY_PAGES; i += 1) {
+    let res
+    try {
+      res = await fetchWithRetry(transfersUrl(poolAddress, page), {}, i ? 1 : 3)
+    } catch (err) {
+      if (!i) throw err
+      break
+    }
+    if (!Array.isArray(res?.items)) break
+    items.push(...res.items)
+    if (!res.next_page_params) break
+    page = res.next_page_params
+  }
+  return swapsFromTransfers(items, poolAddress, baseAddress)
+}
+
+export function useSwapHistory(poolAddress, baseAddress, enabled) {
+  return useQuery({
+    queryKey: ['swapHistory', poolAddress?.toLowerCase(), baseAddress?.toLowerCase()],
+    queryFn: () => fetchSwapHistory(poolAddress, baseAddress),
+    enabled: Boolean(enabled && poolAddress && baseAddress),
+    refetchInterval: 120_000,
+    staleTime: 90_000,
+    retry: 0,
+  })
+}
+
+/** Group a pool's transfers by transaction, and read each pair as a swap. */
+function swapsFromTransfers(items, poolAddress, baseAddress) {
   const pool = poolAddress.toLowerCase()
   const base = baseAddress?.toLowerCase()
 
@@ -120,7 +166,7 @@ export async function fetchPoolSwaps(poolAddress, baseAddress, limit = 30) {
     })
   }
 
-  return swaps.slice(0, limit)
+  return swaps
 }
 
 export function usePoolSwaps(poolAddress, baseAddress, limit = 30) {

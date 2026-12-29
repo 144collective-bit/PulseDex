@@ -1,84 +1,34 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { createChart, CrosshairMode } from 'lightweight-charts'
 import {
-  createChart,
-  CrosshairMode,
-  CandlestickSeries,
-  BarSeries,
-  LineSeries,
-  AreaSeries,
-  HistogramSeries,
-} from 'lightweight-charts'
-import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react'
+  AlertTriangle, Bell, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, Trash2, X,
+} from 'lucide-react'
 import { getPoolCandles, CHART_INTERVALS, DEFAULT_INTERVAL } from '../services/geckoterminal'
+import { usePoolDepth } from '../services/poolDepth'
+import { useSwapHistory } from '../services/poolSwaps'
 import { legendForCandle, activeCandle, DIRECTION } from '../utils/chartLegend'
+import { TOOLS, MAX_NOTE } from '../utils/chartDrawings'
+import { formatPrice, formatCap, formatDuration, axisTime, crosshairTime } from '../utils/chartFormat'
+import { tradeMarks, LARGE_TRADE_USD } from '../utils/chartTrades'
+import { depthTo } from '../utils/liquidityDepth'
+import { formatUsd } from '../utils/formatters'
 import { useOnchainCandles } from '../hooks/useOnchainCandles'
-import { EMA_PERIODS, SMA_PERIODS, RSI_BANDS, PANES } from '../config/chartTools'
-import { formatCryptoPrice } from '../utils/formatters'
-import { sma, ema, bollinger, rsi, macd } from '../utils/indicators'
-import ChartToolbar from './ChartToolbar'
-import ChartDrawingTools from './ChartDrawingTools'
-import ChartStudyButtons from './ChartStudyButtons'
 import { useChartSettings } from '../hooks/useChartSettings'
+import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import { useTokenSupply } from '../hooks/useTokenSupply'
 import { useChartDrawings, attachDrawingHandlers } from '../hooks/useChartDrawings'
-import { createDrawingPrimitive, makeProjector } from './chart/drawingPrimitive'
+import ChartToolbar, { IndicatorMenu, ToolMenu } from './ChartToolbar'
+import ChartDrawingTools from './ChartDrawingTools'
+import PriceAlertPanel from './PriceAlertPanel'
+import { createDrawingPrimitive, makeProjector, priceView } from './chart/drawingPrimitive'
+import { createLayersPrimitive } from './chart/layersPrimitive'
+import { buildStudies, feedStudies, removeStudies } from './chart/studies'
+import '../styles/chart-pro.css'
 
-/** Axis and crosshair prices, tuned for values that run to eight decimals. */
-function formatPrice(value) {
-  const n = Number(value)
-  if (!isFinite(n) || n === 0) return '0'
-  if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 })
-  if (n >= 1) return n.toFixed(4)
-  if (n >= 0.0001) return n.toFixed(6)
-  // The app's own notation (0.0₅3142), not 3.1420e-6.
-  return formatCryptoPrice(n).replace('$', '')
-}
-
-const UP = '#00ff9d'
-const DOWN = '#f43f5e'
 const ACCENT = '#00e5ff'
 
-/** Which series constructor and options each chart type needs. */
-function priceSeriesSpec(type, priceFormat) {
-  switch (type) {
-    case 'bars':
-      return [BarSeries, { upColor: UP, downColor: DOWN, thinBars: false, priceFormat }]
-    case 'line':
-      return [LineSeries, { color: ACCENT, lineWidth: 2, priceFormat }]
-    case 'area':
-      return [
-        AreaSeries,
-        {
-          lineColor: ACCENT,
-          lineWidth: 2,
-          topColor: 'rgba(0,229,255,0.28)',
-          bottomColor: 'rgba(0,229,255,0.02)',
-          priceFormat,
-        },
-      ]
-    default:
-      return [
-        CandlestickSeries,
-        {
-          upColor: UP,
-          downColor: DOWN,
-          // No border: at this bar width a 1px border eats most of the body.
-          borderVisible: false,
-          wickUpColor: 'rgba(0,255,157,0.8)',
-          wickDownColor: 'rgba(244,63,94,0.8)',
-          priceFormat,
-        },
-      ]
-  }
-}
-
-/** Candlestick and bar series want OHLC; line and area want a single value. */
-function priceData(type, candles) {
-  if (type === 'line' || type === 'area') {
-    return candles.map((c) => ({ time: c.time, value: c.close }))
-  }
-  return candles
-}
+const BAR_SECONDS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14_400, '1d': 86_400 }
 
 /**
  * The pair chart, drawn from pool data.
@@ -98,6 +48,7 @@ export default function PairChart({
   tokenAddress,
   baseSymbol,
   quoteSymbol,
+  pair = null,
   height = 460,
   onDataError,
 }) {
@@ -109,9 +60,15 @@ export default function PairChart({
   const disposedRef = useRef(false)
 
   const [interval, setInterval] = useState(DEFAULT_INTERVAL)
+  const barSeconds = BAR_SECONDS[interval]
   // The candle under the crosshair. Null means the pointer is off the chart,
   // which the readout treats as "the latest" rather than as nothing.
   const [hoveredTime, setHoveredTime] = useState(null)
+  // The height the pointer is at, for the liquidity readout.
+  const [hoveredY, setHoveredY] = useState(null)
+  // Phones keep the drawing tools folded away until they are asked for.
+  const [toolsOpen, setToolsOpen] = useState(false)
+  const [atLatest, setAtLatest] = useState(true)
 
   /*
    * The experiment: candles from the pool's Swap events.
@@ -135,6 +92,8 @@ export default function PairChart({
   })
   const { settings, update, toggleMa, togglePane, setRsiPeriod, reset } = useChartSettings()
   const draw = useChartDrawings(pairAddress)
+  const { alerts, add: addAlert } = usePriceAlerts(pairAddress)
+  const supply = useTokenSupply(tokenAddress, pair)
 
   /*
    * What the drawing layer reads, held in a ref.
@@ -144,8 +103,13 @@ export default function PairChart({
    * move during a drag. Instead the ref is updated and the layer is asked to
    * repaint.
    */
-  const drawStateRef = useRef({ drawings: [], draft: null, selectedId: null, candles: [] })
+  const drawStateRef = useRef({ drawings: [], draft: null, selectedId: null, candles: [], scale: 1, format: formatPrice })
   const primitiveRef = useRef(null)
+  const layerStateRef = useRef({ candles: [], scale: 1 })
+  const layersRef = useRef(null)
+  // What the axis prints with. A ref because the series hold the function.
+  const formatRef = useRef(formatPrice)
+  const dailyRef = useRef(false)
 
   /*
    * A live view of the drawing state for the pointer handlers.
@@ -161,12 +125,21 @@ export default function PairChart({
       style: draw.style,
       magnet: draw.magnet,
       drawings: draw.drawings,
+      hidden: draw.hidden,
     },
     actions: {
       commit: draw.commit,
       setDraft: draw.setDraft,
       setTool: draw.setTool,
       setSelectedId: draw.setSelectedId,
+      checkpoint: draw.checkpoint,
+      placeAlert: (price) =>
+        addAlert({
+          pairAddress,
+          symbol: baseSymbol,
+          price,
+          now: drawStateRef.current.candles.at(-1)?.close,
+        }),
     },
   }
 
@@ -176,6 +149,8 @@ export default function PairChart({
    * nothing would draw until the next poll.
    */
   const [seriesVersion, setSeriesVersion] = useState(0)
+  // Which history is on screen, and the stretch of it to go back to.
+  const viewRef = useRef({ key: null, range: null })
 
   /*
    * Whether the container has real dimensions yet.
@@ -194,7 +169,10 @@ export default function PairChart({
     enabled: Boolean(pairAddress),
     staleTime: 30_000,
     refetchInterval: 60_000,
-    retry: 1,
+    // Usually a rate limit, which passes in seconds. Asking again at once
+    // only spent the second try inside the same limit.
+    retry: 2,
+    retryDelay: (attempt) => 2000 * (attempt + 1),
   })
 
   /*
@@ -278,7 +256,8 @@ export default function PairChart({
       },
       rightPriceScale: {
         borderColor: 'rgba(255,255,255,0.08)',
-        scaleMargins: { top: 0.12, bottom: 0.08 },
+        // The top is where the readouts sit.
+        scaleMargins: { top: 0.18, bottom: 0.08 },
       },
       timeScale: {
         borderColor: 'rgba(255,255,255,0.08)',
@@ -287,7 +266,11 @@ export default function PairChart({
         rightOffset: 4,
         // A real width per bar rather than squeezing the whole range in.
         barSpacing: 9,
-        minBarSpacing: 3,
+        // Fine enough to fit the whole history on one screen.
+        minBarSpacing: 0.6,
+        // Room for a date and an hour together.
+        tickMarkMaxCharacterLength: 12,
+        tickMarkFormatter: (time, kind) => axisTime(time, kind, dailyRef.current),
       },
       crosshair: {
         /*
@@ -303,7 +286,9 @@ export default function PairChart({
         vertLine: { color: 'rgba(0,229,255,0.4)', width: 1, style: 3, labelBackgroundColor: ACCENT },
         horzLine: { color: 'rgba(0,229,255,0.4)', width: 1, style: 3, labelBackgroundColor: ACCENT },
       },
-      localization: { priceFormatter: formatPrice },
+      // No price formatter here: one set on the chart overrides every series'
+      // own, which is how RSI and volume came to be printed as prices.
+      localization: { timeFormatter: (time) => crosshairTime(time, dailyRef.current) },
     })
 
     chartRef.current = chart
@@ -319,14 +304,21 @@ export default function PairChart({
     const onCrosshair = (param) => {
       if (disposedRef.current) return
       setHoveredTime(param?.time ?? null)
+      setHoveredY(param?.point && !param.paneIndex ? param.point.y : null)
     }
     chart.subscribeCrosshairMove(onCrosshair)
+
+    const onRange = () => {
+      if (!disposedRef.current) setAtLatest(chart.timeScale().scrollPosition() > -3)
+    }
+    chart.timeScale().subscribeVisibleLogicalRangeChange(onRange)
 
     return () => {
       // Flagged before the removal, not after, so nothing can reach a chart
       // that is mid-teardown.
       disposedRef.current = true
       chart.unsubscribeCrosshairMove(onCrosshair)
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(onRange)
       chartRef.current = null
       seriesRef.current = { price: null, overlays: [], panes: [] }
 
@@ -370,9 +362,42 @@ export default function PairChart({
    * told which - printing a dollar sign over a figure that is 0.8372 WPLS
    * would state a price a hundred thousand times what was paid.
    */
-  const legend = legendForCandle(activeCandle(candles, hoveredTime), {
+  /*
+   * Market cap is the price times the supply, so the whole chart is scaled.
+   *
+   * Everything downstream reads `shown`; drawings, alerts and liquidity stay in
+   * price and are scaled as they are painted.
+   */
+  const asCap = settings.unit === 'cap' && Boolean(supply) && !usingOnchain
+  const scale = asCap ? supply.supply : 1
+  const format = asCap ? formatCap : formatPrice
+
+  const shown = useMemo(() => {
+    if (!candles || scale === 1) return candles
+    return candles.map((c) => ({
+      ...c,
+      open: c.open * scale,
+      high: c.high * scale,
+      low: c.low * scale,
+      close: c.close * scale,
+    }))
+  }, [candles, scale])
+
+  const legend = legendForCandle(activeCandle(shown, hoveredTime), {
     quote: usingOnchain ? quoteSymbol : null,
+    format: asCap ? (v) => `$${formatCap(v)}` : null,
   })
+
+  const wantsDepth = settings.liquidity && !usingOnchain
+  const depth = usePoolDepth(tokenAddress, wantsDepth)
+  const lastPrice = candles?.at(-1)?.close ?? null
+
+  const wantsTrades = settings.trades && !usingOnchain
+  const swaps = useSwapHistory(pairAddress, tokenAddress, wantsTrades)
+  const trades = useMemo(
+    () => (wantsTrades ? tradeMarks(swaps.data, candles, barSeconds) : null),
+    [wantsTrades, swaps.data, candles, barSeconds]
+  )
 
   /*
    * Own the set of series.
@@ -387,123 +412,52 @@ export default function PairChart({
     const chart = chartRef.current
     if (!chart || !measured) return undefined
 
-    const priceFormat = { type: 'custom', formatter: formatPrice, minMove: 0.0000000001 }
-    const [Ctor, options] = priceSeriesSpec(settings.type, priceFormat)
-    const price = chart.addSeries(Ctor, options)
+    const built = buildStudies(chart, settings, (v) => formatRef.current(v))
+    seriesRef.current = built
 
-    const line = (color, extra = {}) =>
-      chart.addSeries(LineSeries, {
-        color,
-        lineWidth: 1.5,
-        priceLineVisible: false,
-        lastValueVisible: false,
-        ...extra,
-      })
-
-    const colorFor = (list, period) => list.find((o) => o.period === period)?.color || ACCENT
-
-    const overlays = [
-      ...settings.ema.map((period) => ({
-        kind: 'ema',
-        period,
-        series: line(colorFor(EMA_PERIODS, period)),
-      })),
-      ...settings.sma.map((period) => ({
-        kind: 'sma',
-        period,
-        series: line(colorFor(SMA_PERIODS, period)),
-      })),
-      // Three lines belonging to one toggle, created and removed together.
-      ...(settings.bollinger
-        ? ['upper', 'middle', 'lower'].map((band) => ({
-            kind: 'bollinger',
-            band,
-            series: line('#7c8b99', {
-              lineWidth: 1,
-              lineStyle: band === 'middle' ? 0 : 2,
-              crosshairMarkerVisible: false,
-            }),
-          }))
-        : []),
-    ]
-
-    // Panes are numbered from the price pane down, over whichever are enabled.
-    const enabledPanes = PANES.filter((p) => settings.panes[p.id])
-    const panes = enabledPanes.map((p, i) => {
-      const index = i + 1
-      const made = { spec: p, index, series: [] }
-
-      if (p.id === 'volume') {
-        made.series.push(
-          chart.addSeries(HistogramSeries, { priceFormat: { type: 'volume' }, priceScaleId: '' }, index)
-        )
-      }
-
-      if (p.id === 'rsi') {
-        const line = chart.addSeries(
-          LineSeries,
-          {
-            color: ACCENT,
-            lineWidth: 1.5,
-            priceFormat: { type: 'price', precision: 1, minMove: 0.1 },
-            lastValueVisible: true,
-          },
-          index
-        )
-        // The bands that make the number mean something.
-        for (const level of RSI_BANDS) {
-          line.createPriceLine({
-            price: level,
-            color: 'rgba(255,255,255,0.18)',
-            lineWidth: 1,
-            lineStyle: 2,
-            axisLabelVisible: true,
-            title: '',
-          })
-        }
-        made.series.push(line)
-      }
-
-      if (p.id === 'macd') {
-        const fmt = { type: 'price', precision: 8, minMove: 0.00000001 }
-        made.series.push(
-          chart.addSeries(HistogramSeries, { priceFormat: fmt, priceScaleId: '' }, index),
-          chart.addSeries(LineSeries, { color: ACCENT, lineWidth: 1.5, priceFormat: fmt, lastValueVisible: false }, index),
-          chart.addSeries(LineSeries, { color: '#fbbf24', lineWidth: 1.5, priceFormat: fmt, lastValueVisible: false }, index)
-        )
-      }
-
-      return made
-    })
-
-    // Give each study pane a height; the price pane keeps the rest.
-    const allPanes = chart.panes()
-    enabledPanes.forEach((p, i) => allPanes[i + 1]?.setHeight(p.height))
+    // Under the drawings, so a line can still be read across a busy layer.
+    const layers = createLayersPrimitive(layerStateRef)
+    built.price.attachPrimitive(layers)
+    layersRef.current = layers
 
     // The drawing layer rides on the price series, so it repaints with it and
     // sits above every study.
     const primitive = createDrawingPrimitive(drawStateRef)
-    price.attachPrimitive(primitive)
+    built.price.attachPrimitive(primitive)
     primitiveRef.current = primitive
 
-    seriesRef.current = { price, overlays, panes }
     setSeriesVersion((v) => v + 1)
 
     return () => {
+      // Where the reader was looking. Taking the last series away resets the
+      // time scale, and switching a study on should not move the chart.
+      if (!disposedRef.current) viewRef.current.range = chart.timeScale().getVisibleLogicalRange()
       // Remove by hand rather than leaning on chart teardown: the chart
       // outlives this effect, and a leaked series keeps drawing.
       try {
-        price.detachPrimitive(primitive)
-        primitiveRef.current = null
-        for (const p of panes) for (const s of p.series) chart.removeSeries(s)
-        for (const o of overlays) chart.removeSeries(o.series)
-        chart.removeSeries(price)
+        built.price.detachPrimitive(primitive)
+        built.price.detachPrimitive(layers)
+        removeStudies(chart, built)
       } catch {
         // The chart was disposed first; nothing left to detach from.
       }
+      primitiveRef.current = null
+      layersRef.current = null
       seriesRef.current = { price: null, overlays: [], panes: [] }
     }
-  }, [measured, settings.type, settings.ema, settings.sma, settings.bollinger, settings.panes])
+    // Only what decides which series exist. The rest is fed or painted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    measured,
+    settings.type,
+    settings.ema,
+    settings.sma,
+    settings.bollinger,
+    settings.vwap,
+    settings.supertrend,
+    settings.ichimoku,
+    settings.panes,
+  ])
 
   /*
    * The crosshair follows the magnet button.
@@ -531,49 +485,43 @@ export default function PairChart({
   useEffect(() => {
     const chart = chartRef.current
     const refs = seriesRef.current
-    if (!chart || !refs.price || !candles?.length) return
+    if (!chart || !refs.price || !shown?.length) return
 
-    refs.price.setData(priceData(settings.type, candles))
+    formatRef.current = format
+    dailyRef.current = interval === '1d'
+    layerStateRef.current.cloud = feedStudies(refs, shown, settings, interval)
+    layerStateRef.current.candles = shown
+    layersRef.current?.refresh()
 
-    // Computed once per refresh even when three averages are on, because the
-    // bands come as a set.
-    const bands = settings.bollinger ? bollinger(candles, 20, 2) : null
-
-    for (const { kind, period, band, series } of refs.overlays) {
-      if (kind === 'ema') series.setData(ema(candles, period))
-      else if (kind === 'sma') series.setData(sma(candles, period))
-      else if (kind === 'bollinger') series.setData(bands?.[band] || [])
+    /*
+     * Go to the latest candle once per history, not once per refresh.
+     *
+     * It used to on every one, so scrolling back to study something lasted
+     * until the next poll and then the chart jumped away from it.
+     */
+    const key = `${interval}|${usingOnchain}`
+    const view = viewRef.current
+    if (view.key !== key) {
+      view.key = key
+      // Nearly square on a phone, wide on a desk; the same number of candles
+      // for the space either way.
+      chart.timeScale().applyOptions({ barSpacing: 9 })
+      chart.timeScale().scrollToRealTime()
+      chart.priceScale('right').applyOptions({ autoScale: true })
+    } else if (view.range) {
+      chart.timeScale().setVisibleLogicalRange(view.range)
     }
+    view.range = null
+    // `settings` is read whole but only these parts of it change the data; the
+    // rest rebuild the series, which arrives here as a new version.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, format, interval, usingOnchain, settings.rsiPeriod, seriesVersion])
 
-    for (const pane of refs.panes) {
-      if (pane.spec.id === 'volume') {
-        pane.series[0].setData(
-          candles.map((c) => ({
-            time: c.time,
-            value: c.volume,
-            color: c.close >= c.open ? 'rgba(0,255,157,0.35)' : 'rgba(244,63,94,0.35)',
-          }))
-        )
-      }
-
-      if (pane.spec.id === 'rsi') pane.series[0].setData(rsi(candles, settings.rsiPeriod))
-
-      if (pane.spec.id === 'macd') {
-        const m = macd(candles, 12, 26, 9)
-        pane.series[0].setData(
-          m.histogram.map((h) => ({
-            time: h.time,
-            value: h.value,
-            color: h.value >= 0 ? 'rgba(0,255,157,0.45)' : 'rgba(244,63,94,0.45)',
-          }))
-        )
-        pane.series[1].setData(m.macd)
-        pane.series[2].setData(m.signal)
-      }
-    }
-
-    chart.timeScale().scrollToRealTime()
-  }, [candles, settings.type, settings.bollinger, settings.rsiPeriod, seriesVersion])
+  // Room on the right for what is drawn past the last candle.
+  useEffect(() => {
+    if (!chartRef.current || !measured) return
+    chartRef.current.timeScale().applyOptions({ rightOffset: settings.ichimoku ? 27 : wantsDepth ? 9 : 4 })
+  }, [settings.ichimoku, wantsDepth, measured])
 
   // Push drawing state to the layer and ask it to repaint.
   useEffect(() => {
@@ -581,10 +529,56 @@ export default function PairChart({
       drawings: draw.drawings,
       draft: draw.draft,
       selectedId: draw.selectedId,
+      hidden: draw.hidden,
       candles: candles || [],
+      scale,
+      format,
+      barSeconds,
     }
     primitiveRef.current?.refresh()
-  }, [draw.drawings, draw.draft, draw.selectedId, candles, seriesVersion])
+  }, [draw.drawings, draw.draft, draw.selectedId, draw.hidden, candles, scale, format, barSeconds, seriesVersion])
+
+  // The same for what is painted from the chain and the candles.
+  const segments = wantsDepth ? depth.data?.segments : null
+  useEffect(() => {
+    Object.assign(layerStateRef.current, {
+      scale,
+      profile: settings.profile,
+      depth: segments?.length && lastPrice ? { segments, price: lastPrice } : null,
+      marks: trades?.marks,
+    })
+    layersRef.current?.refresh()
+  }, [scale, settings.profile, segments, lastPrice, trades, seriesVersion])
+
+  // Alerts are the library's own price lines, which label themselves on the axis.
+  useEffect(() => {
+    const { price } = seriesRef.current
+    if (!price) return undefined
+    const lines = alerts
+      .filter((a) => !a.hitAt)
+      .map((a) =>
+        price.createPriceLine({
+          price: a.price * scale,
+          color: '#fbbf24',
+          lineWidth: 1,
+          lineStyle: 1,
+          axisLabelVisible: true,
+          title: 'Alert',
+        })
+      )
+    return () => {
+      // The series may have been rebuilt from under these; its lines went too.
+      if (seriesRef.current.price !== price) return
+      for (const l of lines) price.removePriceLine(l)
+    }
+  }, [alerts, scale, seriesVersion])
+
+  // While a tool is armed a drag draws with it, so it must not pan as well.
+  useEffect(() => {
+    if (!chartRef.current || !measured) return
+    const free = !draw.tool
+    chartRef.current.applyOptions({ handleScroll: free, handleScale: free })
+  }, [draw.tool, measured])
 
   /*
    * Pointer handling, wired once the chart and its series exist.
@@ -602,11 +596,13 @@ export default function PairChart({
     return attachDrawingHandlers({
       element: el,
       getContext: () => {
-        const series = seriesRef.current.price
-        if (!chartRef.current || !series) return null
+        const { price: live } = seriesRef.current
+        if (!chartRef.current || !live) return null
+        const series = priceView(live, drawStateRef.current.scale)
         return {
           chart: chartRef.current,
           series,
+          paneHeight: chartRef.current.panes()[0].getHeight(),
           candles: drawStateRef.current.candles,
           project: () =>
             makeProjector({
@@ -617,7 +613,8 @@ export default function PairChart({
         }
       },
       state: () => drawApiRef.current.state,
-      actions: drawApiRef.current.actions,
+      // Read at each call, for the same reason the state is.
+      actions: new Proxy({}, { get: (_, name) => (...args) => drawApiRef.current.actions[name](...args) }),
     })
     /*
      * Deliberately not keyed on the drawing state.
@@ -642,6 +639,20 @@ export default function PairChart({
   useEffect(() => {
     if (blankFailure) onDataError?.(error)
   }, [blankFailure, error, onDataError])
+
+  const selected = draw.selectedId ? draw.drawings.find((d) => d.id === draw.selectedId) : null
+  const armed =
+    draw.tool === 'alert'
+      ? { label: 'Price alert', hint: 'Tap the price to be told about' }
+      : TOOLS.find((t) => t.id === draw.tool)
+  const waiting = alerts.filter((a) => !a.hitAt).length
+
+  // What it would take to trade the price to where the pointer is.
+  let reach = null
+  if (segments?.length && lastPrice && hoveredY !== null && seriesRef.current.price) {
+    const at = priceView(seriesRef.current.price, scale).coordinateToPrice(hoveredY)
+    if (at > 0) reach = { pct: (at / lastPrice - 1) * 100, usd: depthTo(segments, at / lastPrice) }
+  }
 
   const empty = !isLoading && !isError && candles && candles.length === 0
 
@@ -673,8 +684,6 @@ export default function PairChart({
           settings={settings}
           onTypeChange={(type) => update({ type })}
           onToggleLog={() => update({ logScale: !settings.logScale })}
-          onTogglePane={togglePane}
-          onReset={reset}
         />
 
         {/* Quiet marker for a failed refresh over data we still hold. */}
@@ -696,7 +705,101 @@ export default function PairChart({
         </button>
       </div>
 
-      <div className={`pair-chart-body ${draw.tool ? 'is-drawing' : ''}`} style={{ height }}>
+      <div className="chart-layer-bar">
+        <div className="chart-unit" role="group" aria-label="Chart scale">
+          <button type="button" className={asCap ? '' : 'active'} aria-pressed={!asCap} onClick={() => update({ unit: 'price' })}>
+            Price
+          </button>
+          <button
+            type="button"
+            className={asCap ? 'active' : ''}
+            aria-pressed={asCap}
+            disabled={!supply || usingOnchain}
+            onClick={() => update({ unit: 'cap' })}
+            title={
+              supply
+                ? `Price × ${formatCap(supply.supply)} ${baseSymbol}${supply.checked ? ', checked against the token contract' : ''}`
+                : 'Supply is not known for this token'
+            }
+          >
+            MCap
+          </button>
+        </div>
+
+        <IndicatorMenu
+          settings={settings}
+          onUpdate={update}
+          onToggleMa={toggleMa}
+          onTogglePane={togglePane}
+          onSetRsiPeriod={setRsiPeriod}
+          onReset={reset}
+        />
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.liquidity}
+          className="chart-switch"
+          onClick={() => update({ liquidity: !settings.liquidity })}
+          title="Liquidity map: dollars it takes to move the price to each level"
+        >
+          <Droplets size={13} />
+          <span>Liquidity</span>
+          <i aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked={settings.trades}
+          className="chart-switch"
+          onClick={() => update({ trades: !settings.trades })}
+          title="Mark this pool's larger buys and sells on the candles"
+        >
+          <CircleDot size={13} />
+          <span>Trades</span>
+          <i aria-hidden="true" />
+        </button>
+
+        <ToolMenu
+          label={
+            <>
+              <Bell size={13} />
+              <span className="chart-label-wide">Alerts</span>
+            </>
+          }
+          badge={waiting}
+          title="Price alerts"
+          wide
+        >
+          <PriceAlertPanel
+            pairAddress={pairAddress}
+            symbol={baseSymbol}
+            price={lastPrice}
+            scale={scale}
+            format={asCap ? (v) => `$${formatCap(v)}` : undefined}
+            unit={asCap ? 'cap' : 'price'}
+          />
+        </ToolMenu>
+
+        <button
+          type="button"
+          className={`chart-menu-btn chart-draw-toggle ${toolsOpen ? 'active' : ''}`}
+          onClick={() => {
+            setToolsOpen((v) => !v)
+            draw.setTool(null)
+          }}
+          aria-expanded={toolsOpen}
+          aria-label="Drawing tools"
+        >
+          <PencilRuler size={14} />
+        </button>
+      </div>
+
+      <div
+        className={`pair-chart-body ${draw.tool ? 'is-drawing' : ''} ${toolsOpen ? 'has-tools' : ''}`}
+        style={{ height }}
+      >
         <ChartDrawingTools
           tool={draw.tool}
           onToolChange={draw.setTool}
@@ -705,19 +808,20 @@ export default function PairChart({
           magnet={draw.magnet}
           onToggleMagnet={() => draw.setMagnet((v) => !v)}
           selectedId={draw.selectedId}
-          onDeleteSelected={() => draw.remove(draw.selectedId)}
           onClearAll={draw.clearAll}
           hasDrawings={draw.hasDrawings}
-        >
-          <ChartStudyButtons
-            settings={settings}
-            onToggleMa={toggleMa}
-            onTogglePane={togglePane}
-            onSetRsiPeriod={setRsiPeriod}
-            onToggleBollinger={() => update({ bollinger: !settings.bollinger })}
-          />
-        </ChartDrawingTools>
+          hidden={draw.hidden}
+          onToggleHidden={() => {
+            draw.setHidden((v) => !v)
+            draw.setSelectedId(null)
+          }}
+          canUndo={draw.canUndo}
+          canRedo={draw.canRedo}
+          onUndo={draw.undo}
+          onRedo={draw.redo}
+        />
 
+        <div className="pair-chart-stage">
         <div ref={containerRef} className="pair-chart-canvas" />
 
         {/* The OHLC readout.
@@ -725,6 +829,7 @@ export default function PairChart({
             describes whatever the pointer is on and belongs next to it. Pointer
             events pass straight through - a readout that swallowed the
             crosshair would blank itself wherever it sat. */}
+        <div className="chart-readout">
         {legend && (
           <div className="pair-chart-legend" aria-live="off">
             <span className="pcl-pair">
@@ -769,6 +874,95 @@ export default function PairChart({
           </div>
         )}
 
+        {(wantsDepth || wantsTrades) && (
+          <div className="chart-notes">
+            {wantsDepth && (
+              <p>
+                <Droplets size={11} />
+                {depth.isError
+                  ? 'Liquidity could not be read. Trying again shortly.'
+                  : !depth.data
+                    ? 'Reading pools…'
+                    : !depth.data.pools
+                      ? 'No pools large enough to map.'
+                      : reach
+                        ? `${formatUsd(reach.usd, 1)} of ${reach.pct >= 0 ? 'buys' : 'sells'} moves it ${reach.pct >= 0 ? '+' : '−'}${Math.abs(reach.pct).toFixed(1)}%`
+                        : `${depth.data.capped ? 'Top ' : ''}${depth.data.pools}${depth.data.pools < depth.data.of ? ` of ${depth.data.of}` : ''} pools, before fees`}
+              </p>
+            )}
+            {wantsTrades && (
+              <p>
+                <CircleDot size={11} />
+                {swaps.isError
+                  ? 'Trades could not be read.'
+                  : !trades?.since
+                    ? swaps.isLoading ? 'Reading trades…' : 'No recent trades found.'
+                    : `${trades.large ? `Over $${LARGE_TRADE_USD}` : 'Largest'}, last ${formatDuration(Date.now() / 1000 - trades.since)}`}
+              </p>
+            )}
+          </div>
+        )}
+        </div>
+
+        {armed && (
+          <div className="chart-hint" role="status">
+            <strong>{armed.label}</strong>
+            <span>{armed.hint}</span>
+            <button type="button" onClick={() => { draw.setDraft(null); draw.setTool(null) }} aria-label="Cancel tool">
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {/* What is selected, and what can be done to it. The rail's own buttons
+            do the same, but on a phone they are a scroll away. */}
+        {selected && !armed && (
+          <div className="chart-hint is-selection">
+            {selected.tool === 'text' ? (
+              <input
+                key={selected.id}
+                type="text"
+                defaultValue={selected.text}
+                maxLength={MAX_NOTE}
+                aria-label="Note text"
+                autoFocus={selected.text === 'Note'}
+                onFocus={(e) => e.target.select()}
+                onBlur={(e) => {
+                  const text = e.target.value.trim()
+                  if (!text || text === selected.text) return
+                  draw.commit((all) => all.map((d) => (d.id === selected.id ? { ...d, text } : d)))
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+                }}
+              />
+            ) : (
+              <strong>{TOOLS.find((t) => t.id === selected.tool)?.label}</strong>
+            )}
+            <button type="button" onClick={() => draw.remove(selected.id)} aria-label="Delete drawing">
+              <Trash2 size={14} />
+            </button>
+            <button type="button" onClick={() => draw.setSelectedId(null)} aria-label="Done">
+              <X size={14} />
+            </button>
+          </div>
+        )}
+
+        {!atLatest && (
+          <button
+            type="button"
+            className="chart-latest"
+            onClick={() => {
+              chartRef.current?.timeScale().scrollToRealTime()
+              chartRef.current?.priceScale('right').applyOptions({ autoScale: true })
+            }}
+            aria-label="Back to the latest candle"
+            title="Back to the latest candle"
+          >
+            <ChevronsRight size={15} />
+          </button>
+        )}
+
         {isLoading && (
           <div className="pair-chart-state">
             <Loader2 size={17} className="dex-spin" />
@@ -799,6 +993,7 @@ export default function PairChart({
             <span>No price history for this pool yet.</span>
           </div>
         )}
+        </div>
       </div>
     </div>
   )
