@@ -27,7 +27,7 @@ const TYPE_ICONS = {
  * a containing block all at once - a menu left inside it is cut off and
  * painted under the canvas.
  */
-export function ToolMenu({ label, badge, title, children, wide = false, align = 'right' }) {
+export function ToolMenu({ label, badge, active = badge > 0, title, children, wide = false, align = 'right' }) {
   const { open, toggle, close, wrapRef, buttonRef, floatRef } = useDismissable()
 
   return (
@@ -35,7 +35,7 @@ export function ToolMenu({ label, badge, title, children, wide = false, align = 
       <button
         ref={buttonRef}
         type="button"
-        className={`chart-menu-btn ${badge ? 'active' : ''}`}
+        className={`chart-menu-btn ${active ? 'active' : ''}`}
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -56,7 +56,7 @@ export function ToolMenu({ label, badge, title, children, wide = false, align = 
           role="dialog"
           aria-label={title}
         >
-          {children}
+          {typeof children === 'function' ? children(close) : children}
         </FloatingMenu>
       )}
     </div>
