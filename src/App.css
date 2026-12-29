@@ -556,9 +556,6 @@
   align-items: start;
 }
 
-.screener-pro-layout.sidebar-collapsed {
-  grid-template-columns: 48px 1fr 395px;
-}
 
 .screener-main-col {
   display: flex;
@@ -591,8 +588,7 @@
     min-height: 0;
   }
 
-  .screener-sidebar-wrapper .sidebar-pairs-container,
-  .screener-sidebar-wrapper .sidebar-pairs-collapsed {
+  .screener-sidebar-wrapper .sidebar-pairs-container {
     height: 100%;
     max-height: none;
     position: static;
@@ -631,17 +627,11 @@
   .screener-pro-layout {
     grid-template-columns: 275px 1fr 375px;
   }
-  .screener-pro-layout.sidebar-collapsed {
-    grid-template-columns: 48px 1fr 375px;
-  }
 }
 
 @media (max-width: 1280px) {
   .screener-pro-layout {
     grid-template-columns: 250px 1fr;
-  }
-  .screener-pro-layout.sidebar-collapsed {
-    grid-template-columns: 48px 1fr;
   }
   .screener-side-col {
     grid-column: span 2;
@@ -653,9 +643,6 @@
 
 @media (max-width: 1024px) {
   .screener-pro-layout {
-    grid-template-columns: 1fr;
-  }
-  .screener-pro-layout.sidebar-collapsed {
     grid-template-columns: 1fr;
   }
   .screener-side-col {
@@ -679,49 +666,6 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: var(--radius-lg);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-}
-
-.sidebar-pairs-collapsed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px 6px;
-  gap: 16px;
-  position: sticky;
-  top: 84px;
-  background: #0e121a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: var(--radius-lg);
-}
-
-.sidebar-expand-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  border-radius: var(--radius-sm);
-  padding: 6px;
-  cursor: pointer;
-}
-
-.sidebar-collapsed-icons {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.collapsed-icon-btn {
-  background: transparent;
-  border: none;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.collapsed-icon-btn.active {
-  background: rgba(0, 255, 157, 0.15);
 }
 
 .sidebar-header {

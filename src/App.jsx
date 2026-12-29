@@ -17,6 +17,9 @@ import MobileBottomNav from './components/MobileBottomNav'
 import PriceAlertWatcher from './components/PriceAlertWatcher'
 import TickerMarquee from './components/TickerMarquee'
 import SidebarPairs from './components/SidebarPairs'
+import SideTab from './components/SideTab'
+import { useSidePanels } from './hooks/useSidePanels'
+import './styles/side-panels.css'
 import PairHeader from './components/PairHeader'
 import TokenDetails from './components/TokenDetails'
 import { SiweAuthProvider, useSiweAuth } from './context/SiweAuthContext'
@@ -209,7 +212,17 @@ function MainApp() {
   const [currentPair, setCurrentPair] = useState(null)
   const [topPairs, setTopPairs] = useState([])
   const [isLoadingTopPairs, setIsLoadingTopPairs] = useState(true)
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const panels = useSidePanels(activeTab === 'screener')
+  /* The button just pressed goes away with its panel, or its tab. Focus moves
+     to the one that undoes it, so the keyboard is not sent back to the top. */
+  const movePanel = (side) => {
+    panels.toggle(side)
+    requestAnimationFrame(() => {
+      const next = document.querySelector(`[data-opens="${side}"], [data-closes="${side}"]`)
+      // Under the chart on a narrow window, where opening it would not show.
+      next?.focus({ preventScroll: next.getBoundingClientRect().top < window.innerHeight })
+    })
+  }
   const [mobileScreenerTab, setMobileScreenerTab] = useState('pairs') // 'pairs' | 'chart' | 'trades' | 'details'
   const [showWalletModal, setShowWalletModal] = useState(false)
 
@@ -382,17 +395,23 @@ function MainApp() {
               </button>
             </div>
 
-            <div className={`screener-pro-layout ${isSidebarCollapsed ? 'sidebar-collapsed' : ''} mobile-tab-${mobileScreenerTab}`}>
-              {/* Left Pairs Sidebar */}
-              <div className={`screener-sidebar-wrapper ${mobileScreenerTab === 'pairs' ? 'mobile-show' : 'mobile-hide'}`}>
+            <div className={`screener-pro-layout ${panels.leftClosed ? 'left-closed' : ''} ${panels.rightClosed ? 'right-closed' : ''} mobile-tab-${mobileScreenerTab}`}>
+              {panels.leftClosed && <SideTab side="left" label="Pairs" onOpen={() => movePanel('left')} />}
+              {panels.rightClosed && <SideTab side="right" label="Token" onOpen={() => movePanel('right')} />}
+
+              {/* Left Pairs Sidebar. Closed is hidden, not gone: its search and
+                  filters are still there when it opens again. */}
+              <div
+                className={`screener-sidebar-wrapper ${mobileScreenerTab === 'pairs' ? 'mobile-show' : 'mobile-hide'}`}
+                hidden={panels.leftClosed}
+              >
                 <SidebarPairs
                   pairs={topPairs}
                   currentPair={currentPair}
                   onSelectPair={handleSelectPair}
                   watchlist={watchlist}
                   onToggleWatchlist={handleToggleWatchlist}
-                  isCollapsed={isSidebarCollapsed}
-                  onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+                  onClose={panels.hasSides ? () => movePanel('left') : undefined}
                 />
               </div>
 
@@ -417,6 +436,8 @@ function MainApp() {
                     <TradingChart
                       pair={currentPair}
                       pairAddress={currentPair?.pairAddress || DEFAULT_PAIR_ADDRESS}
+                      focused={panels.focused}
+                      onToggleFocus={panels.hasSides ? () => panels.toggle('both') : undefined}
                     />
                   </Suspense>
                 </div>
@@ -428,7 +449,10 @@ function MainApp() {
               </div>
 
               {/* Right Side Column: Token Details */}
-              <div className={`screener-side-col ${mobileScreenerTab === 'details' ? 'mobile-show' : 'mobile-hide'}`}>
+              <div
+                className={`screener-side-col ${mobileScreenerTab === 'details' ? 'mobile-show' : 'mobile-hide'}`}
+                hidden={panels.rightClosed}
+              >
                 <TokenDetails
                   pair={currentPair}
                   allPairs={topPairs}
@@ -438,6 +462,7 @@ function MainApp() {
                     currentPair && handleToggleWatchlist(currentPair.pairAddress)
                   }
                   watchlistCount={watchlist.length}
+                  onClose={panels.hasSides ? () => movePanel('right') : undefined}
                 />
               </div>
             </div>

@@ -37,6 +37,7 @@ export default function TokenDetails({
   isStarred = false,
   onToggleStar,
   watchlistCount = 0,
+  onClose,
 }) {
   const { triggerSound } = useUserProfile()
   const [copiedToken, setCopiedToken] = useState(false)
@@ -190,9 +191,18 @@ export default function TokenDetails({
           <button className="dex-control-icon-btn" title="More Options">
             <MoreVertical size={16} />
           </button>
-          <button className="dex-control-icon-btn" title="Close" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
-            <X size={16} />
-          </button>
+          {onClose && (
+            <button
+              type="button"
+              className="dex-control-icon-btn panel-close-btn"
+              data-closes="right"
+              onClick={onClose}
+              title="Close the token panel ( ] )"
+              aria-label="Close the token panel"
+            >
+              <X size={16} />
+            </button>
+          )}
         </div>
       </div>
 

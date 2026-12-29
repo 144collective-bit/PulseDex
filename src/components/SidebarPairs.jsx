@@ -8,7 +8,6 @@ import {
   Search,
   X,
   ChevronLeft,
-  ChevronRight,
   Filter,
   Sparkles,
   ArrowUpRight,
@@ -25,8 +24,7 @@ export default function SidebarPairs({
   onSelectPair,
   watchlist = [],
   onToggleWatchlist,
-  isCollapsed,
-  onToggleCollapse,
+  onClose,
 }) {
   const [tab, setTab] = useState('hot') // 'hot' | 'gainers' | 'losers' | 'volume' | 'watchlist'
   const [search, setSearch] = useState('')
@@ -121,62 +119,6 @@ export default function SidebarPairs({
     return 'dex-badge-generic'
   }
 
-  if (isCollapsed) {
-    return (
-      <aside className="sidebar-pairs-collapsed glass-panel">
-        <button
-          className="sidebar-expand-btn"
-          onClick={onToggleCollapse}
-          title="Expand Pairs Sidebar"
-        >
-          <ChevronRight size={16} />
-        </button>
-        <div className="sidebar-collapsed-icons">
-          <button
-            className={`collapsed-icon-btn ${tab === 'hot' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('hot')
-              onToggleCollapse()
-            }}
-            title="🔥 Hot Pairs"
-          >
-            <Flame size={16} className="text-pulse-yellow" />
-          </button>
-          <button
-            className={`collapsed-icon-btn ${tab === 'watchlist' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('watchlist')
-              onToggleCollapse()
-            }}
-            title={`⭐ Watchlist (${watchlist.length})`}
-          >
-            <Star size={16} fill={watchlist.length > 0 ? '#fbbf24' : 'none'} color="#fbbf24" />
-          </button>
-          <button
-            className={`collapsed-icon-btn ${tab === 'gainers' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('gainers')
-              onToggleCollapse()
-            }}
-            title="🚀 Top Gainers"
-          >
-            <TrendingUp size={16} className="text-pulse-green" />
-          </button>
-          <button
-            className={`collapsed-icon-btn ${tab === 'volume' ? 'active' : ''}`}
-            onClick={() => {
-              setTab('volume')
-              onToggleCollapse()
-            }}
-            title="⚡ High Volume"
-          >
-            <Zap size={16} className="text-pulse-cyan" />
-          </button>
-        </div>
-      </aside>
-    )
-  }
-
   return (
     <aside className="sidebar-pairs-container glass-panel">
       {/* Header with Tabs & Collapse Button */}
@@ -223,13 +165,18 @@ export default function SidebarPairs({
             <span>({watchlist.length})</span>
           </button>
         </div>
-        <button
-          className="sidebar-collapse-btn"
-          onClick={onToggleCollapse}
-          title="Collapse Sidebar"
-        >
-          <ChevronLeft size={15} />
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            data-closes="left"
+            onClick={onClose}
+            title="Close the pairs panel ( [ )"
+            aria-label="Close the pairs panel"
+          >
+            <ChevronLeft size={15} />
+          </button>
+        )}
       </div>
 
       {/* Mini Search & DEX Filters */}
