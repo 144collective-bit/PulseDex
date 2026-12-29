@@ -2,13 +2,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createChart, CrosshairMode } from 'lightweight-charts'
 import {
-  AlertTriangle, Bell, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, Trash2, X,
+  AlertTriangle, Bell, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, X,
 } from 'lucide-react'
 import { getPoolCandles, CHART_INTERVALS, INTERVAL_SECONDS } from '../services/geckoterminal'
 import { usePoolDepth } from '../services/poolDepth'
 import { useSwapHistory } from '../services/poolSwaps'
 import { legendForCandle, activeCandle, formatVolume, DIRECTION } from '../utils/chartLegend'
-import { TOOLS, MAX_NOTE } from '../utils/chartDrawings'
+import { TOOLS, barStep } from '../utils/chartDrawings'
+import { barScale } from '../utils/chartScale'
 import { formatPrice, formatCap, formatDuration, axisTime, crosshairTime } from '../utils/chartFormat'
 import { tradeMarks, LARGE_TRADE_USD } from '../utils/chartTrades'
 import { depthTo } from '../utils/liquidityDepth'
@@ -21,14 +22,36 @@ import { useTokenSupply } from '../hooks/useTokenSupply'
 import { useChartDrawings, attachDrawingHandlers } from '../hooks/useChartDrawings'
 import ChartToolbar, { IndicatorMenu, ToolMenu } from './ChartToolbar'
 import ChartDrawingTools from './ChartDrawingTools'
+import { SelectionBar } from './chart/DrawingStyle'
+import ToolIcon from './chart/ToolIcons'
 import PriceAlertPanel from './PriceAlertPanel'
 import { createDrawingPrimitive, makeProjector, priceView } from './chart/drawingPrimitive'
 import { createLayersPrimitive } from './chart/layersPrimitive'
 import { buildStudies, feedStudies, readStudies, removeStudies } from './chart/studies'
 import { vwapAnchor } from '../utils/indicators'
 import '../styles/chart-pro.css'
+import '../styles/chart-tools.css'
 
-const ACCENT = '#00e5ff'
+/** Narrower than this, the selection's bar sits along the bottom instead. */
+const ROOM_FOR_BAR = 560
+
+/** Set the bar beside the drawing it belongs to, above it where there is room. */
+function placeBar(bar, points, { width, height, top }) {
+  if (!points.length || width < ROOM_FOR_BAR) {
+    bar.style.translate = ''
+    bar.classList.remove('is-placed')
+    return
+  }
+  const held = (v, max) => Math.min(max, Math.max(0, v))
+  const xs = points.map((p) => held(p.x, width))
+  const ys = points.map((p) => held(p.y, height))
+  const [w, h] = [bar.offsetWidth, bar.offsetHeight]
+  const x = Math.max(8, Math.min(width - w - 8, (Math.min(...xs) + Math.max(...xs)) / 2 - w / 2))
+  const above = Math.min(...ys) - h - 16
+  const y = above >= top ? above : Math.min(height - h - 8, Math.max(...ys) + 16)
+  bar.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
+  bar.classList.add('is-placed')
+}
 
 /** One study's name and what it says about the candle being read. */
 function StudyReadout({ study, note = null }) {
@@ -66,6 +89,8 @@ export default function PairChart({
 }) {
   const containerRef = useRef(null)
   const readoutRef = useRef(null)
+  const barRef = useRef(null)
+  const liveRef = useRef(null)
   const chartRef = useRef(null)
   const seriesRef = useRef({ price: null, overlays: [], panes: [] })
 
@@ -271,6 +296,35 @@ export default function PairChart({
           room = { series: price, width: w, top: need }
           chartRef.current.priceScale('right').applyOptions({ scaleMargins: { top: need, bottom: 0.08 } })
         }
+
+        /*
+         * What floats over the plot follows it from here.
+         *
+         * The scales move while panning, zooming and easing to a new range, and
+         * only some of that is announced. These set a style and nothing else.
+         */
+        if (price && w > 0) {
+          const timeScale = chartRef.current.timeScale()
+          const plot = { width: timeScale.width(), height: tops[1] ? tops[1] - 1 : chartRef.current.panes()[0].getHeight() }
+          const { drawings, selectedId, candles: all, scale: by } = drawStateRef.current
+
+          const last = layerStateRef.current.candles.at(-1)
+          const bars = barScale(timeScale)
+          const dot = liveRef.current
+          if (dot && last && bars) {
+            const x = bars.xAt(layerStateRef.current.candles.length - 1)
+            const y = price.priceToCoordinate(last.close)
+            const seen = y !== null && x > 0 && x < plot.width && y > 0 && y < plot.height
+            dot.style.opacity = seen ? 1 : 0
+            if (seen) dot.style.translate = `${x}px ${y}px`
+          }
+
+          const held = barRef.current && drawings.find((d) => d.id === selectedId)
+          if (held) {
+            const project = makeProjector({ chart: chartRef.current, series: priceView(price, by), candles: all })
+            placeBar(barRef.current, held.points.map(project).filter(Boolean), { ...plot, top: tall - 8 })
+          }
+        }
       }
 
       raf = requestAnimationFrame(tick)
@@ -298,8 +352,8 @@ export default function PairChart({
         panes: { separatorColor: 'rgba(255,255,255,0.08)' },
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.04)' },
-        horzLines: { color: 'rgba(255,255,255,0.04)' },
+        vertLines: { color: 'rgba(140,175,225,0.045)' },
+        horzLines: { color: 'rgba(140,175,225,0.06)' },
       },
       rightPriceScale: {
         borderColor: 'rgba(255,255,255,0.08)',
@@ -330,8 +384,8 @@ export default function PairChart({
          * free position. The magnet button now drives it, below.
          */
         mode: CrosshairMode.Normal,
-        vertLine: { color: 'rgba(0,229,255,0.4)', width: 1, style: 3, labelBackgroundColor: ACCENT },
-        horzLine: { color: 'rgba(0,229,255,0.4)', width: 1, style: 3, labelBackgroundColor: ACCENT },
+        vertLine: { color: 'rgba(148,190,230,0.45)', width: 1, style: 3, labelBackgroundColor: '#24324a' },
+        horzLine: { color: 'rgba(148,190,230,0.45)', width: 1, style: 3, labelBackgroundColor: '#24324a' },
       },
       // No price formatter here: one set on the chart overrides every series'
       // own, which is how RSI and volume came to be printed as prices.
@@ -352,6 +406,7 @@ export default function PairChart({
       if (disposedRef.current) return
       setHoveredTime(param?.time ?? null)
       setHoveredY(param?.point && !param.paneIndex ? param.point.y : null)
+      if (!param?.point) primitiveRef.current?.hover(null)
     }
     chart.subscribeCrosshairMove(onCrosshair)
 
@@ -577,6 +632,8 @@ export default function PairChart({
   }, [ahead, measured])
 
   // Push drawing state to the layer and ask it to repaint.
+  const knownRef = useRef({ set: null, ids: new Set() })
+  const drawingSet = `${pairAddress}|${layoutId}`
   useEffect(() => {
     drawStateRef.current = {
       drawings: draw.drawings,
@@ -587,9 +644,19 @@ export default function PairChart({
       scale,
       format,
       formatVolume: (v) => formatVolume(v, usingOnchain ? quoteSymbol : null),
+      formatTime: (t) => crosshairTime(t, dailyRef.current),
+      clearTop: () => (readoutRef.current?.offsetHeight || 0) + 14,
+      // While a tool is in hand, or a drawing in motion, nothing else lights up.
+      busy: Boolean(draw.tool),
     }
     primitiveRef.current?.refresh()
-  }, [draw.drawings, draw.draft, draw.selectedId, draw.hidden, candles, scale, format, usingOnchain, quoteSymbol, seriesVersion])
+
+    // One that was not there a moment ago, and is in hand, was just placed.
+    const known = knownRef.current
+    const fresh = known.set === drawingSet && draw.drawings.find((d) => d.id === draw.selectedId && !known.ids.has(d.id))
+    if (fresh) primitiveRef.current?.greet(fresh.id)
+    knownRef.current = { set: drawingSet, ids: new Set(draw.drawings.map((d) => d.id)) }
+  }, [draw.drawings, draw.draft, draw.selectedId, draw.hidden, draw.tool, drawingSet, candles, scale, format, usingOnchain, quoteSymbol, seriesVersion])
 
   // The same for what is painted from the chain and the candles.
   const segments = wantsDepth ? depth.data?.segments : null
@@ -598,11 +665,12 @@ export default function PairChart({
       scale,
       format,
       profile: settings.profile ? settings.params.profile : null,
+      shaded: settings.type === 'candles',
       depth: segments?.length && lastPrice ? { segments, price: lastPrice } : null,
       marks: trades?.marks,
     })
     layersRef.current?.refresh()
-  }, [scale, format, settings.profile, settings.params, segments, lastPrice, trades, seriesVersion])
+  }, [scale, format, settings.type, settings.profile, settings.params, segments, lastPrice, trades, seriesVersion])
 
   // Alerts are the library's own price lines, which label themselves on the axis.
   useEffect(() => {
@@ -882,6 +950,13 @@ export default function PairChart({
         <div className="pair-chart-stage">
         <div ref={containerRef} className="pair-chart-canvas" />
 
+        {/* The latest price, beating. */}
+        <i
+          ref={liveRef}
+          className={`chart-live ${shown?.length && shown.at(-1).close < shown.at(-1).open ? 'is-down' : ''}`}
+          aria-hidden="true"
+        />
+
         {/* The OHLC readout.
             Sits over the plot rather than in the bar above it, because it
             describes whatever the pointer is on and belongs next to it. Pointer
@@ -981,6 +1056,7 @@ export default function PairChart({
 
         {armed && (
           <div className="chart-hint" role="status">
+            <ToolIcon name={draw.tool} size={18} />
             <strong>{armed.label}</strong>
             <span>{armed.hint}</span>
             <button type="button" onClick={() => { draw.setDraft(null); draw.setTool(null) }} aria-label="Cancel tool">
@@ -989,38 +1065,17 @@ export default function PairChart({
           </div>
         )}
 
-        {/* What is selected, and what can be done to it. The rail's own buttons
-            do the same, but on a phone they are a scroll away. */}
         {selected && !armed && (
-          <div className="chart-hint is-selection">
-            {selected.tool === 'text' ? (
-              <input
-                key={selected.id}
-                type="text"
-                defaultValue={selected.text}
-                maxLength={MAX_NOTE}
-                aria-label="Note text"
-                autoFocus={selected.text === 'Note'}
-                onFocus={(e) => e.target.select()}
-                onBlur={(e) => {
-                  const text = e.target.value.trim()
-                  if (!text || text === selected.text) return
-                  draw.commit((all) => all.map((d) => (d.id === selected.id ? { ...d, text } : d)))
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
-                }}
-              />
-            ) : (
-              <strong>{TOOLS.find((t) => t.id === selected.tool)?.label}</strong>
-            )}
-            <button type="button" onClick={() => draw.remove(selected.id)} aria-label="Delete drawing">
-              <Trash2 size={14} />
-            </button>
-            <button type="button" onClick={() => draw.setSelectedId(null)} aria-label="Done">
-              <X size={14} />
-            </button>
-          </div>
+          <SelectionBar
+            key={selected.id}
+            barRef={barRef}
+            drawing={selected}
+            onChange={draw.applyStyle}
+            onText={(text) => draw.commit((all) => all.map((d) => (d.id === selected.id ? { ...d, text } : d)))}
+            onDuplicate={() => draw.duplicate(selected.id, barStep(candles) * 3)}
+            onDelete={() => draw.remove(selected.id)}
+            onDone={() => draw.setSelectedId(null)}
+          />
         )}
 
         {!atLatest && (

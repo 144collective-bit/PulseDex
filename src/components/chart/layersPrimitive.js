@@ -10,6 +10,7 @@
 import { volumeProfile } from '../../utils/indicators'
 import { depthBands, depthTo } from '../../utils/liquidityDepth'
 import { formatUsd } from '../../utils/formatters'
+import { barScale } from '../../utils/chartScale'
 import { priceView } from './drawingPrimitive'
 
 const FONT = "'JetBrains Mono', ui-monospace, monospace"
@@ -203,6 +204,44 @@ function paintTrades(ctx, marks, candles, xAt, yAt, { width, height }) {
   }
 }
 
+/**
+ * How wide the library draws a candle, in device pixels.
+ *
+ * Its own sum, repeated because it is not exported: the shading has to land on
+ * the body and nowhere else.
+ */
+function bodyWidth(spacing, ratio) {
+  if (spacing >= 2.5 && spacing <= 4) return Math.floor(3 * ratio)
+  const share = 1 - (0.2 * Math.atan(Math.max(4, spacing) - 4)) / (Math.PI * 0.5)
+  const wide = Math.max(Math.floor(ratio), Math.min(Math.floor(spacing * share * ratio), Math.floor(spacing * ratio)))
+  return wide >= 2 && Math.floor(ratio) % 2 !== wide % 2 ? wide - 1 : wide
+}
+
+/** Light from above on each candle's body: a bright lip, a shaded foot. */
+function shadeCandles({ context: ctx, horizontalPixelRatio: hr, verticalPixelRatio: vr }, candles, { spacing, range, xAt }, yAt) {
+  const width = bodyWidth(spacing, hr)
+  const from = Math.max(0, Math.floor(range.from))
+  const to = Math.min(candles.length - 1, Math.ceil(range.to))
+  for (let i = from; i <= to; i += 1) {
+    const { open, close } = candles[i]
+    const [a, b] = [yAt(Math.max(open, close)), yAt(Math.min(open, close))]
+    if (a === null || b === null) continue
+    const top = Math.round(a * vr)
+    const height = Math.round(b * vr) - top + 1
+    if (height < 4) continue
+    const left = Math.round(xAt(i) * hr) - Math.floor(width / 2)
+    const light = ctx.createLinearGradient(0, top, 0, top + height)
+    light.addColorStop(0, 'rgba(255,255,255,0.34)')
+    light.addColorStop(0.35, 'rgba(255,255,255,0)')
+    light.addColorStop(1, 'rgba(4,10,24,0.42)')
+    ctx.fillStyle = light
+    ctx.fillRect(left, top, width, height)
+  }
+}
+
+/** Below this the bodies are too thin to be anything but a colour. */
+const SHADED_FROM = 5
+
 export function createLayersPrimitive(stateRef) {
   let chart = null
   let series = null
@@ -212,10 +251,9 @@ export function createLayersPrimitive(stateRef) {
     draw(target) {
       target.useMediaCoordinateSpace(({ context, mediaSize }) => {
         const state = stateRef.current
-        const range = chart?.timeScale().getVisibleLogicalRange()
-        const width = chart?.timeScale().width()
-        if (!series || !range || !(width > 0)) return
-        const xAt = (i) => ((i - range.from) / (range.to - range.from)) * width
+        const bars = barScale(chart?.timeScale())
+        if (!series || !bars) return
+        const { xAt, range } = bars
         context.save()
         fn(context, state, { xAt, range, size: mediaSize, yAt: (p) => series.priceToCoordinate(p) })
         context.restore()
@@ -233,8 +271,22 @@ export function createLayersPrimitive(stateRef) {
     if (state.marks?.length) paintTrades(ctx, state.marks, state.candles, xAt, yAt, size)
   })
 
+  const shading = {
+    draw(target) {
+      target.useBitmapCoordinateSpace((scope) => {
+        const state = stateRef.current
+        const bars = barScale(chart?.timeScale())
+        if (!state.shaded || !series || !bars || bars.spacing < SHADED_FROM) return
+        scope.context.save()
+        shadeCandles(scope, state.candles, bars, (p) => series.priceToCoordinate(p))
+        scope.context.restore()
+      })
+    },
+  }
+
   const views = [
     { renderer: () => behind, zOrder: () => 'bottom' },
+    { renderer: () => shading, zOrder: () => 'normal' },
     { renderer: () => above, zOrder: () => 'top' },
   ]
 

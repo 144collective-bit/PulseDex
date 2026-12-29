@@ -44,8 +44,8 @@ function priceSeriesSpec(type, priceFormat) {
         {
           lineColor: ACCENT,
           lineWidth: 2,
-          topColor: 'rgba(0,229,255,0.28)',
-          bottomColor: 'rgba(0,229,255,0.02)',
+          topColor: 'rgba(0,229,255,0.34)',
+          bottomColor: 'rgba(167,139,250,0.02)',
           priceFormat,
         },
       ]

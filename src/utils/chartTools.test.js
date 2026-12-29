@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
-  barStep, channelOffset, createDrawing, DEFAULT_FIB, logicalAtTime, timeAtLogical,
+  barStep, channelOffset, createDrawing, DEFAULT_FIB, DEFAULT_STYLE, DRAWING_COLORS, DRAWING_GRADIENTS, FIB_LEVELS,
+  FIB_PRIORITY, spreadLabels, styleOptions, logicalAtTime, timeAtLogical,
   fibPrices, hitTest, measureStats, moveAnchor, normalizeDrawings, positionPoints, positionStats, TOOLS, TOOL_GROUPS,
 } from './chartDrawings'
+import { barScale } from './chartScale'
 import { axisTime, formatCap, formatDuration, formatPrice } from './chartFormat'
 import { tradeMarks } from './chartTrades'
 import {
@@ -103,6 +105,62 @@ describe('drawings land where they were put', () => {
     const [none, old] = normalizeDrawings([{ ...d, levels: [] }, { id: 'old', tool: 'fib', points }])
     expect([none.levels, old.levels]).toEqual([DEFAULT_FIB, DEFAULT_FIB])
     expect(createDrawing('trend', points, { levels: [0] }).levels).toBeUndefined()
+  })
+})
+
+describe('bar positions', () => {
+  it('are where the chart puts its own candles', () => {
+    // The library's sum for a 600px plot, 10px a bar, last bar 99, 4 of room.
+    const [width, spacing, right] = [600, 10, 103]
+    const own = (i) => width - (right - i + 0.5) * spacing - 1
+    const bars = barScale({ width: () => width, getVisibleLogicalRange: () => ({ from: right - width / spacing + 1, to: right }) })
+    for (const i of [44, 60, 99, 103]) expect(bars.xAt(i)).toBeCloseTo(own(i), 9)
+    expect(bars.logicalAt(bars.xAt(71.3))).toBeCloseTo(71.3, 9)
+    expect(barScale({ width: () => 0, getVisibleLogicalRange: () => null })).toBeNull()
+  })
+})
+
+describe('how a drawing looks', () => {
+  const points = [at(0, 100), at(1, 200)]
+  it('starts with a blend, and older drawings keep the one colour they had', () => {
+    expect(createDrawing('trend', points, DEFAULT_STYLE)).toMatchObject({ color: '#00e5ff', color2: '#a78bfa', ends: 'none' })
+    const [old] = normalizeDrawings([{ id: 'o', tool: 'trend', points, color: '#fbbf24', width: 2, lineStyle: 'dashed' }])
+    expect(old).toMatchObject({ color: '#fbbf24', color2: null, width: 2, lineStyle: 'dashed', fill: 0.12 })
+  })
+  it('survives storage, and drops what it does not know', () => {
+    const d = createDrawing('rect', points, { color: '#ff7ac6', color2: '#a78bfa', fill: 0, ends: 'both' })
+    expect(normalizeDrawings([d])).toEqual([d])
+    expect(normalizeDrawings([{ ...d, color2: 'red', fill: 9, ends: 'x' }])[0]).toMatchObject({ color2: null, fill: 0.12, ends: 'none' })
+  })
+  it('offers each tool only what it can use', () => {
+    for (const t of TOOLS) expect(Array.isArray(styleOptions(t.id))).toBe(true)
+    expect(styleOptions('measure')).toEqual([])
+    expect(styleOptions(null)).toContain('color')
+  })
+  it('can pair any blend it offers, and rank any level', () => {
+    for (const g of DRAWING_GRADIENTS) for (const c of g.colors) expect(DRAWING_COLORS).toContain(c)
+    expect([...FIB_PRIORITY].sort((a, b) => a - b)).toEqual(FIB_LEVELS.map((l) => l.level))
+  })
+})
+
+describe('labels', () => {
+  const items = (...ys) => ys.map((y, rank) => ({ y, rank }))
+  const apart = (out, gap) => out.every((l, i) => !i || l.at - out[i - 1].at >= gap - 1e-9)
+  it('stay on what they name when there is room', () => {
+    expect(spreadLabels(items(10, 50, 90), 17, 0, 200).map((l) => l.at)).toEqual([10, 50, 90])
+  })
+  it('never overlap and never leave the plot', () => {
+    for (const ys of [[50, 52, 54], [0, 1, 2, 3], [198, 199, 200], [10, 20, 100, 101, 180, 199], [5, 400, -80]]) {
+      const out = spreadLabels(items(...ys), 17, 0, 200)
+      expect(apart(out, 17)).toBe(true)
+      expect(out.every((l) => l.at >= -1e-9 && l.at <= 200 + 1e-9)).toBe(true)
+    }
+  })
+  it('give up the least important first', () => {
+    const out = spreadLabels(items(...Array.from({ length: 10 }, (_, i) => 100 + i)), 17, 0, 200)
+    expect(out.length).toBeLessThan(10)
+    expect(out.map((l) => l.rank).sort()).toEqual(out.map((_, i) => i))
+    expect(spreadLabels([], 17, 0, 200)).toEqual([])
   })
 })
 

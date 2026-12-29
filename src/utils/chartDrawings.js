@@ -67,6 +67,49 @@ export const FIB_LEVELS = [
 /** The ones a new drawing starts with; the rest are a press away. */
 export const DEFAULT_FIB = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618, 2.618, 3.618, 4.236]
 
+/** Between these is where a pullback most often turns, so it is lit apart. */
+export const GOLDEN_ZONE = [0.5, 0.618]
+
+/** Which levels keep their label when there is no room for them all. */
+export const FIB_PRIORITY = [0.618, 0, 1, 0.5, 0.382, 1.618, 0.786, 0.236, 2.618, 2, 1.272, 3.618, 4.236]
+
+/**
+ * Give each label a height of its own, near the thing it names.
+ *
+ * `items` have a `y` and a `rank`, low being the ones to keep. When they cannot
+ * all fit between `min` and `max` without straying, the least important go; the
+ * rest are pushed apart just enough, and come back top to bottom with `at`.
+ */
+export function spreadLabels(items, gap, min, max) {
+  if (!items.length || max < min) return []
+  const ys = items.map((i) => Math.min(max, Math.max(min, i.y)))
+  // Half a label past either end is as far as one may wander.
+  const room = Math.min(max - min, Math.max(...ys) - Math.min(...ys) + gap * 2)
+  const kept = [...items]
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, Math.floor(room / gap) + 1)
+    .sort((a, b) => a.y - b.y)
+    .map((i) => ({ ...i, at: Math.min(max, Math.max(min, i.y)) }))
+
+  // Runs that touch become one block, centred on where its members wanted to be.
+  const blocks = []
+  for (const item of kept) {
+    let block = { items: [item], sum: item.at, from: item.at }
+    while (blocks.length) {
+      const last = blocks.at(-1)
+      if (last.from + last.items.length * gap <= block.from) break
+      blocks.pop()
+      // Each wanted place, less its offset in the block, is a vote for the top.
+      const sum = last.sum + block.sum - block.items.length * last.items.length * gap
+      const joined = [...last.items, ...block.items]
+      const from = Math.max(min, Math.min(max - (joined.length - 1) * gap, sum / joined.length))
+      block = { items: joined, sum, from }
+    }
+    blocks.push(block)
+  }
+  return blocks.flatMap((b) => b.items.map((item, i) => ({ ...item, at: b.from + i * gap })))
+}
+
 export const isFib = (tool) => tool === 'fib' || tool === 'fibext'
 
 function fibChoice(raw) {
@@ -169,9 +212,74 @@ export const LINE_STYLES = [
   { id: 'dotted', label: 'Dotted', dash: [2, 3] },
 ]
 
-export const DRAWING_COLORS = ['#00e5ff', '#fbbf24', '#00ff9d', '#f43f5e', '#a78bfa', '#e2e8f0']
+export const DRAWING_COLORS = [
+  '#00e5ff', '#3ba9ff', '#a78bfa', '#ff7ac6', '#f43f5e', '#fb923c',
+  '#fbbf24', '#c6ff3d', '#00ff9d', '#2dd4bf', '#e2e8f0', '#7c8b99',
+]
+
+/** Pairs a line can run between, first point to second. */
+export const DRAWING_GRADIENTS = [
+  { label: 'Pulse', colors: ['#00e5ff', '#a78bfa'] },
+  { label: 'Mint', colors: ['#00ff9d', '#00e5ff'] },
+  { label: 'Orchid', colors: ['#ff7ac6', '#a78bfa'] },
+  { label: 'Ember', colors: ['#fbbf24', '#f43f5e'] },
+  { label: 'Deep', colors: ['#3ba9ff', '#2dd4bf'] },
+  { label: 'Solar', colors: ['#c6ff3d', '#fb923c'] },
+]
+
+/** How solid the inside of a shape is. */
+export const FILLS = [
+  { label: 'None', value: 0 },
+  { label: 'Light', value: 0.12 },
+  { label: 'Medium', value: 0.22 },
+  { label: 'Strong', value: 0.36 },
+]
+
+export const LINE_ENDS = [
+  { id: 'none', label: 'Plain' },
+  { id: 'arrow', label: 'Arrow' },
+  { id: 'both', label: 'Both ends' },
+]
+
+/** What can be changed about each tool. A ruler's colour is its direction. */
+const STYLED = {
+  trend: ['color', 'width', 'line', 'ends'],
+  ray: ['color', 'width', 'line'],
+  hline: ['color', 'width', 'line'],
+  vline: ['color', 'width', 'line'],
+  channel: ['color', 'width', 'line', 'fill'],
+  rect: ['color', 'width', 'line', 'fill'],
+  text: ['color'],
+  fib: ['width', 'fill', 'levels'],
+  fibext: ['width', 'fill', 'levels'],
+  long: ['fill'],
+  short: ['fill'],
+  measure: [],
+}
+export const styleOptions = (tool) => STYLED[tool] || ['color', 'width', 'line', 'fill', 'ends']
 
 export const DEFAULT_COLOR = DRAWING_COLORS[0]
+
+/** What a new drawing looks like until it is told otherwise. */
+export const DEFAULT_STYLE = {
+  color: DRAWING_GRADIENTS[0].colors[0],
+  color2: DRAWING_GRADIENTS[0].colors[1],
+  width: 1.5,
+  lineStyle: 'solid',
+  fill: 0.12,
+  ends: 'none',
+  levels: DEFAULT_FIB,
+}
+
+/** A style with anything missing or unknown put right. Older drawings have one colour. */
+const fitStyle = (raw) => ({
+  color: DRAWING_COLORS.includes(raw.color) ? raw.color : DEFAULT_COLOR,
+  color2: DRAWING_COLORS.includes(raw.color2) ? raw.color2 : null,
+  width: LINE_WIDTHS.includes(raw.width) ? raw.width : 1.5,
+  lineStyle: LINE_STYLES.some((l) => l.id === raw.lineStyle) ? raw.lineStyle : 'solid',
+  fill: FILLS.some((f) => f.value === raw.fill) ? raw.fill : 0.12,
+  ends: LINE_ENDS.some((e) => e.id === raw.ends) ? raw.ends : 'none',
+})
 
 /** How close a click must be, in pixels, to land on a drawing. */
 export const HIT_TOLERANCE = 7
@@ -184,9 +292,7 @@ export function createDrawing(tool, points, style = {}) {
     id: `d${Date.now().toString(36)}${seq}`,
     tool,
     points,
-    color: style.color || DEFAULT_COLOR,
-    width: style.width || 1.5,
-    lineStyle: style.lineStyle || 'solid',
+    ...fitStyle(style),
     ...(tool === 'text' ? { text: 'Note' } : {}),
     ...(isFib(tool) ? { levels: fibChoice(style.levels) } : {}),
   }
@@ -306,9 +412,7 @@ export function normalizeDrawings(raw) {
       id,
       tool: d.tool,
       points,
-      color: DRAWING_COLORS.includes(d.color) ? d.color : DEFAULT_COLOR,
-      width: LINE_WIDTHS.includes(d.width) ? d.width : 1.5,
-      lineStyle: LINE_STYLES.some((l) => l.id === d.lineStyle) ? d.lineStyle : 'solid',
+      ...fitStyle(d),
       ...(isFib(d.tool) ? { levels: fibChoice(d.levels) } : {}),
       ...(d.tool === 'text' ? { text: String(d.text ?? '').slice(0, MAX_NOTE) || 'Note' } : {}),
     })

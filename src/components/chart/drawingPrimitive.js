@@ -14,20 +14,15 @@
  * second while a line is being dragged.
  */
 
-import {
-  LINE_STYLES,
-  channelOffset,
-  fibPrices,
-  fibSpan,
-  isFib,
-  logicalAtTime,
-  measureStats,
-  noteBox,
-  positionStats,
-} from '../../utils/chartDrawings'
-import { formatDuration } from '../../utils/chartFormat'
+import { hitTest, isFib, logicalAtTime } from '../../utils/chartDrawings'
+import { barScale } from '../../utils/chartScale'
+import { GAIN, LOSS, paintDrawing } from './drawingPaint'
 
-const HANDLE_RADIUS = 4
+/** How long the light that greets a new drawing takes to cross it. */
+const BEAT_MS = 620
+
+/** Above this many levels the scale would be all tags and no figures. */
+const MAX_TAGS = 12
 
 /**
  * Where a stored anchor sits on screen right now.
@@ -40,32 +35,13 @@ const HANDLE_RADIUS = 4
  * going and only its visible part is drawn.
  */
 export function makeProjector({ chart, series, candles }) {
-  const timeScale = chart.timeScale()
-
-  /*
-   * Logical position to pixel, computed rather than asked for.
-   *
-   * `logicalToCoordinate` is the obvious call and returns 0 for every
-   * fractional input - it wants a whole bar index, so every anchor collapsed
-   * onto the left edge while its price coordinate stayed perfectly correct.
-   * The visible range and the scale's width give the mapping directly, and it
-   * is the exact inverse of the one the pointer handlers use to read a
-   * position in, so a point drawn at a pixel projects back to that pixel.
-   */
-  const range = timeScale.getVisibleLogicalRange()
-  const width = timeScale.width()
-  const span = range ? range.to - range.from : 0
+  const bars = barScale(chart.timeScale())
 
   return (point) => {
     const logical = logicalAtTime(candles, point.time)
-    if (logical === null) return null
-
+    if (logical === null || !bars) return null
     const y = series.priceToCoordinate(point.price)
-    if (y === null) return null
-
-    if (!range || !(span > 0) || !(width > 0)) return null
-
-    return { x: ((logical - range.from) / span) * width, y }
+    return y === null ? null : { x: bars.xAt(logical), y }
   }
 }
 
@@ -86,263 +62,6 @@ export function priceView(series, scale = 1) {
   }
 }
 
-/** Where a ray from `a` through `b` leaves the plot, whichever way it points. */
-function extendRay(a, b, { width, height }) {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  if (dx === 0) return { x: b.x, y: dy === 0 ? b.y : dy > 0 ? height : 0 }
-  const x = dx > 0 ? Math.max(width, b.x) : Math.min(0, b.x)
-  return { x, y: b.y + (dy / dx) * (x - b.x) }
-}
-
-function strokeLine(ctx, a, b, color, width, dash = null) {
-  ctx.save()
-  ctx.strokeStyle = color
-  ctx.lineWidth = width
-  ctx.lineCap = 'round'
-  if (dash) ctx.setLineDash(dash)
-  ctx.beginPath()
-  ctx.moveTo(a.x, a.y)
-  ctx.lineTo(b.x, b.y)
-  ctx.stroke()
-  ctx.restore()
-}
-
-function drawHandles(ctx, points, color) {
-  ctx.save()
-  for (const p of points) {
-    ctx.beginPath()
-    ctx.arc(p.x, p.y, HANDLE_RADIUS, 0, Math.PI * 2)
-    ctx.fillStyle = '#0b0f18'
-    ctx.fill()
-    ctx.lineWidth = 1.5
-    ctx.strokeStyle = color
-    ctx.stroke()
-  }
-  ctx.restore()
-}
-
-const FONT = "'JetBrains Mono', ui-monospace, monospace"
-const READOUT_HEIGHT = 46
-const GAIN = '#00ff9d'
-const LOSS = '#f43f5e'
-
-function boxOf(a, b) {
-  return {
-    x: Math.min(a.x, b.x),
-    y: Math.min(a.y, b.y),
-    w: Math.abs(b.x - a.x),
-    h: Math.abs(b.y - a.y),
-  }
-}
-
-function fillBox(ctx, a, b, color, alpha) {
-  const r = boxOf(a, b)
-  ctx.save()
-  ctx.globalAlpha = alpha
-  ctx.fillStyle = color
-  ctx.fillRect(r.x, r.y, r.w, r.h)
-  ctx.restore()
-}
-
-function strokeBox(ctx, a, b, color, width, dash) {
-  const r = boxOf(a, b)
-  ctx.save()
-  ctx.strokeStyle = color
-  ctx.lineWidth = width
-  if (dash) ctx.setLineDash(dash)
-  ctx.strokeRect(r.x, r.y, r.w, r.h)
-  ctx.restore()
-}
-
-/**
- * A label that stays on the plot.
- *
- * Drawings run off the edges all the time; a figure that goes with them is one
- * the reader has to scroll to find.
- */
-function pill(ctx, text, x, y, { color = '#e2e8f0', bg = 'rgba(8,11,17,0.88)', align = 'left', size }) {
-  ctx.save()
-  ctx.font = `600 11px ${FONT}`
-  ctx.textBaseline = 'middle'
-  const w = ctx.measureText(text).width + 12
-  let left = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x
-  left = Math.max(4, Math.min(size.width - w - 4, left))
-  // Below the readouts, which would otherwise print through it.
-  const top = Math.max(READOUT_HEIGHT, Math.min(size.height - 22, y - 9))
-  ctx.fillStyle = bg
-  ctx.beginPath()
-  ctx.roundRect(left, top, w, 18, 5)
-  ctx.fill()
-  ctx.fillStyle = color
-  ctx.fillText(text, left + 6, top + 9.5)
-  ctx.restore()
-}
-
-const percent = (share) => `${(share * 100).toFixed(2)}%`
-
-function paintNote(ctx, drawing, at, selected) {
-  const box = noteBox(drawing.text, at)
-  ctx.save()
-  ctx.font = `600 12px ${FONT}`
-  ctx.textBaseline = 'middle'
-  ctx.fillStyle = 'rgba(8,11,17,0.88)'
-  ctx.strokeStyle = drawing.color
-  ctx.lineWidth = selected ? 1.8 : 1
-  ctx.beginPath()
-  ctx.roundRect(box.x, box.y, box.width, box.height, 6)
-  ctx.fill()
-  ctx.stroke()
-  ctx.fillStyle = drawing.color
-  ctx.fillText(drawing.text, box.x + 8, box.y + box.height / 2 + 0.5)
-  ctx.restore()
-}
-
-function paintFib(ctx, drawing, pts, lineWidth, env) {
-  const levels = fibPrices(drawing.tool, drawing.points, drawing.levels)
-    .map((l) => ({ ...l, y: env.yAt(l.price) }))
-    .filter((l) => l.y !== null)
-  const { from, to } = fibSpan(pts)
-
-  levels.forEach((l, i) => {
-    const next = levels[i + 1]
-    if (next) fillBox(ctx, { x: from, y: l.y }, { x: to, y: next.y }, next.color, 0.07)
-  })
-
-  ctx.save()
-  ctx.font = `600 10.5px ${FONT}`
-  ctx.textBaseline = 'bottom'
-  // Text nearer than a line's height is a smudge; the nearer level gives way.
-  let lastY = null
-  for (const l of levels) {
-    strokeLine(ctx, { x: from, y: l.y }, { x: to, y: l.y }, l.color, Math.max(1, lineWidth - 0.5))
-    if (lastY !== null && Math.abs(l.y - lastY) < 12) continue
-    lastY = l.y
-    const text = `${l.level}  ${env.format(l.price)}`
-    const x = Math.max(4, from + 4)
-    // Outlined, because it is usually printed on top of candles.
-    ctx.strokeStyle = 'rgba(8,11,17,0.9)'
-    ctx.lineWidth = 3.5
-    ctx.lineJoin = 'round'
-    ctx.strokeText(text, x, l.y - 2)
-    ctx.fillStyle = l.color
-    ctx.fillText(text, x, l.y - 2)
-  }
-  ctx.restore()
-}
-
-function paintMeasure(ctx, drawing, pts, env, size) {
-  const { change, pct, bars, seconds, volume } = measureStats(drawing.points, env.candles)
-  const color = change >= 0 ? GAIN : LOSS
-  fillBox(ctx, pts[0], pts[1], color, 0.14)
-  strokeBox(ctx, pts[0], pts[1], color, 1, null)
-
-  const mid = (pts[0].x + pts[1].x) / 2
-  const traded = env.formatVolume(volume)
-  const lines = traded ? 3 : 2
-  const edge = change >= 0 ? pts[1].y - 13 - (lines - 1) * 19 : pts[1].y + 16
-  const sign = change >= 0 ? '+' : '−'
-  pill(ctx, `${sign}${Math.abs(pct ?? 0).toFixed(2)}%  ${sign}${env.format(Math.abs(change))}`, mid, edge, {
-    color, align: 'center', size,
-  })
-  const count = bars === null ? '' : `${bars} bars, `
-  pill(ctx, `${count}${formatDuration(seconds)}`, mid, edge + 19, { align: 'center', size })
-  if (traded) pill(ctx, `Volume ${traded}`, mid, edge + 38, { align: 'center', size })
-}
-
-function paintPosition(ctx, drawing, pts, env, size) {
-  const [entry, target, stop] = pts
-  const { reward, risk, ratio } = positionStats(drawing.points)
-  const corner = { x: target.x, y: entry.y }
-
-  fillBox(ctx, { x: entry.x, y: target.y }, corner, GAIN, 0.16)
-  fillBox(ctx, { x: entry.x, y: stop.y }, corner, LOSS, 0.16)
-  strokeLine(ctx, { x: entry.x, y: target.y }, target, GAIN, 1.5)
-  strokeLine(ctx, { x: entry.x, y: stop.y }, stop, LOSS, 1.5)
-  strokeLine(ctx, entry, corner, '#e2e8f0', 1.2)
-
-  const mid = (entry.x + target.x) / 2
-  const away = target.y < entry.y ? -1 : 1
-  pill(ctx, `Target ${env.format(drawing.points[1].price)}  +${percent(reward)}`, mid, target.y + away * 12, {
-    color: GAIN, align: 'center', size,
-  })
-  pill(ctx, `Stop ${env.format(drawing.points[2].price)}  −${percent(risk)}`, mid, stop.y - away * 12, {
-    color: LOSS, align: 'center', size,
-  })
-  pill(ctx, ratio === null ? 'No risk set' : `Reward ${ratio.toFixed(2)} : 1 risk`, mid, entry.y, {
-    align: 'center', size,
-  })
-}
-
-/** The points each shape needs before there is anything to draw. */
-const MIN_POINTS = { hline: 1, vline: 1, text: 1, long: 3, short: 3 }
-
-/**
- * Paint one drawing. Shared by the saved set and the one being drawn.
- *
- * The guard is not defensive padding: a shape mid-draw has fewer points than
- * its finished form, so between the first click and the second a trend line
- * arrives here with one. Reaching for the missing second point threw inside
- * the library's own render loop, which took the whole page down rather than
- * skipping a frame.
- */
-function paint(ctx, drawing, pts, size, selected, ghost, env) {
-  const { width, height } = size
-  if (pts.length < (MIN_POINTS[drawing.tool] ?? 2)) return
-
-  const color = drawing.color
-  const lineWidth = (drawing.width || 1.5) + (selected ? 0.8 : 0)
-  // A shape being placed is always dashed, whatever style it will end up with.
-  const dash = ghost ? [5, 4] : LINE_STYLES.find((l) => l.id === drawing.lineStyle)?.dash || null
-
-  if (drawing.tool === 'hline') {
-    strokeLine(ctx, { x: 0, y: pts[0].y }, { x: width, y: pts[0].y }, color, lineWidth, dash)
-  } else if (drawing.tool === 'ray') {
-    strokeLine(ctx, pts[0], extendRay(pts[0], pts[1], size), color, lineWidth, dash)
-  } else if (drawing.tool === 'channel') {
-    strokeLine(ctx, pts[0], pts[1], color, lineWidth, dash)
-
-    if (pts[2]) {
-      const offset = channelOffset(pts)
-      const a2 = { x: pts[0].x, y: pts[0].y + offset }
-      const b2 = { x: pts[1].x, y: pts[1].y + offset }
-      strokeLine(ctx, a2, b2, color, lineWidth, dash)
-
-      // A wash between the rails, so the channel reads as a band.
-      ctx.save()
-      ctx.globalAlpha = 0.1
-      ctx.fillStyle = color
-      ctx.beginPath()
-      ctx.moveTo(pts[0].x, pts[0].y)
-      ctx.lineTo(pts[1].x, pts[1].y)
-      ctx.lineTo(b2.x, b2.y)
-      ctx.lineTo(a2.x, a2.y)
-      ctx.closePath()
-      ctx.fill()
-      ctx.restore()
-    }
-  } else if (drawing.tool === 'vline') {
-    strokeLine(ctx, { x: pts[0].x, y: 0 }, { x: pts[0].x, y: height }, color, lineWidth, dash)
-  } else if (drawing.tool === 'text') {
-    paintNote(ctx, drawing, pts[0], selected)
-  } else if (drawing.tool === 'rect') {
-    fillBox(ctx, pts[0], pts[1], color, 0.12)
-    strokeBox(ctx, pts[0], pts[1], color, lineWidth, dash)
-  } else if (drawing.tool === 'measure') {
-    paintMeasure(ctx, drawing, pts, env, size)
-  } else if (drawing.tool === 'long' || drawing.tool === 'short') {
-    paintPosition(ctx, drawing, pts, env, size)
-  } else if (isFib(drawing.tool)) {
-    strokeLine(ctx, pts[0], pts[1], color, 1, [4, 4])
-    if (pts[2]) strokeLine(ctx, pts[1], pts[2], color, 1, [4, 4])
-    paintFib(ctx, drawing, pts, lineWidth, env)
-  } else {
-    strokeLine(ctx, pts[0], pts[1], color, lineWidth, dash)
-  }
-
-  if (selected) drawHandles(ctx, pts, color)
-}
-
 /**
  * A primitive rendering every drawing on the pane.
  *
@@ -353,6 +72,20 @@ export function createDrawingPrimitive(stateRef) {
   let chart = null
   let series = null
   let requestUpdate = null
+  let hovered = null
+  let beat = null
+
+  /** How far along the light is on this drawing, asking for the next frame if so. */
+  const beatOf = (id) => {
+    if (beat?.id !== id) return null
+    const t = (performance.now() - beat.from) / BEAT_MS
+    if (t >= 1) {
+      beat = null
+      return null
+    }
+    requestAnimationFrame(() => requestUpdate?.())
+    return t
+  }
 
   const renderer = {
     draw(target) {
@@ -375,12 +108,19 @@ export function createDrawingPrimitive(stateRef) {
           format: (price) => state.format(price * state.scale),
           candles: state.candles,
           formatVolume: state.formatVolume,
+          // Cards stay under the readouts, which would print through them.
+          top: Math.min(state.clearTop?.() ?? 46, mediaSize.height * 0.45),
         }
 
-        for (const d of state.hidden ? [] : state.drawings) {
+        // The one in hand goes last, so its card is over its neighbours.
+        const order = state.hidden ? [] : [...state.drawings].sort(
+          (a, b) => (a.id === state.selectedId) - (b.id === state.selectedId)
+        )
+        for (const d of order) {
           const pts = d.points.map(project)
           if (pts.some((p) => !p)) continue
-          paint(ctx, d, pts, mediaSize, d.id === state.selectedId, false, env)
+          const mode = d.id === state.selectedId ? 'selected' : d.id === hovered ? 'hover' : 'rest'
+          paintDrawing(ctx, d, pts, mediaSize, mode, env, beatOf(d.id))
         }
 
         /*
@@ -395,7 +135,7 @@ export function createDrawingPrimitive(stateRef) {
           const live = draft.preview ? [...draft.points, draft.preview] : draft.points
           const pts = live.map(project)
           if (!pts.some((p) => !p)) {
-            paint(ctx, { ...draft, points: live }, pts, mediaSize, false, true, env)
+            paintDrawing(ctx, { ...draft, points: live }, pts, mediaSize, 'ghost', env)
           }
         }
       })
@@ -405,6 +145,21 @@ export function createDrawingPrimitive(stateRef) {
   const paneView = {
     renderer: () => renderer,
     zOrder: () => 'top',
+  }
+
+  /** A tag on the price or time scale, in the drawing's own colour. */
+  const tag = (text, color, coordinate) => ({
+    text: () => text,
+    textColor: () => '#04121a',
+    backColor: () => color,
+    coordinate: () => coordinate ?? -100,
+    visible: () => coordinate !== null,
+    tickVisible: () => false,
+  })
+
+  const visibleDrawings = () => {
+    const state = stateRef.current
+    return !chart || !series || !state || state.hidden ? [] : state.drawings
   }
 
   return {
@@ -419,8 +174,59 @@ export function createDrawingPrimitive(stateRef) {
       requestUpdate = null
     },
     paneViews: () => [paneView],
+
+    /** Price levels are always tagged; anything else while it is selected. */
+    priceAxisViews: () => {
+      const { scale, selectedId, format } = stateRef.current
+      const marks = visibleDrawings().flatMap((d) => {
+        // In the colour the line has where it meets the scale.
+        if (d.tool === 'hline') return [[d.points[0].price, d.color2 || d.color]]
+        if (d.id !== selectedId || d.tool === 'vline' || d.tool === 'text') return []
+        if (d.tool === 'long' || d.tool === 'short') {
+          return d.points.map((p, i) => [p.price, ['#e2e8f0', GAIN, LOSS][i]])
+        }
+        if (isFib(d.tool) || d.tool === 'measure') return d.points.map((p) => [p.price, '#e2e8f0'])
+        return d.points.slice(0, 2).map((p, i) => [p.price, (i && d.color2) || d.color])
+      })
+      return marks
+        .slice(-MAX_TAGS)
+        .map(([price, color]) => tag(format(price * scale), color, series.priceToCoordinate(price * scale)))
+    },
+    timeAxisViews: () => {
+      const drawings = visibleDrawings().filter((d) => d.tool === 'vline')
+      if (!drawings.length) return []
+      const project = makeProjector({
+        chart, series: priceView(series, stateRef.current.scale), candles: stateRef.current.candles,
+      })
+      return drawings.slice(-MAX_TAGS).map((d) =>
+        tag(stateRef.current.formatTime(Math.round(d.points[0].time)), d.color2 || d.color, project(d.points[0])?.x ?? null)
+      )
+    },
+
+    /** Lights the drawing under the pointer, and says it can be picked up. */
+    hitTest(x, y) {
+      const state = stateRef.current
+      const project = makeProjector({ chart, series: priceView(series, state.scale), candles: state.candles })
+      const hit = state.busy ? null : hitTest(visibleDrawings(), x, y, project)
+      this.hover(hit?.drawing.id ?? null)
+      return hit && {
+        cursorStyle: hit.handle === null ? 'pointer' : 'grab', externalId: hit.drawing.id, zOrder: 'top',
+      }
+    },
+    hover(id) {
+      if (hovered === id) return
+      hovered = id
+      requestUpdate?.()
+    },
+
     updateAllViews: () => {},
     /** Called by the owner when the drawing state changes. */
     refresh: () => requestUpdate?.(),
+    /** Run the light once along a drawing that has just been placed. */
+    greet(id) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      beat = { id, from: performance.now() }
+      requestUpdate?.()
+    },
   }
 }

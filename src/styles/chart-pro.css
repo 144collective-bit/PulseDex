@@ -73,7 +73,7 @@
 .chart-switch[aria-checked='true'] i { background: rgba(0, 229, 255, 0.35); }
 .chart-switch[aria-checked='true'] i::after { background: var(--pulse-cyan); transform: translateX(10px); }
 
-:is(.chart-unit button, .chart-switch, .chart-menu-btn, .chart-hint button, .chart-latest):focus-visible {
+:is(.chart-unit button, .chart-switch, .chart-menu-btn, .chart-latest):focus-visible {
   outline: 2px solid var(--pulse-cyan);
   outline-offset: 1px;
 }
@@ -120,20 +120,6 @@
 /* --------------------------------------------------------------------------
    Rail and menus
    -------------------------------------------------------------------------- */
-/* Shrinks to the chart's height before it resorts to scrolling. */
-#root .chart-draw-rail > * { flex: 0 1 36px; min-height: 27px; }
-#root .chart-draw-rail > .cdr-sep { flex: 0 0 1px; min-height: 1px; margin: 3px 0; }
-#root .chart-draw-rail .cdr-btn { height: auto; }
-.cdr-group { position: relative; display: flex; width: 100%; flex-shrink: 0; }
-.cdr-more {
-  position: absolute;
-  right: 8px;
-  bottom: 7px;
-  border: 3px solid transparent;
-  border-right-color: currentColor;
-  border-bottom-color: currentColor;
-  opacity: 0.55;
-}
 
 .chart-menu-panel { max-height: min(540px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain; }
 
@@ -188,7 +174,7 @@
 }
 :is(.cmp-field, .cmp-add, .study-alert) input:focus { border-color: var(--pulse-cyan); outline: none; }
 .cmp-choice { display: flex; gap: 3px; }
-:is(.cmp-choice, .cdr-levels, .study-alert) button {
+:is(.cmp-choice, .study-alert) button {
   min-height: 24px;
   padding: 0 8px;
   font-size: 10.5px;
@@ -214,12 +200,8 @@
 }
 .cmp-add button:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); cursor: default; }
 
-/* Which Fibonacci levels are drawn, each lit in its own colour. */
-.cdr-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 3px 8px 6px; }
-.cdr-levels button { padding: 0 2px; font-family: var(--font-mono); opacity: 0.55; }
-.cdr-levels button[aria-pressed='true'] { color: var(--level); background: color-mix(in srgb, var(--level) 16%, transparent); opacity: 1; }
 
-:is(.cmp-tune, .cmp-choice button, .cdr-levels button, .cmp-add button, .study-alert button):focus-visible {
+:is(.cmp-tune, .cmp-choice button, .cmp-add button, .study-alert button):focus-visible {
   outline: 2px solid var(--pulse-cyan);
   outline-offset: -2px;
 }
@@ -227,53 +209,6 @@
 /* --------------------------------------------------------------------------
    On the plot
    -------------------------------------------------------------------------- */
-.chart-hint {
-  position: absolute;
-  bottom: 38px;
-  left: 50%;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: calc(100% - 24px);
-  padding: 5px 6px 5px 12px;
-  font-size: 11.5px;
-  white-space: nowrap;
-  color: var(--text-secondary);
-  background: rgba(12, 17, 26, 0.94);
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-  transform: translateX(-50%);
-}
-.chart-hint strong { color: var(--text-primary); }
-.chart-hint span { overflow: hidden; text-overflow: ellipsis; }
-.chart-hint button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
-  border: none;
-  border-radius: 7px;
-  cursor: pointer;
-}
-.chart-hint button:hover { color: var(--text-primary); }
-.chart-hint input {
-  width: 190px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 8px;
-  font-size: 13px;
-  color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 7px;
-}
-
 .chart-notes { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .chart-notes p {
   display: flex;
@@ -416,28 +351,13 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   /* 16px, or iOS zooms the page to it. */
   :is(.cmp-field, .cmp-add, .study-alert) input, body .price-alert-panel .study-alert input { height: 36px; font-size: 16px; }
   .cmp-field { font-size: 12.5px; }
-  :is(.cmp-choice, .cdr-levels, .study-alert) button { min-height: 36px; font-size: 12px; }
+  :is(.cmp-choice, .study-alert) button { min-height: 36px; font-size: 12px; }
   .cmp-add button { width: 36px; }
-  #root .chart-hint input { font-size: 16px; }
 }
 
 @media (max-width: 560px) {
   #root .chart-draw-toggle { display: inline-flex; }
   #root .pair-chart-body { flex-direction: column; }
-  #root .pair-chart-body.has-tools .chart-draw-rail {
-    display: flex;
-    flex-direction: row;
-    width: 100%;
-    height: 44px;
-    overflow: auto hidden;
-    border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  #root .pair-chart-body.has-tools :is(.cdr-group, .cdr-style) { width: auto; }
-  #root .pair-chart-body.has-tools .chart-draw-rail > * { flex: 0 0 auto; }
-  #root .pair-chart-body.has-tools .cdr-btn { width: 40px; height: 43px; border-left: none; }
-  #root .pair-chart-body.has-tools .cdr-sep { width: 1px; height: 22px; margin: auto 3px; flex-shrink: 0; }
-  #root .chart-hint { bottom: 34px; }
 }
 
 @media (max-width: 768px) {
