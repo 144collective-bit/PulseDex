@@ -10,6 +10,17 @@ import {
 import TokenLogo from './TokenLogo'
 import { formatCryptoPrice, formatUsd } from '../utils/formatters'
 
+/** One window's move. A window with no trades has no move, which is not +0%. */
+function IntervalChange({ value }) {
+  if (value === null || value === undefined) return <span className="interval-val text-muted">—</span>
+  const tone = value > 0 ? 'text-pulse-green' : value < 0 ? 'text-pulse-red' : 'text-muted'
+  return (
+    <span className={`interval-val ${tone}`}>
+      {value > 0 ? '+' : ''}{value}%
+    </span>
+  )
+}
+
 export default function PairHeader({ pair, isStarred, onToggleStar }) {
   const [copiedToken, setCopiedToken] = useState(false)
   const [copiedPair, setCopiedPair] = useState(false)
@@ -178,27 +189,19 @@ export default function PairHeader({ pair, isStarred, onToggleStar }) {
         <div className="metric-box-intervals">
           <div className="interval-item">
             <span className="interval-tag">5M</span>
-            <span className={`interval-val ${(pair.priceChange?.m5 || 0) >= 0 ? 'text-pulse-green' : 'text-pulse-red'}`}>
-              {(pair.priceChange?.m5 || 0) >= 0 ? '+' : ''}{pair.priceChange?.m5 || 0}%
-            </span>
+            <IntervalChange value={pair.priceChange?.m5} />
           </div>
           <div className="interval-item">
             <span className="interval-tag">1H</span>
-            <span className={`interval-val ${(pair.priceChange?.h1 || 0) >= 0 ? 'text-pulse-green' : 'text-pulse-red'}`}>
-              {(pair.priceChange?.h1 || 0) >= 0 ? '+' : ''}{pair.priceChange?.h1 || 0}%
-            </span>
+            <IntervalChange value={pair.priceChange?.h1} />
           </div>
           <div className="interval-item">
             <span className="interval-tag">6H</span>
-            <span className={`interval-val ${(pair.priceChange?.h6 || 0) >= 0 ? 'text-pulse-green' : 'text-pulse-red'}`}>
-              {(pair.priceChange?.h6 || 0) >= 0 ? '+' : ''}{pair.priceChange?.h6 || 0}%
-            </span>
+            <IntervalChange value={pair.priceChange?.h6} />
           </div>
           <div className="interval-item">
             <span className="interval-tag">24H</span>
-            <span className={`interval-val ${priceChange >= 0 ? 'text-pulse-green' : 'text-pulse-red'}`}>
-              {priceChange >= 0 ? '+' : ''}{priceChange}%
-            </span>
+            <IntervalChange value={pair.priceChange?.h24} />
           </div>
         </div>
 

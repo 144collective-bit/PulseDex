@@ -186,7 +186,8 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
           <Search size={18} className="search-icon-dim" />
           <input
             type="text"
-            placeholder="Search by token name, ticker symbol (e.g. HEX, PLSX, INC), or 0x contract address..."
+            placeholder="Name, symbol or 0x address"
+            aria-label="Search tokens by name, symbol or contract address"
             value={searchQuery}
             onChange={handleSearchChange}
             className="explorer-search-input font-mono"

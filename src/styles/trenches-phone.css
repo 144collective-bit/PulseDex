@@ -100,6 +100,26 @@
     transform: translateX(-50%);
   }
 
+  /* What arrived there since it was last open. Pinned to the corner so a tab
+     never changes width, or moves its label, as the number does. */
+  .trench-tab-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    letter-spacing: 0;
+    color: #05080f;
+    background: var(--tab-accent);
+    border-radius: 8px;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--tab-accent) 45%, transparent);
+    animation: trenchCountIn 0.22s ease-out;
+  }
+
   .trench-tab:focus-visible {
     outline: 2px solid var(--pulse-cyan);
     outline-offset: -2px;
@@ -353,14 +373,19 @@
   }
 
   @media (max-width: 360px) {
-    .trenches-live-page .trenches-board .trench-row { gap: 3px 9px; padding-left: 10px; }
+    .trenches-live-page .trenches-board .trench-row {
+      gap: 3px 8px;
+      grid-template-columns: 40px minmax(0, 1fr) auto 28px;
+      padding-left: 10px;
+    }
+    .trenches-live-page .trenches-board .tr-star { width: 28px; }
+    .trenches-live-page .trenches-board .tr-meta { font-size: 10.5px; gap: 3px; letter-spacing: -0.02em; }
+    .trenches-live-page .trenches-board .tr-price { font-size: 13px; }
+    /* A line of its own for a tally the column headings already carry. */
+    .trenches-live-page .trench-filter-bar .tfb-showing { display: none; }
     .trenches-live-page .trenches-board .tr-name,
     .trenches-live-page .trenches-board .trench-column .tr-ath { display: none; }
     .trenches-live-page .trench-sort-label { display: none; }
-    .trenches-live-page .tape-maker,
-    .trenches-live-page .trench-col-labels.is-tape > :nth-child(4) { display: none; }
-    .trenches-live-page .trench-col-labels.is-tape,
-    .trenches-live-page .tape-row { grid-template-columns: 40px minmax(0, 1fr) 66px 34px; }
     /* Whatever still cannot fit fades rather than being cut mid-digit. */
     .trenches-live-page .trenches-board .tr-meta {
       -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 14px), transparent);
@@ -414,6 +439,15 @@
     padding-right: 14px;
   }
 
+  /* On a phone the wallet goes, not the token: with both, names were cut to
+     two letters. The transaction is a tap away in the token's own panel. */
+  @media (max-width: 560px) {
+    .trenches-live-page .tape-maker,
+    .trenches-live-page .trench-col-labels.is-tape > :nth-child(4) { display: none; }
+    .trenches-live-page .trench-col-labels.is-tape,
+    .trenches-live-page .tape-row { grid-template-columns: 40px minmax(0, 1fr) 74px 38px; }
+  }
+
   .trenches-live-page .trench-col-labels.is-tape { font-size: 10px; }
 
   .trenches-live-page .tape-row {
@@ -433,6 +467,15 @@
   }
 
   .trenches-live-page .trench-more { font-size: 12px; padding: 18px 12px 22px; }
+}
+
+@keyframes trenchCountIn {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trench-tab-count { animation: none; }
 }
 
 @keyframes trenchPanelIn {

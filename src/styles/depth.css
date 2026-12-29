@@ -538,3 +538,122 @@ body::before {
   /* Bigger targets for the chart's controls. */
   #root .trench-modal :is(.tm-interval, .tm-mode) { min-height: 34px; }
 }
+
+/* --------------------------------------------------------------------------
+   Phone header
+
+   One row and the ticker. The network strip above them is a desktop's status
+   bar: on a phone it was a line of figures cut off at the edge, repeating the
+   PLS price the ticker opens with.
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root .top-stats-bar { display: none; }
+
+  #root .main-nav {
+    min-height: 0;
+    padding: calc(5px + env(safe-area-inset-top, 0px)) 12px 5px;
+  }
+
+  #root .logo-box {
+    --brand-h: clamp(32px, 9.4vw, 40px);
+    padding: 2px 6px;
+    margin-left: -6px;
+  }
+
+  #root .mobile-search-trigger-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 12px;
+  }
+
+  #root .account-btn.is-signin { height: 38px; padding: 0 14px; }
+
+  /* The flame says trending; the words took a quarter of the row. */
+  #root .ticker-marquee-badge { padding: 3px 5px; }
+  #root .ticker-marquee-badge span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #root .ticker-marquee-container { position: relative; padding: 4px 12px; }
+  #root .ticker-item { font-size: 11px; }
+}
+
+/* Phone search: rows are buttons, sized for a thumb. 16px keeps iOS from
+   zooming the page when the field is focused. */
+.mobile-search-overlay .search-input { font-size: 16px; }
+.mobile-search-item {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 58px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.mobile-search-item .search-item-left { display: flex; align-items: center; min-width: 0; }
+.mobile-search-item .search-item-right { flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12px; }
+.mobile-search-item .search-pair-name { font-size: 14px; }
+.mobile-search-item .search-price { font-size: 13.5px; font-weight: 600; }
+.mobile-search-item .search-dex-badge { align-self: flex-start; margin-left: 0; text-transform: uppercase; }
+.mobile-search-item:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
+
+/* --------------------------------------------------------------------------
+   Pair header on a phone: three figures over two, with no orphan box
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root .pair-metrics-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  #root .metric-box { grid-column: span 2; }
+  #root .metric-box:nth-child(4),
+  #root .metric-box:nth-child(5) { grid-column: span 3; }
+  #root .metric-box-intervals,
+  #root .metric-box-pressure { grid-column: 1 / -1; }
+
+  /* Swaps is for the swaps: the same figures are one tab to the left. */
+  #root .mobile-tab-trades .pair-metrics-grid { display: none; }
+}
+
+/* --------------------------------------------------------------------------
+   Token explorer on a phone: a card per token instead of eight columns, five
+   of which were off the edge of the screen
+   -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #root .explorer-header-card { padding: 16px; gap: 14px; }
+  #root .explorer-main-title { font-size: 19px; letter-spacing: 0; }
+  #root .explorer-search-bar-wrapper { padding: 12px; gap: 10px; }
+  #root .explorer-search-input-box { min-width: 0; flex-basis: 100%; }
+  #root .explorer-search-input { font-size: 16px; }
+
+  #root .explorer-table,
+  #root .explorer-table tbody { display: block; }
+  #root .explorer-table thead { display: none; }
+
+  #root .explorer-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  #root .explorer-table td { padding: 0; border: none; width: auto; }
+  #root .explorer-table td:only-child { grid-column: 1 / -1; }
+  #root .explorer-row td:nth-child(1),
+  #root .explorer-row td:nth-child(4),
+  #root .explorer-row td:nth-child(6) { display: none; }
+
+  #root .explorer-row td:nth-child(2) { grid-area: 1 / 1; min-width: 0; }
+  #root .explorer-row td:nth-child(7) { grid-area: 1 / 2; font-size: 14px; text-align: right; }
+  #root .explorer-row td:nth-child(5) { grid-area: 2 / 1; }
+  #root .explorer-row td:nth-child(3) { grid-area: 2 / 2; }
+  #root .explorer-row td:nth-child(8) { grid-area: 3 / 1 / 4 / -1; }
+  #root .explorer-row .action-buttons-group { display: flex; gap: 8px; }
+  #root .explorer-row .btn-action-sm { flex: 1; justify-content: center; min-height: 36px; }
+
+  #root .explorer-row .holders-cell::after { content: 'holders'; color: var(--text-muted); font-weight: 400; }
+  #root .explorer-row .token-meta { min-width: 0; }
+  #root .explorer-row .token-name-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

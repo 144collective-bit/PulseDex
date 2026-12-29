@@ -349,20 +349,22 @@ export function deduplicatePairs(pairs) {
 /**
  * Get PLS price in USD
  */
+/** Live PLS/USD, or 0 when it cannot be read. Never a remembered figure: this
+ *  also values portfolios, where a stale constant is a wrong balance. */
 export async function getNativePlsPrice() {
   try {
     const pair = await getPulsePair('0xE56043671df55dE5CDf8459710433C10324DE0aE')
     if (pair && pair.priceUsd) {
       return parseFloat(pair.priceUsd)
     }
-    return 0.00001455
-  } catch (err) {
-    return 0.00001455
+    return 0
+  } catch {
+    return 0
   }
 }
 
 /**
- * PulseChain Gas Price estimator via RPC
+ * PulseChain gas price in Gwei via RPC, or null when it cannot be read.
  */
 export async function getPulseGasPrice() {
   try {
@@ -381,8 +383,8 @@ export async function getPulseGasPrice() {
       const gwei = parseInt(data.result, 16) / 1e9
       return gwei.toFixed(0)
     }
-    return '150'
-  } catch (err) {
-    return '150'
+    return null
+  } catch {
+    return null
   }
 }
