@@ -18,7 +18,7 @@ import {
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
 
-const TYPE_ICONS = {
+export const TYPE_ICONS = {
   candles: CandlestickChart,
   bars: BarChart3,
   line: LineChart,

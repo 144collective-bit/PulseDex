@@ -51,7 +51,15 @@ body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
   #root :is(.chart-log-btn, .chart-menu-btn) { height: 34px; padding: 0 8px; }
   #root .pair-chart-refresh { padding: 9px 6px; }
 
-  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container { height: clamp(400px, 60dvh, 620px) !important; }
+  /* The screen between the strip above and the bar below, so the chart is there
+     whole without scrolling. Panes under it make it taller: the candles keep
+     the height they have. */
+  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container { height: clamp(430px, calc(100dvh - 292px), 720px) !important; }
+  #root .trading-chart-wrapper:not(.fullscreen-chart) .chart-iframe-container:has(> .pair-chart) { height: auto !important; }
+  #root .trading-chart-wrapper:not(.fullscreen-chart) .pair-chart { height: calc(clamp(430px, 100dvh - 292px, 720px) + var(--panes-extra, 0px)); }
+
+  /* Log scale and the other chart types are in the menu. */
+  #root .pair-chart-bar:has(.chart-phone-actions) .chart-log-btn { display: none; }
 
   #root .pair-chart-legend { font-size: 10px; }
   #root .pcl-pair { display: none; }
@@ -59,7 +67,98 @@ body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
   #root .chart-fallback-note { padding: 10px 12px; font-size: 11.5px; line-height: 1.45; }
 }
 
+/* Too narrow for the chart types as well, which the menu has too. */
+@media (max-width: 374px) {
+  #root .pair-chart-bar:has(.chart-phone-actions) .chart-tools { display: none; }
+}
+
 @media (max-width: 360px) {
   #root .chart-share-btn { display: none; }
   #root .chart-source-btn { padding: 0 8px; font-size: 11px; }
+}
+
+/* What the header holds on a wide screen, at the end of the timeframe row. */
+.chart-phone-actions { display: flex; flex-shrink: 0; gap: 3px; margin-left: auto; }
+.cpa-btn {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 36px;
+  padding: 0;
+  color: #c9d6ea;
+  background: rgba(150, 190, 240, 0.08);
+  border: none;
+  border-radius: 10px;
+}
+.cpa-btn.is-trade { color: var(--pulse-green); background: rgba(0, 255, 157, 0.1); }
+.cpa-btn.active { color: #fff; background: linear-gradient(150deg, rgba(0, 229, 255, 0.24), rgba(167, 139, 250, 0.2)); }
+
+.cpa-menu { width: 264px; padding: 8px; }
+.cpa-types { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-bottom: 6px; padding: 3px; background: rgba(0, 0, 0, 0.32); border-radius: 11px; }
+.cpa-types button {
+  display: grid;
+  place-items: center;
+  gap: 4px;
+  padding: 8px 0 7px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: none;
+  border: none;
+  border-radius: 9px;
+}
+.cpa-types button[aria-pressed='true'] { color: #fff; background: rgba(0, 229, 255, 0.18); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.42); }
+.cpa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+  text-decoration: none;
+  background: none;
+  border: none;
+  border-radius: 9px;
+}
+.cpa-row:active { background: rgba(150, 190, 240, 0.12); }
+.cpa-row svg { color: #8fa3c2; }
+.cpa-row i { position: relative; width: 36px; height: 20px; background: rgba(255, 255, 255, 0.16); border-radius: 10px; }
+.cpa-row i::after { content: ''; position: absolute; inset: 3px auto 3px 3px; width: 14px; background: #cbd5e1; border-radius: 50%; transition: transform 0.16s ease; }
+.cpa-row[aria-checked='true'] i { background: rgba(0, 229, 255, 0.4); }
+.cpa-row[aria-checked='true'] i::after { background: var(--pulse-cyan); transform: translateX(16px); }
+
+/* The token on one line, and everything about it a tap away. */
+#root .pair-strip { padding: 0; }
+.pair-strip-row { display: flex; align-items: center; padding-right: 6px; }
+.pair-strip-main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 4px 0 11px;
+  color: var(--text-primary);
+  text-align: left;
+  background: none;
+  border: none;
+}
+.pair-strip-main > .pair-strip-caret { flex-shrink: 0; color: var(--text-secondary); transition: rotate 0.16s ease; }
+.pair-strip.is-open .pair-strip-caret { rotate: 180deg; }
+.pair-strip-name { flex: 1 1 auto; min-width: 0; overflow: hidden; font-size: 12px; color: var(--text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.pair-strip-name strong { margin-right: 4px; font-size: 16px; color: var(--text-primary); }
+.pair-strip-price { display: grid; flex-shrink: 0; justify-items: end; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.pair-strip-price strong { font-size: 15px; }
+#root .pair-strip .star-btn { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 44px; margin: 0; padding: 0; }
+.pair-strip-more { display: grid; gap: 12px; padding: 12px; border-top: 1px solid rgba(160, 195, 240, 0.12); }
+.pair-strip-more[hidden] { display: none; }
+
+:is(.cpa-btn, .cpa-row, .cpa-types button, .pair-strip-main, .pair-strip .star-btn):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pair-strip-caret, .cpa-row i::after { transition: none; }
 }

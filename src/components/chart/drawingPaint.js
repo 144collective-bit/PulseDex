@@ -158,7 +158,7 @@ const PAD = 10
  * Drawings run off the edges all the time; a figure that goes with them is one
  * the reader has to scroll to find. `place` is told the size and says where.
  */
-function card(ctx, rows, place, { accent, size, top }) {
+function card(ctx, rows, place, { accent, size, env }) {
   ctx.save()
   const fontOf = (cell) => `${cell.big ? 700 : 600} ${cell.big ? 14 : 10.5}px ${FONT}`
   const widthOf = (cell) => {
@@ -177,7 +177,8 @@ function card(ctx, rows, place, { accent, size, top }) {
 
   const at = place(w, h)
   const x = Math.round(Math.max(4, Math.min(size.width - w - 4, at.x)))
-  const y = Math.round(Math.max(top, Math.min(size.height - h - 4, at.y)))
+  const y = Math.round(Math.max(env.top, Math.min(size.height - h - 4, at.y)))
+  env.cover(x, y, w, h)
   glass(ctx, x, y, w, h, 9, accent)
 
   ctx.textBaseline = 'middle'
@@ -212,7 +213,7 @@ function lineCard(ctx, drawing, pts, env, size) {
   // Under the falling side of the line, so it never lies across it.
   const rising = (pts[1].y - pts[0].y) * (pts[1].x - pts[0].x) < 0
   card(ctx, rows, (w) => ({ x: rising ? mid.x + 14 : mid.x - w - 14, y: mid.y + 12 }), {
-    accent: drawing.color, size, top: env.top,
+    accent: drawing.color, size, env,
   })
 }
 
@@ -289,6 +290,7 @@ function paintFib(ctx, drawing, pts, width, glow, env, size) {
       ctx.lineWidth = 1
       ctx.stroke()
     }
+    env.cover(x, l.at - 7.5, w, 15)
     ctx.beginPath()
     ctx.roundRect(x, l.at - 7.5, w, 15, 4)
     ctx.fillStyle = 'rgba(9,13,21,0.9)'
@@ -326,7 +328,7 @@ function paintMeasure(ctx, drawing, pts, glow, env, size) {
     ...(traded ? [[{ text: `Volume ${traded}`, color: MUTED }]] : []),
   ]
   card(ctx, rows, (w, h) => ({ x: mid - w / 2, y: b.y <= a.y ? b.y - h - 8 : b.y + 8 }), {
-    accent: color, size, top: env.top,
+    accent: color, size, env,
   })
 }
 
@@ -367,7 +369,7 @@ function paintPosition(ctx, drawing, pts, glow, env, size) {
     if (near - w - 10 > 4) return { x: near - w - 10, y }
     // Over the shape itself, on the target's side and clear of the entry handle.
     return { x: (near + far - w) / 2, y: target.y < entry.y ? entry.y - h - 14 : entry.y + 14 }
-  }, { accent: drawing.tool === 'long' ? GAIN : LOSS, size, top: env.top })
+  }, { accent: drawing.tool === 'long' ? GAIN : LOSS, size, env })
 }
 
 /** Where a ray from `a` through `b` leaves the plot, whichever way it points. */

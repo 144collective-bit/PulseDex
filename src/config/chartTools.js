@@ -258,6 +258,14 @@ export function normalizeChartSettings(raw) {
   }
 }
 
+/**
+ * The height every pane but volume asks for.
+ *
+ * On a phone the chart grows by this much, rather than the candles giving it up.
+ */
+export const extraPaneHeight = (settings) =>
+  PANES.filter((p) => p.id !== 'volume' && settings?.panes?.[p.id]).reduce((sum, p) => sum + p.height + 1, 0)
+
 /** How many studies are on, for the menu's badge. Volume is part of the chart. */
 export function studyCount(settings) {
   return (
