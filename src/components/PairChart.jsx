@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createChart, CrosshairMode } from 'lightweight-charts'
 import {
-  AlertTriangle, Bell, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, X,
+  AlertTriangle, Bell, ChevronDown, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, X,
 } from 'lucide-react'
 import { getPoolCandles, CHART_INTERVALS, INTERVAL_SECONDS } from '../services/geckoterminal'
 import { usePoolDepth } from '../services/poolDepth'
@@ -18,24 +18,30 @@ import { useOnchainCandles } from '../hooks/useOnchainCandles'
 import ChartLayoutMenu from './ChartLayoutMenu'
 import { useChartSettings } from '../hooks/useChartSettings'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
-import { extraPaneHeight } from '../config/chartTools'
+import { OVERLAYS, PANES, extraPaneHeight } from '../config/chartTools'
 import { useTokenSupply } from '../hooks/useTokenSupply'
 import { useChartDrawings, attachDrawingHandlers } from '../hooks/useChartDrawings'
-import ChartToolbar, { IndicatorMenu, ToolMenu } from './ChartToolbar'
+import ChartToolbar, { AverageLength, IndicatorMenu, StudyParams, ToolMenu } from './ChartToolbar'
 import ChartDrawingTools from './ChartDrawingTools'
 import { SelectionBar } from './chart/DrawingStyle'
 import ToolIcon from './chart/ToolIcons'
 import PhoneActions from './chart/PhoneActions'
+import StudyChip from './chart/StudyChip'
 import PriceAlertPanel from './PriceAlertPanel'
 import { createDrawingPrimitive, makeProjector, priceView } from './chart/drawingPrimitive'
 import { createLayersPrimitive } from './chart/layersPrimitive'
-import { buildStudies, feedStudies, readStudies, removeStudies } from './chart/studies'
+import { buildStudies, feedStudies, hideStudies, readStudies, removeStudies } from './chart/studies'
 import { vwapAnchor } from '../utils/indicators'
+import { studyState } from '../utils/studyState'
 import '../styles/chart-pro.css'
 import '../styles/chart-tools.css'
+import '../styles/chart-studies.css'
 
 /** Narrower than this, the selection's bar sits along the bottom instead. */
 const ROOM_FOR_BAR = 560
+
+/** From this many over the candles, their readouts can be folded away. */
+const FOLD_FROM = 3
 
 /** Set the bar beside the drawing it belongs to, above it where there is room. */
 function placeBar(bar, points, { width, height, top }) {
@@ -53,18 +59,6 @@ function placeBar(bar, points, { width, height, top }) {
   const y = above >= top ? above : Math.min(height - h - 8, Math.max(...ys) + 16)
   bar.style.translate = `${Math.round(x)}px ${Math.round(y)}px`
   bar.classList.add('is-placed')
-}
-
-/** One study's name and what it says about the candle being read. */
-function StudyReadout({ study, note = null }) {
-  return (
-    <p>
-      <em>{study.label}{note && ` (${note})`}</em>
-      {study.values.map((v, i) => (
-        <span key={i} style={{ color: v.color }}>{v.text}</span>
-      ))}
-    </p>
-  )
 }
 
 /**
@@ -102,7 +96,7 @@ export default function PairChart({
   const disposedRef = useRef(false)
 
   const {
-    settings, update, toggleMa, togglePane, setParams, reset, layouts, layoutId, layoutActions, mainSettings,
+    settings, update, toggleMa, replaceMa, toggleHidden, togglePane, setParams, reset, layouts, layoutId, layoutActions, mainSettings,
   } = useChartSettings()
   const { interval } = settings
   const barSeconds = INTERVAL_SECONDS[interval]
@@ -117,6 +111,8 @@ export default function PairChart({
   // Every study's figures per bar, and where each pane starts, for the readouts.
   const [readings, setReadings] = useState([])
   const [paneTops, setPaneTops] = useState([])
+  // The volume profile of what is on screen, as it was last painted.
+  const [profile, setProfile] = useState(null)
 
   /*
    * The experiment: candles from the pool's Swap events.
@@ -290,14 +286,16 @@ export default function PairChart({
          *
          * Only ever more room until the studies or the width change: the
          * figures alter in length as the pointer moves, and a scale that
-         * followed them would have the whole chart breathing.
+         * followed them would have the whole chart breathing. Nor for a
+         * readout held open, which is only taller for the moment.
          */
         const { price } = seriesRef.current
         const tall = (readoutRef.current?.offsetHeight || 0) + 16
         const need = Math.min(0.42, Math.max(0.18, tall / (tops[1] ?? h)))
-        const fresh = room.series !== price || room.width !== w
-        if (price && h > 0 && (fresh || need > room.top + 0.01)) {
-          room = { series: price, width: w, top: need }
+        const fold = readoutRef.current?.dataset.folded
+        const fresh = room.series !== price || room.width !== w || room.fold !== fold
+        if (price && h > 0 && (fresh || (need > room.top + 0.01 && !readoutRef.current?.querySelector('.is-open')))) {
+          room = { series: price, width: w, fold, top: need }
           chartRef.current.priceScale('right').applyOptions({ scaleMargins: { top: need, bottom: 0.08 } })
         }
 
@@ -307,6 +305,7 @@ export default function PairChart({
          * The scales move while panning, zooming and easing to a new range, and
          * only some of that is announced. These set a style and nothing else.
          */
+        setProfile(layersRef.current?.profile() ?? null)
         if (price && w > 0) {
           const timeScale = chartRef.current.timeScale()
           const plot = { width: timeScale.width(), height: tops[1] ? tops[1] - 1 : chartRef.current.panes()[0].getHeight() }
@@ -491,12 +490,56 @@ export default function PairChart({
   }, [candles, scale])
 
   const active = activeCandle(shown, hoveredTime)
-  const studies = active ? readStudies(readings, active.time) : []
+  const studies = active ? readStudies(readings, active) : []
+  if (active && settings.profile && (profile || settings.hidden.includes('profile'))) {
+    const row = (label, value, color, minor = false) => ({ label, text: format(value), color, minor })
+    studies.push({
+      id: 'profile',
+      kind: 'profile',
+      pane: 0,
+      label: 'Volume profile',
+      color: '#fbbf24',
+      state: profile && studyState('profile', [{ value: profile.busiest }], active.close),
+      values: profile ? [
+        row('Most traded', profile.busiest, '#fbbf24'),
+        row('Value high', profile.high, '#a78bfa', true),
+        row('Value low', profile.low, '#a78bfa', true),
+      ] : [],
+    })
+  }
+  const onCandles = studies.filter((s) => s.pane === 0)
+  const folded = settings.folded && onCandles.length >= FOLD_FROM
   const session = vwapAnchor(interval, settings.params.vwap.anchor)
   const legend = legendForCandle(active, {
     quote: usingOnchain ? quoteSymbol : null,
     format: asCap ? (v) => `$${formatCap(v)}` : null,
   })
+
+  /** A study's readout, with the same controls it has in the menu. */
+  const chipFor = (s) => {
+    const spec = [...OVERLAYS, ...PANES].find((o) => o.id === s.id)
+    const remove = () => {
+      if (s.period) toggleMa(s.kind, s.period)
+      else if (s.pane > 0) togglePane(s.id)
+      else update({ [s.id]: false })
+    }
+    return (
+      <StudyChip
+        key={s.id}
+        study={s}
+        hidden={settings.hidden.includes(s.id)}
+        note={s.partial ? `part ${session}` : null}
+        onHide={() => toggleHidden(s.id)}
+        onRemove={remove}
+      >
+        {s.period ? (
+          <AverageLength period={s.period} taken={settings[s.kind]} onChange={(to) => replaceMa(s.kind, s.period, to)} />
+        ) : spec?.params.length > 0 ? (
+          <StudyParams study={spec} settings={settings} onSetParams={setParams} />
+        ) : null}
+      </StudyChip>
+    )
+  }
 
   const wantsDepth = settings.liquidity && !usingOnchain
   const depth = usePoolDepth(tokenAddress, wantsDepth)
@@ -522,7 +565,7 @@ export default function PairChart({
     const chart = chartRef.current
     if (!chart || !measured) return undefined
 
-    const built = buildStudies(chart, settings, (v) => formatRef.current(v), containerRef.current?.clientHeight)
+    const built = buildStudies(chart, settings, (v) => formatRef.current(v), containerRef.current?.clientHeight, () => (readoutRef.current?.offsetHeight || 0) + 9)
     seriesRef.current = built
 
     // Under the drawings, so a line can still be read across a busy layer.
@@ -592,6 +635,9 @@ export default function PairChart({
     chartRef.current.priceScale('right').applyOptions({ mode: settings.logScale ? 1 : 0 })
   }, [settings.logScale, measured, seriesVersion])
 
+  // Room on the right for what is drawn past the last candle.
+  const ahead = settings.ichimoku ? Math.min(60, settings.params.ichimoku.shift + 1) : wantsDepth ? 9 : 4
+
   // Feed whatever series currently exist.
   useEffect(() => {
     const chart = chartRef.current
@@ -600,9 +646,8 @@ export default function PairChart({
 
     formatRef.current = format
     dailyRef.current = interval === '1d'
-    const { cloud, washes, readings: figures } = feedStudies(refs, shown, settings, interval)
-    Object.assign(layerStateRef.current, { cloud, washes, candles: shown })
-    setReadings(figures)
+    setReadings(feedStudies(refs, shown, settings, interval))
+    layerStateRef.current.candles = shown
     layersRef.current?.refresh()
 
     /*
@@ -617,8 +662,10 @@ export default function PairChart({
       view.key = key
       // Nearly square on a phone, wide on a desk; the same number of candles
       // for the space either way.
+      // At once: gliding there could be caught halfway by the next change, which
+      // left the chart short of its room on the right.
       chart.timeScale().applyOptions({ barSpacing: 9 })
-      chart.timeScale().scrollToRealTime()
+      chart.timeScale().scrollToPosition(ahead, false)
       chart.priceScale('right').applyOptions({ autoScale: true })
     } else if (view.range) {
       chart.timeScale().setVisibleLogicalRange(view.range)
@@ -629,8 +676,11 @@ export default function PairChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, format, interval, usingOnchain, settings.params, seriesVersion])
 
-  // Room on the right for what is drawn past the last candle.
-  const ahead = settings.ichimoku ? Math.min(60, settings.params.ichimoku.shift + 1) : wantsDepth ? 9 : 4
+  // Out of sight without being switched off. Nothing is rebuilt for it.
+  useEffect(() => {
+    if (seriesRef.current.price) hideStudies(seriesRef.current, settings.hidden)
+  }, [settings.hidden, seriesVersion])
+
   useEffect(() => {
     if (!chartRef.current || !measured) return
     chartRef.current.timeScale().applyOptions({ rightOffset: ahead })
@@ -669,13 +719,13 @@ export default function PairChart({
     Object.assign(layerStateRef.current, {
       scale,
       format,
-      profile: settings.profile ? settings.params.profile : null,
+      profile: settings.profile && !settings.hidden.includes('profile') ? settings.params.profile : null,
       shaded: settings.type === 'candles',
       depth: segments?.length && lastPrice ? { segments, price: lastPrice } : null,
       marks: trades?.marks,
     })
     layersRef.current?.refresh()
-  }, [scale, format, settings.type, settings.profile, settings.params, segments, lastPrice, trades, seriesVersion])
+  }, [scale, format, settings.type, settings.profile, settings.hidden, settings.params, segments, lastPrice, trades, seriesVersion])
 
   // Alerts are the library's own price lines, which label themselves on the axis.
   useEffect(() => {
@@ -988,7 +1038,7 @@ export default function PairChart({
             describes whatever the pointer is on and belongs next to it. Pointer
             events pass straight through - a readout that swallowed the
             crosshair would blank itself wherever it sat. */}
-        <div ref={readoutRef} className="chart-readout">
+        <div ref={readoutRef} className="chart-readout" data-folded={folded}>
         {legend && (
           <div className="pair-chart-legend" aria-live="off">
             <span className="pcl-pair">
@@ -1034,11 +1084,21 @@ export default function PairChart({
           </div>
         )}
 
-        {studies.some((s) => s.pane === 0) && (
+        {onCandles.length > 0 && (
           <div className="chart-studies">
-            {studies.filter((s) => s.pane === 0).map((s) => (
-              <StudyReadout key={s.id} study={s} note={s.partial ? `part ${session}` : null} />
-            ))}
+            {!folded && onCandles.map(chipFor)}
+            {onCandles.length >= FOLD_FROM && (
+              <button
+                type="button"
+                className="study-fold"
+                aria-expanded={!folded}
+                onClick={() => update({ folded: !folded })}
+              >
+                {folded && onCandles.map((s) => <i key={s.id} style={{ '--ink': s.color }} aria-hidden="true" />)}
+                <span>{folded ? `${onCandles.length} indicators` : 'Fold'}</span>
+                <ChevronDown size={12} aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 
@@ -1075,7 +1135,7 @@ export default function PairChart({
         {studies.map((s) =>
           s.pane > 0 && paneTops[s.pane] !== undefined ? (
             <div key={s.id} className="chart-studies is-pane" style={{ top: paneTops[s.pane] + 3 }}>
-              <StudyReadout study={s} />
+              {chipFor(s)}
             </div>
           ) : null
         )}

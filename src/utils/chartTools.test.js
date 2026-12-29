@@ -306,7 +306,7 @@ describe('the room panes ask a phone for', () => {
   it('counts what is under the candles, but not volume', () => {
     const none = Object.fromEntries(PANES.map((p) => [p.id, p.id === 'volume']))
     expect(extraPaneHeight({ panes: none })).toBe(0)
-    expect(extraPaneHeight({ panes: { ...none, rsi: true, macd: true } })).toBe(88 + 96 + 2)
+    expect(extraPaneHeight({ panes: { ...none, rsi: true, macd: true } })).toBe(102 + 112 + 2)
     expect(extraPaneHeight(undefined)).toBe(0)
   })
 })

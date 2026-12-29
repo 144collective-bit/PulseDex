@@ -39,11 +39,12 @@ export const EMA_PERIODS = [
   { period: 200, color: '#00e5ff' },
 ]
 
+/** Paler than the exponential one of the same length. */
 export const SMA_PERIODS = [
-  { period: 20, color: '#94a3b8' },
-  { period: 50, color: '#cbd5e1' },
-  { period: 100, color: '#7c8b99' },
-  { period: 200, color: '#e2e8f0' },
+  { period: 20, color: '#ffe08a' },
+  { period: 50, color: '#d3c4ff' },
+  { period: 100, color: '#ffc09a' },
+  { period: 200, color: '#b8f3ff' },
 ]
 
 /** A number a study is built from, and the range it can sensibly take. */
@@ -59,36 +60,36 @@ const pick = (key, label, def, options) => ({ key, label, def, options })
  */
 export const OVERLAYS = [
   {
-    id: 'bollinger', name: 'Bollinger', color: '#7c8b99', shown: ['length', 'mult'],
+    id: 'bollinger', name: 'Bollinger', about: 'How far price has stretched from its average', color: '#8fb4ff', shown: ['length', 'mult'],
     params: [num('length', 'Length', 20, 2), num('mult', 'Deviations', 2, 0.1, 10, 0.1)],
   },
   {
-    id: 'vwap', name: 'VWAP', color: '#c6ff3d', shown: [],
+    id: 'vwap', name: 'VWAP', about: 'The average price paid, by volume', color: '#c6ff3d', shown: [],
     params: [
       pick('anchor', 'Restarts each', 'day', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]),
       num('bands', 'Bands (0 for none)', 0, 0, 10, 0.1),
     ],
   },
   {
-    id: 'supertrend', name: 'Supertrend', color: '#00ff9d', shown: ['length', 'mult'],
+    id: 'supertrend', name: 'Supertrend', about: 'Trend direction, with a trailing stop', color: '#00ff9d', shown: ['length', 'mult'],
     params: [num('length', 'ATR length', 10), num('mult', 'Factor', 3, 0.1, 50, 0.1)],
   },
   {
-    id: 'sar', name: 'Parabolic SAR', color: '#fbbf24', shown: [],
+    id: 'sar', name: 'Parabolic SAR', about: 'Dots that trail the trend and flip with it', color: '#fbbf24', shown: [],
     params: [
       num('start', 'Start', 0.02, 0.001, 1, 0.01), num('step', 'Increment', 0.02, 0.001, 1, 0.01),
       num('max', 'Maximum', 0.2, 0.01, 1, 0.01),
     ],
   },
   {
-    id: 'ichimoku', name: 'Ichimoku', color: '#3ba9ff', shown: [],
+    id: 'ichimoku', name: 'Ichimoku', about: 'Trend, support and momentum in one cloud', color: '#3ba9ff', shown: [],
     params: [
       num('conversion', 'Conversion', 9), num('base', 'Base', 26), num('span', 'Leading span', 52),
       num('shift', 'Displacement', 26, 1, 200),
     ],
   },
   {
-    id: 'profile', name: 'Volume profile', color: '#a78bfa', shown: [],
+    id: 'profile', name: 'Volume profile', about: 'Where the most trading happened, by price', color: '#a78bfa', shown: [],
     params: [num('rows', 'Rows', 24, 5, 100), num('area', 'Value area %', 70, 10, 100)],
   },
 ]
@@ -103,37 +104,37 @@ export const OVERLAYS = [
  * `bands` are the levels ruled across a pane, highest first.
  */
 export const PANES = [
-  { id: 'volume', name: 'Volume', height: 70, shown: [], params: [num('average', 'Average (0 for none)', 20, 0)] },
+  { id: 'volume', name: 'Volume', about: 'How much traded in each candle', height: 70, shown: [], params: [num('average', 'Average (0 for none)', 20, 0)] },
   {
-    id: 'rsi', name: 'RSI', height: 88, shown: ['length'], bands: [70, 50, 30],
+    id: 'rsi', name: 'RSI', about: 'Whether buying or selling is overdone', height: 102, shown: ['length'], bands: [70, 50, 30],
     params: [num('length', 'Length', 14), num('average', 'Average (0 for none)', 14, 0)],
   },
   {
-    id: 'macd', name: 'MACD', height: 96, shown: ['fast', 'slow', 'signal'], bands: [0],
+    id: 'macd', name: 'MACD', about: 'Momentum, and when it turns', height: 112, shown: ['fast', 'slow', 'signal'], bands: [0],
     params: [num('fast', 'Fast', 12), num('slow', 'Slow', 26), num('signal', 'Signal', 9, 1, 100)],
   },
   {
-    id: 'stoch', name: 'Stochastic', height: 88, shown: ['length', 'smooth', 'signal'], bands: [80, 50, 20],
+    id: 'stoch', name: 'Stochastic', about: 'Where price sits in its recent range', height: 102, shown: ['length', 'smooth', 'signal'], bands: [80, 50, 20],
     params: [num('length', '%K length', 14), num('smooth', '%K smoothing', 1, 1, 100), num('signal', '%D smoothing', 3, 1, 100)],
   },
   {
-    id: 'mfi', name: 'Money flow', short: 'MFI', height: 88, shown: ['length'], bands: [80, 50, 20],
+    id: 'mfi', name: 'Money flow', about: 'RSI weighted by volume', short: 'MFI', height: 102, shown: ['length'], bands: [80, 50, 20],
     params: [num('length', 'Length', 14)],
   },
   {
-    id: 'cci', name: 'CCI', height: 88, shown: ['length'], bands: [100, 0, -100],
+    id: 'cci', name: 'CCI', about: 'Distance from the usual price', height: 102, shown: ['length'], bands: [100, 0, -100],
     params: [num('length', 'Length', 20, 2)],
   },
   {
-    id: 'willr', name: 'Williams %R', height: 88, shown: ['length'], bands: [-20, -50, -80],
+    id: 'willr', name: 'Williams %R', about: 'Closeness to the recent high or low', height: 102, shown: ['length'], bands: [-20, -50, -80],
     params: [num('length', 'Length', 14)],
   },
   {
-    id: 'adx', name: 'ADX / DMI', short: 'ADX', height: 88, shown: ['length', 'smooth'],
+    id: 'adx', name: 'ADX / DMI', about: 'How strong the trend is, and which way', short: 'ADX', height: 102, bands: [25], shown: ['length', 'smooth'],
     params: [num('smooth', 'ADX smoothing', 14, 1, 100), num('length', 'DI length', 14)],
   },
-  { id: 'obv', name: 'On-balance volume', short: 'OBV', height: 76, shown: [], params: [] },
-  { id: 'atr', name: 'ATR', height: 76, shown: ['length'], params: [num('length', 'Length', 14)] },
+  { id: 'obv', name: 'On-balance volume', about: 'Whether volume backs buyers or sellers', short: 'OBV', height: 92, shown: [], params: [] },
+  { id: 'atr', name: 'ATR', about: 'How much price usually moves per candle', height: 92, shown: ['length'], params: [num('length', 'Length', 14)] },
 ]
 
 const STUDIES = [...OVERLAYS, ...PANES]
@@ -160,11 +161,14 @@ function normalizeParams(raw) {
   )
 }
 
+/** The numbers that make a study that one: "12/26/9". */
+export const studyFigures = (s, settings) => s.shown.map((key) => settings.params[s.id][key]).join('/')
+
 /** "MACD 12/26/9": a study by name, with the numbers that make it that one. */
 export function studyLabel(id, settings, { short = false } = {}) {
   const s = STUDIES.find((x) => x.id === id)
   const name = (short && s.short) || s.name
-  const figures = s.shown.map((key) => settings.params[id][key]).join('/')
+  const figures = studyFigures(s, settings)
   return figures ? `${name} ${figures}` : name
 }
 
@@ -194,6 +198,10 @@ export const DEFAULT_CHART_SETTINGS = {
   profile: false,
   params: DEFAULT_PARAMS,
   panes: Object.fromEntries(PANES.map((p) => [p.id, p.id === 'volume'])),
+  // Studies switched on but out of sight.
+  hidden: [],
+  // Their readouts over the candles, folded into one.
+  folded: false,
   // What the scale counts, and the two layers read from the chain.
   unit: 'price',
   liquidity: false,
@@ -243,6 +251,11 @@ export function normalizeChartSettings(raw) {
     panes[p.id] = raw?.panes?.[p.id] === undefined ? base.panes[p.id] : Boolean(raw.panes[p.id])
   }
 
+  const on = [
+    ...ema.map((p) => `ema${p}`), ...sma.map((p) => `sma${p}`),
+    ...OVERLAYS.filter((o) => overlays[o.id]).map((o) => o.id), ...PANES.filter((p) => panes[p.id]).map((p) => p.id),
+  ]
+
   return {
     interval: CHART_INTERVALS.some((i) => i.id === raw?.interval) ? raw.interval : base.interval,
     type,
@@ -252,6 +265,9 @@ export function normalizeChartSettings(raw) {
     ...overlays,
     params,
     panes,
+    // Dropped with the study, so one switched back on is one you can see.
+    hidden: Array.isArray(raw?.hidden) ? on.filter((id) => raw.hidden.includes(id)) : [],
+    folded: Boolean(raw?.folded),
     unit: raw?.unit === 'cap' ? 'cap' : 'price',
     liquidity: Boolean(raw?.liquidity),
     trades: Boolean(raw?.trades),
