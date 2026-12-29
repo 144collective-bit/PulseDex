@@ -24,7 +24,7 @@ import {
 } from '../../utils/chartDrawings'
 import { formatDuration } from '../../utils/chartFormat'
 
-const FONT = "'JetBrains Mono', ui-monospace, monospace"
+export const FONT = "'JetBrains Mono', ui-monospace, monospace"
 export const GAIN = '#00ff9d'
 export const LOSS = '#f43f5e'
 const GOLD = '#fbbf24'
@@ -131,7 +131,7 @@ function drawHandles(ctx, points, colorAt) {
 }
 
 /** One dark glass panel, lit along its top edge. */
-function glass(ctx, x, y, w, h, radius, accent) {
+export function glass(ctx, x, y, w, h, radius, accent) {
   ctx.save()
   ctx.shadowColor = 'rgba(0,0,0,0.5)'
   ctx.shadowBlur = 14

@@ -63,6 +63,20 @@ export function useChartSettings() {
     [update]
   )
 
+  /** Change the length of an average that is already on. */
+  const replaceMa = useCallback(
+    (kind, from, to) => update({ [kind]: live.current.settings[kind].map((p) => (p === from ? to : p)) }),
+    [update]
+  )
+
+  const toggleHidden = useCallback(
+    (id) => {
+      const { hidden } = live.current.settings
+      update({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] })
+    },
+    [update]
+  )
+
   const togglePane = useCallback(
     (id) => {
       const { panes } = live.current.settings
@@ -103,6 +117,8 @@ export function useChartSettings() {
     settings: state.settings,
     update,
     toggleMa,
+    replaceMa,
+    toggleHidden,
     togglePane,
     setParams,
     reset,

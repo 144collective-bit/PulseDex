@@ -13,10 +13,11 @@ import {
 } from 'lucide-react'
 import {
   CHART_TYPES, EMA_PERIODS, MAX_AVERAGES, OVERLAYS, PANES, SMA_PERIODS, averageColor, fitParam, fitPeriod, studyCount,
-  studyLabel,
+  studyFigures,
 } from '../config/chartTools'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
+import StudyGlyph from './chart/StudyGlyph'
 
 export const TYPE_ICONS = {
   candles: CandlestickChart,
@@ -167,14 +168,88 @@ function NumberField({ spec, value, onChange }) {
   )
 }
 
+/** A study's numbers, wherever they are being changed from. */
+export function StudyParams({ study, settings, onSetParams }) {
+  const values = settings.params[study.id]
+  const changed = study.params.some((p) => values[p.key] !== p.def)
+  return (
+    <div className="cmp-params">
+      {study.params.map((p) =>
+        p.options ? (
+          <div key={p.key} className="cmp-field" role="group" aria-label={p.label}>
+            <span>{p.label}</span>
+            <div className="cmp-choice">
+              {p.options.map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={values[p.key] === id ? 'active' : ''}
+                  aria-pressed={values[p.key] === id}
+                  onClick={() => onSetParams(study.id, { [p.key]: id })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <NumberField key={p.key} spec={p} value={values[p.key]} onChange={(v) => onSetParams(study.id, { [p.key]: v })} />
+        )
+      )}
+      {changed && (
+        <button type="button" className="cmp-reset" onClick={() => onSetParams(study.id, null)}>
+          <RotateCcw size={11} />
+          <span>Defaults</span>
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The length of an average, changed as a whole.
+ *
+ * Unlike a study's numbers it is not applied while it is typed: an average is
+ * known by its length, so 1 on the way to 100 would be a different line.
+ */
+export function AverageLength({ period, taken, onChange }) {
+  const [text, setText] = useState(String(period))
+  const next = fitPeriod(text.trim())
+  const clash = next !== period && taken.includes(next)
+  return (
+    <form
+      className="cmp-params"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (next !== null && next !== period && !clash) onChange(next)
+      }}
+    >
+      <label className="cmp-field">
+        <span>Length</span>
+        <input type="text" inputMode="numeric" value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {clash && <p className="cmp-note">That length is already on the chart.</p>}
+      <button type="submit" className="cmp-apply" disabled={next === null || next === period || clash}>Change length</button>
+    </form>
+  )
+}
+
 /** A study: its switch, and behind the button beside it, its numbers. */
 function StudyRow({ study, settings, on, onToggle, onSetParams, expanded, onExpand }) {
   const values = settings.params[study.id]
   const changed = study.params.some((p) => values[p.key] !== p.def)
+  const figures = studyFigures(study, settings)
   return (
     <>
-      <div className="cmp-study">
-        <Row on={on} swatch={study.color} onClick={onToggle}>{studyLabel(study.id, settings)}</Row>
+      <div className={`cmp-study ${on ? 'is-on' : ''}`}>
+        <button type="button" role="menuitemcheckbox" aria-checked={on} className="cmp-item cmp-tile" onClick={onToggle}>
+          <StudyGlyph id={study.id} />
+          <span>
+            <b>{study.name}{figures && <em>{figures}</em>}</b>
+            <small>{study.about}</small>
+          </span>
+          <i className="cmp-knob" aria-hidden="true" />
+        </button>
         {study.params.length > 0 && (
           <button
             type="button"
@@ -188,38 +263,7 @@ function StudyRow({ study, settings, on, onToggle, onSetParams, expanded, onExpa
           </button>
         )}
       </div>
-      {expanded && (
-        <div className="cmp-params">
-          {study.params.map((p) =>
-            p.options ? (
-              <div key={p.key} className="cmp-field" role="group" aria-label={p.label}>
-                <span>{p.label}</span>
-                <div className="cmp-choice">
-                  {p.options.map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className={values[p.key] === id ? 'active' : ''}
-                      aria-pressed={values[p.key] === id}
-                      onClick={() => onSetParams(study.id, { [p.key]: id })}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <NumberField key={p.key} spec={p} value={values[p.key]} onChange={(v) => onSetParams(study.id, { [p.key]: v })} />
-            )
-          )}
-          {changed && (
-            <button type="button" className="cmp-reset" onClick={() => onSetParams(study.id, null)}>
-              <RotateCcw size={11} />
-              <span>Defaults</span>
-            </button>
-          )}
-        </div>
-      )}
+      {expanded && <StudyParams study={study} settings={settings} onSetParams={onSetParams} />}
     </>
   )
 }
@@ -308,6 +352,7 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
       align="left"
       wide
     >
+      <div className="cmp-studies">
       <p className="cmp-group">On the candles</p>
       {OVERLAYS.map((o) => row(o, settings[o.id], () => onUpdate({ [o.id]: !settings[o.id] })))}
       <p className="cmp-group">Exponential average</p>
@@ -322,6 +367,7 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
           <span>Reset chart</span>
         </button>
         <span className="cmp-note">Remembered for next time</span>
+      </div>
       </div>
     </ToolMenu>
   )

@@ -106,7 +106,7 @@
   max-width: calc(100% - 92px);
   pointer-events: none;
 }
-#root .chart-readout :is(.pair-chart-legend, .chart-notes, .chart-studies) {
+#root .chart-readout :is(.pair-chart-legend, .chart-notes) {
   position: static;
   max-width: none;
   padding: 0;
@@ -220,18 +220,6 @@
   color: var(--text-secondary);
 }
 .chart-notes svg { color: var(--pulse-cyan); }
-
-/* What each study says about the candle being read. */
-.chart-studies { display: flex; flex-wrap: wrap; gap: 1px 12px; font-family: var(--font-mono); font-size: 10.5px; }
-.chart-studies p { display: flex; gap: 6px; margin: 0; white-space: nowrap; }
-.chart-studies em { font-style: normal; color: var(--text-muted); }
-.chart-studies.is-pane {
-  position: absolute;
-  left: 10px;
-  z-index: 3;
-  pointer-events: none;
-  text-shadow: 0 0 3px #080b11, 0 0 3px #080b11, 0 0 5px #080b11;
-}
 
 .chart-latest {
   position: absolute;

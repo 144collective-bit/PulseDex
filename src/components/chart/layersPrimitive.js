@@ -1,7 +1,7 @@
 /**
- * What is painted behind and around the candles rather than plotted: the
- * Ichimoku cloud, the washes between bands, the volume profile, the liquidity
- * map and the trade marks.
+ * What is painted behind and around the candles rather than plotted: the volume
+ * profile, the liquidity map and the trade marks. What belongs to an indicator
+ * is in `studyPaint`.
  *
  * One primitive for them all, on the same terms as the drawing layer: state
  * arrives through a ref the owner mutates, and `refresh` asks for a repaint.
@@ -11,117 +11,82 @@ import { volumeProfile } from '../../utils/indicators'
 import { depthBands, depthTo } from '../../utils/liquidityDepth'
 import { formatUsd } from '../../utils/formatters'
 import { barScale } from '../../utils/chartScale'
+import { FONT, glass } from './drawingPaint'
 import { priceView } from './drawingPrimitive'
 
-const FONT = "'JetBrains Mono', ui-monospace, monospace"
 const GREEN = '0,255,157'
 const RED = '244,63,94'
 
 /** Moves worth putting a figure on, as a share of the price. */
 const STEPS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2]
 
-/** One edge of a band, joined up only where neighbouring bars both have it. */
-function strokeEdge(ctx, points, valueOf, xAt, yAt, width, color) {
-  ctx.beginPath()
-  let from = null
-  for (const p of points) {
-    const x = xAt(p.index)
-    const y = valueOf(p) === null || x < -40 || x > width + 40 ? null : yAt(valueOf(p))
-    if (y !== null) {
-      if (from === p.index - 1) ctx.lineTo(x, y)
-      else ctx.moveTo(x, y)
-    }
-    from = y === null ? null : p.index
-  }
-  ctx.lineWidth = 1
-  ctx.strokeStyle = color
-  ctx.stroke()
-}
-
-function paintCloud(ctx, cloud, xAt, yAt, width) {
-  for (let i = 1; i < cloud.length; i += 1) {
-    const p = cloud[i - 1]
-    const q = cloud[i]
-    if ([p.a, p.b, q.a, q.b].includes(null)) continue
-    const [x1, x2] = [xAt(p.index), xAt(q.index)]
-    if (x2 < 0 || x1 > width) continue
-    const [a1, a2, b1, b2] = [p.a, q.a, p.b, q.b].map(yAt)
-    if ([a1, a2, b1, b2].some((y) => y === null)) continue
-    ctx.fillStyle = `rgba(${q.a >= q.b ? GREEN : RED},0.1)`
-    ctx.beginPath()
-    ctx.moveTo(x1, a1)
-    ctx.lineTo(x2, a2)
-    ctx.lineTo(x2, b2)
-    ctx.lineTo(x1, b1)
-    ctx.fill()
-  }
-  strokeEdge(ctx, cloud, (p) => p.a, xAt, yAt, width, `rgba(${GREEN},0.5)`)
-  strokeEdge(ctx, cloud, (p) => p.b, xAt, yAt, width, `rgba(${RED},0.5)`)
-}
-
-/** Fill between two lines that run over the same bars, ending at the last. */
-function paintWash(ctx, { color, upper, lower }, count, range, xAt, yAt) {
-  const offset = count - upper.length
-  const first = Math.max(offset, Math.floor(range.from) - 1)
-  const last = Math.min(count - 1, Math.ceil(range.to) + 1)
-  if (last <= first) return
-  ctx.beginPath()
-  for (let i = first; i <= last; i += 1) {
-    const y = yAt(upper[i - offset].value)
-    if (y !== null) ctx.lineTo(xAt(i), y)
-  }
-  for (let i = last; i >= first; i -= 1) {
-    const y = yAt(lower[i - offset].value)
-    if (y !== null) ctx.lineTo(xAt(i), y)
-  }
-  ctx.fillStyle = `rgba(${color},0.08)`
-  ctx.fill()
-}
-
 /**
  * Volume by price, over whatever is on screen.
  *
- * Rows inside the value area are the bright ones, and a line runs out from the
- * busiest. The full width of a row is what traded there, bought and sold.
+ * Rows inside the value area are the bright ones. The full width of a row is
+ * what traded there, bought and sold.
  */
-function paintProfile(ctx, { candles, profile: { rows, area }, format }, range, yAt, width) {
-  const shown = candles.slice(Math.max(0, Math.floor(range.from)), Math.max(0, Math.ceil(range.to) + 1))
-  const profile = volumeProfile(shown, rows, area)
-  if (!profile?.peak) return
+function paintProfile(ctx, profile, yAt, width) {
   const full = width * 0.24
   profile.bins.forEach((b, i) => {
     const top = yAt(b.to)
     const bottom = yAt(b.from)
     if (top === null || bottom === null) return
-    const h = Math.max(1, bottom - top - 1)
+    const h = Math.max(1, bottom - top - 1.5)
     const up = (b.up / profile.peak) * full
-    const strength = i >= profile.low && i <= profile.high ? 0.34 : 0.13
-    ctx.fillStyle = `rgba(${GREEN},${strength})`
-    ctx.fillRect(0, top, up, h)
-    ctx.fillStyle = `rgba(${RED},${strength})`
-    ctx.fillRect(up, top, (b.down / profile.peak) * full, h)
+    const all = up + (b.down / profile.peak) * full
+    if (all < 0.5) return
+    const busiest = i === profile.poc
+    const strength = busiest ? 0.62 : i >= profile.low && i <= profile.high ? 0.4 : 0.15
+    const fill = (rgb, from, to) => {
+      const wash = ctx.createLinearGradient(0, 0, all, 0)
+      wash.addColorStop(0, `rgba(${rgb},${strength * 0.35})`)
+      wash.addColorStop(1, `rgba(${rgb},${strength})`)
+      ctx.fillStyle = wash
+      ctx.fillRect(from, top, to - from, h)
+    }
+    ctx.save()
+    ctx.beginPath()
+    ctx.roundRect(0, top, all, h, [0, Math.min(3, h / 2), Math.min(3, h / 2), 0])
+    ctx.clip()
+    fill(GREEN, 0, up)
+    fill(RED, up, all)
+    ctx.restore()
   })
+}
 
-  const busiest = profile.bins[profile.poc]
-  const price = (busiest.from + busiest.to) / 2
-  const y = yAt(price)
-  if (y === null) return
-  ctx.strokeStyle = 'rgba(251,191,36,0.75)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(0, y)
-  ctx.lineTo(width, y)
-  ctx.stroke()
+/** The levels a profile is read for, named at the end of each, over the candles. */
+function paintProfileLevels(ctx, { busiest, high, low }, yAt, { width, height }) {
   ctx.font = `600 10px ${FONT}`
-  ctx.textAlign = 'left'
-  ctx.textBaseline = 'bottom'
-  ctx.lineWidth = 3
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = 'rgba(8,11,17,0.9)'
-  const text = `Most traded ${format(price)}`
-  ctx.strokeText(text, 6, y - 2)
-  ctx.fillStyle = '#fbbf24'
-  ctx.fillText(text, 6, y - 2)
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  let last = null
+  for (const [text, price, color, dash] of [
+    ['Most traded', busiest, '#fbbf24', null], ['Value high', high, '#a78bfa', [3, 4]], ['Value low', low, '#a78bfa', [3, 4]],
+  ]) {
+    const y = yAt(price)
+    if (y === null || y < 0 || y > height) continue
+    const w = ctx.measureText(text).width + 16
+    // A label on top of the one that matters more would hide it.
+    const named = last === null || Math.abs(y - last) > 22
+    last ??= y
+    ctx.save()
+    ctx.setLineDash(dash || [])
+    ctx.strokeStyle = color
+    for (const [thick, strength] of dash ? [[1, 0.55]] : [[7, 0.1], [1.2, 0.85]]) {
+      ctx.globalAlpha = strength
+      ctx.lineWidth = thick
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(named ? width - w - 8 : width, y)
+      ctx.stroke()
+    }
+    ctx.restore()
+    if (!named) continue
+    glass(ctx, width - w - 6, y - 9, w, 18, 6, color)
+    ctx.fillStyle = color
+    ctx.fillText(text, width - w / 2 - 6, y + 0.5)
+  }
 }
 
 function paintDepth(ctx, depth, view, { width, height }) {
@@ -247,6 +212,24 @@ export function createLayersPrimitive(stateRef) {
   let series = null
   let requestUpdate = null
 
+  /** The profile of the bars on screen, worked out again only when they change. */
+  let made = { key: null, profile: null }
+  const profileOf = ({ candles, profile: wanted }, range) => {
+    const from = Math.max(0, Math.floor(range.from))
+    const to = Math.max(0, Math.ceil(range.to) + 1)
+    const key = wanted && [candles, wanted, from, to]
+    if (key && made.key?.every((k, i) => k === key[i])) return made.profile
+    const found = wanted ? volumeProfile(candles.slice(from, to), wanted.rows, wanted.area) : null
+    const at = (i) => (found.bins[i].from + found.bins[i].to) / 2
+    made = {
+      key,
+      profile: found?.peak
+        ? { ...found, busiest: at(found.poc), top: found.high, high: at(found.high), low: at(found.low) }
+        : null,
+    }
+    return made.profile
+  }
+
   const paintWith = (fn) => ({
     draw(target) {
       target.useMediaCoordinateSpace(({ context, mediaSize }) => {
@@ -261,13 +244,14 @@ export function createLayersPrimitive(stateRef) {
     },
   })
 
-  const behind = paintWith((ctx, state, { xAt, yAt, range, size }) => {
-    for (const w of state.washes || []) if (w.upper.length) paintWash(ctx, w, state.candles.length, range, xAt, yAt)
-    if (state.cloud?.length) paintCloud(ctx, state.cloud, xAt, yAt, size.width)
-    if (state.profile) paintProfile(ctx, state, range, yAt, size.width)
+  const behind = paintWith((ctx, state, { yAt, range, size }) => {
+    const profile = profileOf(state, range)
+    if (profile) paintProfile(ctx, profile, yAt, size.width)
     if (state.depth) paintDepth(ctx, state.depth, priceView(series, state.scale), size)
   })
-  const above = paintWith((ctx, state, { xAt, yAt, size }) => {
+  const above = paintWith((ctx, state, { xAt, yAt, range, size }) => {
+    const profile = profileOf(state, range)
+    if (profile) paintProfileLevels(ctx, profile, yAt, size)
     if (state.marks?.length) paintTrades(ctx, state.marks, state.candles, xAt, yAt, size)
   })
 
@@ -304,5 +288,6 @@ export function createLayersPrimitive(stateRef) {
     paneViews: () => views,
     updateAllViews: () => {},
     refresh: () => requestUpdate?.(),
+    profile: () => made.profile,
   }
 }

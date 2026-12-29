@@ -11,7 +11,8 @@ import {
   vwap, vwapAnchor, williamsR,
 } from '../../utils/indicators'
 import { formatCap, formatVolumeAxis } from '../../utils/chartFormat'
-import { createBandPrimitive } from './bandPrimitive'
+import { crossings, flips, studyState } from '../../utils/studyState'
+import { DOWN, UP, createStudyPrimitive } from './studyPaint'
 
 /**
  * Every series on the chart: making them, and feeding them.
@@ -21,13 +22,13 @@ import { createBandPrimitive } from './bandPrimitive'
  * refresh, and rebuilding them for that would lose the reader's zoom.
  */
 
-const UP = '#00ff9d'
-const DOWN = '#f43f5e'
 const ACCENT = '#00e5ff'
 const GOLD = '#fbbf24'
 const VIOLET = '#a78bfa'
 const LIME = '#c6ff3d'
-const GREY = '#7c8b99'
+const ICE = '#8fb4ff'
+const PINK = '#ff7ac6'
+const AMBER = '#ffb86b'
 const BLUE = '#3ba9ff'
 const ORANGE = '#f97316'
 
@@ -75,22 +76,29 @@ function priceData(type, candles) {
 
 /**
  * The lines each study over the candles is made of, in the order it returns
- * them. `quiet` ones are drawn but not read out beside the rest.
+ * them, and what each is called beside its figure.
+ *
+ * `tag` puts a line's latest value on the scale. `quiet` ones are drawn but
+ * not read out. `minor` figures wait to be asked for on a phone.
  */
 const OVERLAY_LINES = {
-  bollinger: [{ color: GREY }, { color: GREY, lineWidth: 1 }, { color: GREY, lineWidth: 1 }],
-  vwap: [
-    { color: LIME, lineWidth: 2 },
-    { color: LIME, lineWidth: 1, lineStyle: 2 },
-    { color: LIME, lineWidth: 1, lineStyle: 2 },
+  bollinger: [
+    { color: AMBER, label: 'Middle', minor: true },
+    { color: ICE, label: 'Upper', tag: true },
+    { color: ICE, label: 'Lower', tag: true },
   ],
-  supertrend: [{ color: UP, lineWidth: 2 }],
+  vwap: [
+    { color: LIME, lineWidth: 2, tag: true },
+    { color: LIME, lineWidth: 1, lineStyle: 2, label: 'Upper', minor: true },
+    { color: LIME, lineWidth: 1, lineStyle: 2, label: 'Lower', minor: true },
+  ],
+  supertrend: [{ color: UP, lineWidth: 2, tag: true }],
   // Dots, because the stop is a level per bar and not a path between them.
-  sar: [{ color: GOLD, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 1.5 }],
-  // The cloud itself is painted by the layer below the candles.
+  sar: [{ color: GOLD, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2, tag: true }],
+  // The cloud itself is painted under the candles.
   ichimoku: [
-    { color: BLUE, lineWidth: 1 },
-    { color: ORANGE, lineWidth: 1 },
+    { color: BLUE, label: 'Conversion' },
+    { color: ORANGE, label: 'Base' },
     { color: VIOLET, lineWidth: 1, lineStyle: 1, quiet: true },
   ],
 }
@@ -99,27 +107,42 @@ const HISTOGRAM = 'histogram'
 
 /** The same for the studies with panes of their own. */
 const PANE_LINES = {
-  volume: [{ kind: HISTOGRAM, format: 'volume' }, { color: GOLD, format: 'volume' }],
-  rsi: [{ color: VIOLET }, { color: GOLD, lineWidth: 1 }],
+  volume: [{ kind: HISTOGRAM, format: 'volume', tag: true }, { color: GOLD, format: 'volume', label: 'Average', minor: true }],
+  rsi: [{ color: VIOLET, lineWidth: 2, tag: true }, { color: GOLD, lineWidth: 1, label: 'Average', minor: true }],
   /*
    * All three on one scale. The bars used to have their own, so their zero
    * was not the lines' zero, and a cross the lines showed could sit beside
    * bars that said it had not happened.
    */
-  macd: [{ kind: HISTOGRAM, format: 'price' }, { color: ACCENT, format: 'price' }, { color: ORANGE, format: 'price' }],
-  stoch: [{ color: ACCENT }, { color: ORANGE, lineWidth: 1 }],
-  mfi: [{ color: VIOLET }],
-  cci: [{ color: BLUE }],
-  willr: [{ color: VIOLET }],
-  adx: [{ color: ORANGE, lineWidth: 2 }, { color: UP, lineWidth: 1 }, { color: DOWN, lineWidth: 1 }],
-  obv: [{ color: BLUE, format: 'count' }],
-  atr: [{ color: VIOLET, format: 'price' }],
+  macd: [
+    { kind: HISTOGRAM, format: 'price', label: 'Gap', minor: true },
+    { color: ACCENT, format: 'price', lineWidth: 2, tag: true },
+    { color: ORANGE, format: 'price', label: 'Signal' },
+  ],
+  stoch: [{ color: ACCENT, lineWidth: 2, tag: true }, { color: ORANGE, lineWidth: 1, label: '%D' }],
+  mfi: [{ color: LIME, lineWidth: 2, tag: true }],
+  cci: [{ color: BLUE, lineWidth: 2, tag: true }],
+  willr: [{ color: PINK, lineWidth: 2, tag: true }],
+  adx: [
+    { color: AMBER, lineWidth: 2, tag: true },
+    { color: UP, lineWidth: 1, label: '+DI', minor: true },
+    { color: DOWN, lineWidth: 1, label: '−DI', minor: true },
+  ],
+  obv: [{ color: BLUE, lineWidth: 2, format: 'count', tag: true }],
+  atr: [{ color: AMBER, lineWidth: 2, format: 'price', tag: true }],
 }
 
-const plain = (v) => (v < 0 ? `−${(-v).toFixed(2)}` : v.toFixed(2))
+const plain = (v) => {
+  const size = Math.abs(v)
+  return `${v < 0 ? '−' : ''}${Number.isInteger(size) ? size : size.toFixed(2)}`
+}
 
-/** Create every series the settings ask for. `format` prints prices or caps. */
-export function buildStudies(chart, settings, format, height) {
+/**
+ * Create every series the settings ask for.
+ *
+ * `format` prints prices or caps; `clearTop` is how far down the readouts come.
+ */
+export function buildStudies(chart, settings, format, height, clearTop) {
   const formats = {
     price: { type: 'custom', formatter: format, minMove: 1e-18, base: 1e18 },
     volume: { type: 'custom', formatter: formatVolumeAxis, minMove: 0.01 },
@@ -129,13 +152,18 @@ export function buildStudies(chart, settings, format, height) {
   const [Ctor, options] = priceSeriesSpec(settings.type, formats.price)
   const price = chart.addSeries(Ctor, options)
 
-  const part = ({ kind, format: unit = 'plain', quiet = false, ...look }, pane) => {
-    const shared = { priceFormat: formats[unit], priceLineVisible: false, lastValueVisible: false }
+  const part = ({ kind, format: unit = 'plain', quiet = false, minor = false, label = null, tag = false, ...look }, pane) => {
+    const shared = { priceFormat: formats[unit], priceLineVisible: false, lastValueVisible: tag }
     const series =
       kind === HISTOGRAM
         ? chart.addSeries(HistogramSeries, shared, pane)
         : chart.addSeries(LineSeries, { lineWidth: 1.5, crosshairMarkerVisible: false, ...shared, ...look }, pane)
-    return { series, color: look.color, quiet, print: formats[unit].formatter }
+    return { series, color: look.color, width: look.lineWidth || 1.5, quiet, minor, label, print: formats[unit].formatter }
+  }
+  const lit = (study) => {
+    const paint = createStudyPrimitive(study.spec ? undefined : clearTop)
+    study.parts[0].series.attachPrimitive(paint)
+    return { ...study, paint }
   }
 
   const overlays = [
@@ -144,7 +172,7 @@ export function buildStudies(chart, settings, format, height) {
         id: `${kind}${period}`,
         kind,
         period,
-        parts: [part({ color: averageColor(kind, period), format: 'price' }, 0)],
+        parts: [part({ color: averageColor(kind, period), format: 'price', tag: true }, 0)],
       }))
     ),
     ...OVERLAYS.filter((o) => settings[o.id] && OVERLAY_LINES[o.id]).map((o) => ({
@@ -152,16 +180,16 @@ export function buildStudies(chart, settings, format, height) {
       kind: o.id,
       parts: OVERLAY_LINES[o.id].map((look) => part({ ...look, format: 'price' }, 0)),
     })),
-  ]
+  ].map(lit)
 
   // Numbered from the price pane down, over whichever are enabled.
   const enabled = PANES.filter((p) => settings.panes[p.id])
+  const total = height || chart.options().height || 480
+  const wanted = enabled.reduce((sum, p) => sum + p.height, 0)
+  const fit = Math.min(1, (total - Math.min(300, total * 0.5)) / (wanted || 1))
   const panes = enabled.map((spec, i) => {
     const index = i + 1
     const parts = PANE_LINES[spec.id].map((look) => part(look, index))
-    // The line a pane is named after says where it stands on the axis.
-    parts[spec.id === 'macd' ? 1 : 0].series.applyOptions({ lastValueVisible: spec.id !== 'macd' })
-
     const { bands } = spec
     if (bands) {
       const lead = parts[0].series
@@ -174,7 +202,6 @@ export function buildStudies(chart, settings, format, height) {
         })
       }
       if (high > low) {
-        lead.attachPrimitive(createBandPrimitive(high, low, 'rgba(167,139,250,0.07)'))
         /*
          * The bands are always in view and the rest follows the line. A scale
          * fixed at 0-100 spent most of the pane on readings nobody was seeing.
@@ -193,7 +220,10 @@ export function buildStudies(chart, settings, format, height) {
         })
       }
     }
-    return { spec, id: spec.id, index, parts }
+    // The readout sits along the top, and the line keeps clear of it.
+    const top = spec.id === 'volume' ? 0.3 : Math.min(0.42, 30 / (spec.height * fit))
+    parts[0].series.priceScale().applyOptions({ scaleMargins: { top, bottom: 0.1 } })
+    return lit({ spec, id: spec.id, index, parts })
   })
 
   /*
@@ -206,9 +236,6 @@ export function buildStudies(chart, settings, format, height) {
    * catches up on the next frame.
    */
   const all = chart.panes()
-  const total = height || chart.options().height || 480
-  const wanted = enabled.reduce((sum, p) => sum + p.height, 0)
-  const fit = Math.min(1, (total - Math.min(300, total * 0.5)) / (wanted || 1))
   enabled.forEach((p, i) => all[i + 1]?.setStretchFactor(p.height * fit))
   all[0].setStretchFactor(Math.max(1, total - wanted * fit))
 
@@ -271,12 +298,17 @@ const FIGURES = {
     const i = ichimoku(c, p.conversion, p.base, p.span, p.shift)
     return Object.assign([i.conversion, i.base, i.lagging], { cloud: i.cloud })
   },
-  volume: (c, p) => [
-    c.map((x) => ({
-      time: x.time, value: x.volume, color: x.close >= x.open ? 'rgba(0,255,157,0.35)' : 'rgba(244,63,94,0.35)',
-    })),
-    smaOf(c.map((x) => ({ time: x.time, value: x.volume })), p.average),
-  ],
+  volume: (c, p) => {
+    const bars = c.map((x) => ({ time: x.time, value: x.volume }))
+    const average = smaOf(bars, p.average)
+    const usual = new Map(average.map((x) => [x.time, x.value]))
+    // The busy bars are the bright ones.
+    const shade = (x) => (x.volume >= (usual.get(x.time) ?? Infinity) ? 0.72 : 0.32)
+    return [
+      bars.map((x, i) => ({ ...x, color: `rgba(${c[i].close >= c[i].open ? '0,255,157' : '244,63,94'},${shade(c[i])})` })),
+      average,
+    ]
+  },
   rsi: (c, p) => {
     const line = rsi(c, p.length)
     return [line, smaOf(line, p.average)]
@@ -296,7 +328,8 @@ const FIGURES = {
     const d = adx(c, p.length, p.smooth)
     return [d.adx, d.plus, d.minus]
   },
-  obv: (c) => [obv(c)],
+  // Against ten bars ago: one bar to the next says only what that bar did.
+  obv: (c) => [obv(c).map((x, i, all) => (all[i - 10] ? { ...x, was: all[i - 10].value } : x))],
   atr: (c, p) => [atr(c, p.length)],
 }
 
@@ -304,18 +337,53 @@ const FIGURES = {
 const inkOf = (color) => color?.replace(/^(rgba\([^)]*,)[\d.]+\)$/, '$11)')
 
 /**
+ * What is painted round a study's lines, over and above the lines.
+ *
+ * `lines` are its points with the bar each belongs to. See `studyPaint`.
+ */
+const PAINT = {
+  supertrend: ([line], candles) => ({
+    lines: [{ points: line, width: 2, end: true }],
+    // Towards the middle of each body, so the wash is as deep as the room left.
+    fades: [{ points: line.map((p) => ({ ...p, to: (candles[p.index].open + candles[p.index].close) / 2 })), strength: 0.3 }],
+    flips: flips(line),
+  }),
+  // Two tools calling Buy and Sell over each other is neither: Supertrend has the words.
+  sar: ([line], _, { settings }) => ({ lines: [], dots: line, flips: flips(line), wordless: settings.supertrend }),
+  bollinger: ([middle, upper, lower]) => ({
+    fades: [upper, lower].map((edge) => ({
+      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: ICE, strength: 0.2,
+    })),
+  }),
+  vwap: ([middle, upper, lower]) => ({
+    fades: [upper, lower].filter((e) => e.length).map((edge) => ({
+      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: LIME, strength: 0.14,
+    })),
+  }),
+  ichimoku: (lines, _, { cloud }) => ({ ribbons: [{ points: cloud, strength: 0.2, edges: true }] }),
+  macd: ([, line, signal]) => ({ crosses: crossings(line, signal) }),
+  // Only out where they mean something; in the middle they cross every few bars.
+  stoch: ([k, d], _, { zone }) => ({
+    crosses: crossings(k, d).filter((x) => (x.up ? x.value <= zone.low : x.value >= zone.high)),
+  }),
+  adx: ([, plus, minus]) => ({
+    ribbons: [{ points: plus.map((p, i) => ({ index: p.index, a: p.value, b: minus[i]?.value })), strength: 0.14 }],
+  }),
+  obv: () => ({ area: BLUE }),
+  atr: () => ({ area: AMBER }),
+}
+
+/**
  * Fill every series.
  *
- * Returns what is painted rather than plotted - the Ichimoku cloud and the
- * washes between bands - and `readings`, the figures each study has per bar.
+ * Returns the figures each study has per bar, for the readouts.
  */
 export function feedStudies({ price, overlays, panes }, candles, settings, interval) {
   price.setData(priceData(settings.type, candles))
 
   // Fewer candles than were asked for is a pool shown from its first trade.
   const whole = interval !== '1d' && candles.length < 900
-  let cloud = []
-  const washes = []
+  const bar = new Map(candles.map((c, i) => [c.time, i]))
   const readings = []
 
   for (const study of [...overlays, ...panes]) {
@@ -323,37 +391,74 @@ export function feedStudies({ price, overlays, panes }, candles, settings, inter
     const lines = FIGURES[kind](candles, settings.params[kind], { period: study.period, interval, whole })
     study.parts.forEach(({ series }, i) => series.setData(study.id === 'supertrend' ? breakAtFlips(lines[i]) : lines[i]))
 
-    if (lines.cloud) cloud = lines.cloud
-    if (study.id === 'bollinger') washes.push({ color: '124,139,153', upper: lines[1], lower: lines[2] })
-    if (study.id === 'vwap') washes.push({ color: '198,255,61', upper: lines[1], lower: lines[2] })
+    const placed = lines.map((points) => points.map((p) => ({ index: bar.get(p.time), value: p.value, up: p.up })))
+    const bands = study.spec?.bands
+    const zone = bands?.length > 1 ? { high: bands[0], low: bands.at(-1) } : null
+    study.paint.set({
+      zone,
+      levels: bands,
+      lines: study.parts
+        .map((p, i) => ({ points: placed[i], color: p.color, width: p.width, end: !p.quiet && p.width >= 1.5 }))
+        // Bars have no line to light.
+        .filter((l) => l.color),
+      ...PAINT[kind]?.(placed, candles, { cloud: lines.cloud, zone, settings }),
+    })
 
+    const parts = study.parts.map((p, i) => ({ ...p, points: new Map(lines[i].map((x) => [x.time, x])) }))
+    if (lines.cloud) {
+      for (const [key, label, color] of [['a', 'Span A', UP], ['b', 'Span B', DOWN]]) {
+        const points = new Map()
+        for (const p of lines.cloud) if (candles[p.index] && p[key] !== null) points.set(candles[p.index].time, { value: p[key] })
+        parts.push({ label, color, minor: true, print: parts[0].print, points })
+      }
+    }
     readings.push({
       id: study.id,
+      kind,
+      period: study.period,
       pane: study.index || 0,
+      color: study.parts.find((p) => p.color)?.color,
       label: study.period ? `${kind.toUpperCase()} ${study.period}` : studyLabel(study.id, settings, { short: true }),
-      parts: study.parts
-        .map((p, i) => ({ ...p, points: new Map(lines[i].map((x) => [x.time, x])) }))
-        .filter((p) => !p.quiet && p.points.size)
-        .map(({ color, print, points }) => ({ color, print, points })),
+      parts: parts.filter((p) => !p.quiet && p.points.size).map(({ color, print, points, label, minor }) => ({ color, print, points, label, minor })),
     })
   }
 
-  return { cloud, washes, readings }
+  return readings
+}
+
+/** Take studies off the chart, or put them back, without rebuilding any. */
+export function hideStudies({ overlays, panes }, hidden) {
+  for (const study of [...overlays, ...panes]) {
+    const off = hidden.includes(study.id)
+    study.paint.hide(off)
+    for (const { series } of study.parts) series.applyOptions({ visible: !off })
+  }
 }
 
 /** What every study says about one bar. */
-export function readStudies(readings, time) {
+export function readStudies(readings, { time, close }) {
   return readings
-    .map(({ id, pane, label, parts }) => ({
-      id,
-      pane,
-      label,
-      // A session joined halfway is only as good as the part of it that is here.
-      partial: Boolean(parts[0]?.points.get(time)?.partial),
-      values: parts.map(({ color, print, points }) => {
-        const at = points.get(time)
-        return { text: at ? print(at.value) : '–', color: inkOf(at?.color) || color }
-      }),
-    }))
+    .map(({ id, kind, period, pane, label, color, parts }) => {
+      const at = parts.map((p) => p.points.get(time))
+      const state = studyState(kind, at, close)
+      return {
+        id,
+        kind,
+        period,
+        pane,
+        label,
+        state,
+        // A two-sided study takes the colour of the side it is on.
+        color: inkOf(at[0]?.up === undefined ? color : at[0].color) || inkOf(at[0]?.color),
+        // A session joined halfway is only as good as the part of it that is here.
+        partial: Boolean(at[0]?.partial),
+        values: parts.map((p, i) => ({
+          label: p.label,
+          minor: Boolean(p.minor),
+          text: at[i] ? p.print(at[i].value) : '–',
+          color: inkOf(at[i]?.color) || p.color,
+        })),
+      }
+    })
     .filter((r) => r.values.length)
 }
