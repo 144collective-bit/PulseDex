@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSiweAuth } from '../context/SiweAuthContext'
 import { readScoped, writeScoped } from '../utils/profileStorage'
+import { drawingsName } from '../utils/chartLayoutStore'
 import {
   createDrawing,
   normalizeDrawings,
@@ -13,8 +14,6 @@ import {
   HIT_TOLERANCE,
   DEFAULT_COLOR,
 } from '../utils/chartDrawings'
-
-const STORE = 'chart_drawings'
 
 /** Below this a press is a click, not a drag - a hand is never quite still. */
 const DRAG_THRESHOLD = 3
@@ -33,11 +32,11 @@ const MAX_HISTORY = 60
  * Stored per pool and per account, because a trend line means nothing on a
  * different pair. Guests keep theirs on the device; signing in scopes them to
  * the account, which is the same arrangement the watchlist and the board
- * filters use.
+ * filters use. Each chart layout has a set of its own.
  */
-export function useChartDrawings(poolAddress) {
+export function useChartDrawings(poolAddress, layoutId = null) {
   const { account } = useSiweAuth()
-  const key = poolAddress ? `${STORE}:${poolAddress.toLowerCase()}` : null
+  const key = poolAddress ? drawingsName(poolAddress, layoutId) : null
 
   const [drawings, setDrawings] = useState([])
   const [tool, setTool] = useState(null)

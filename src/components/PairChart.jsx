@@ -4,7 +4,7 @@ import { createChart, CrosshairMode } from 'lightweight-charts'
 import {
   AlertTriangle, Bell, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, Trash2, X,
 } from 'lucide-react'
-import { getPoolCandles, CHART_INTERVALS, DEFAULT_INTERVAL } from '../services/geckoterminal'
+import { getPoolCandles, CHART_INTERVALS } from '../services/geckoterminal'
 import { usePoolDepth } from '../services/poolDepth'
 import { useSwapHistory } from '../services/poolSwaps'
 import { legendForCandle, activeCandle, DIRECTION } from '../utils/chartLegend'
@@ -14,6 +14,7 @@ import { tradeMarks, LARGE_TRADE_USD } from '../utils/chartTrades'
 import { depthTo } from '../utils/liquidityDepth'
 import { formatUsd } from '../utils/formatters'
 import { useOnchainCandles } from '../hooks/useOnchainCandles'
+import ChartLayoutMenu from './ChartLayoutMenu'
 import { useChartSettings } from '../hooks/useChartSettings'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
 import { useTokenSupply } from '../hooks/useTokenSupply'
@@ -59,7 +60,10 @@ export default function PairChart({
   /** Set the instant teardown begins, before the chart is actually removed. */
   const disposedRef = useRef(false)
 
-  const [interval, setInterval] = useState(DEFAULT_INTERVAL)
+  const {
+    settings, update, toggleMa, togglePane, setRsiPeriod, reset, layouts, layoutId, layoutActions, mainSettings,
+  } = useChartSettings()
+  const { interval } = settings
   const barSeconds = BAR_SECONDS[interval]
   // The candle under the crosshair. Null means the pointer is off the chart,
   // which the readout treats as "the latest" rather than as nothing.
@@ -90,8 +94,7 @@ export default function PairChart({
     seconds: (onchainSeconds ?? 60) * 120,
     enabled: Boolean(onchainSeconds),
   })
-  const { settings, update, toggleMa, togglePane, setRsiPeriod, reset } = useChartSettings()
-  const draw = useChartDrawings(pairAddress)
+  const draw = useChartDrawings(pairAddress, layoutId)
   const { alerts, add: addAlert } = usePriceAlerts(pairAddress)
   const supply = useTokenSupply(tokenAddress, pair)
 
@@ -671,7 +674,7 @@ export default function PairChart({
               key={i.id}
               type="button"
               className={`pair-chart-interval ${interval === i.id ? 'active' : ''}`}
-              onClick={() => setInterval(i.id)}
+              onClick={() => update({ interval: i.id })}
             >
               {i.label}
             </button>
@@ -706,6 +709,8 @@ export default function PairChart({
       </div>
 
       <div className="chart-layer-bar">
+        <ChartLayoutMenu layouts={layouts} activeId={layoutId} main={mainSettings} actions={layoutActions} />
+
         <div className="chart-unit" role="group" aria-label="Chart scale">
           <button type="button" className={asCap ? '' : 'active'} aria-pressed={!asCap} onClick={() => update({ unit: 'price' })}>
             Price

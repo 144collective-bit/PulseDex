@@ -365,3 +365,116 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   #root .chart-switch { padding: 0 6px; font-size: 10.5px; }
   #root .chart-layer-bar .chart-menu-btn { min-width: 30px; padding: 0 4px; }
 }
+
+/* --------------------------------------------------------------------------
+   Saved layouts
+   -------------------------------------------------------------------------- */
+.chart-layout-name { max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layout-panel { width: 252px; }
+.layout-row { display: flex; align-items: center; border-radius: 7px; }
+.layout-row:hover { background: rgba(255, 255, 255, 0.06); }
+.layout-row.is-on { background: rgba(0, 229, 255, 0.08); }
+.layout-panel button { font-family: inherit; cursor: pointer; background: none; border: none; }
+.layout-pick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  text-align: left;
+}
+.layout-pick > svg { flex-shrink: 0; color: var(--pulse-cyan); }
+.layout-pick .is-hidden { visibility: hidden; }
+.layout-pick span { min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+.layout-pick small {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layout-act { display: flex; padding: 8px 7px; color: var(--text-muted); }
+.layout-act:hover { color: var(--text-primary); }
+.layout-act.is-danger:hover { color: var(--pulse-red); }
+.layout-form { display: flex; gap: 6px; padding: 4px 8px; }
+.layout-form input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 9px;
+  /* 16px, or iOS zooms the page to it. */
+  font-size: 16px;
+  color: var(--text-primary);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+}
+.layout-form input::placeholder { font-size: 12.5px; }
+.layout-form input:focus { border-color: var(--pulse-cyan); outline: none; }
+.layout-panel .layout-form button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  color: #04121a;
+  background: var(--pulse-cyan);
+  border-radius: 7px;
+}
+.layout-confirm { display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
+.layout-confirm p { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.layout-panel .layout-confirm button {
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 7px;
+}
+.layout-panel .layout-confirm .is-danger { color: #fff; background: #c4314b; }
+.layout-error { margin: 4px 8px; font-size: 11.5px; color: var(--pulse-red); }
+.layout-panel .cmp-note { margin: 6px 8px 4px; }
+.layout-panel button:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
+
+@media (max-width: 768px) {
+  .layout-panel { width: 280px; }
+  .layout-pick { min-height: 46px; }
+  .layout-act { min-width: 40px; min-height: 44px; align-items: center; justify-content: center; }
+  .layout-form input, .layout-panel .layout-form button { height: 38px; }
+}
+
+/*
+ * The bar gives things up by its own width, not the window's.
+ *
+ * On a desktop the chart sits between two sidebars, so a wide window can still
+ * leave it narrower than a phone in landscape.
+ */
+.pair-chart { container: pair-chart / inline-size; }
+
+@container pair-chart (max-width: 690px) {
+  /* Labels go before the switches do: the knob is what says it is one. */
+  #root .chart-layout-name { max-width: 66px; }
+  #root .chart-switch svg,
+  #root .chart-layer-bar .chart-label-wide { display: none; }
+}
+@container pair-chart (max-width: 610px) {
+  #root .chart-layer-bar { gap: 5px; padding: 0 6px; }
+  #root .chart-layer-bar .chart-menu-btn .chart-label-tight:not(.chart-layout-name) { display: none; }
+}
+@container pair-chart (max-width: 480px) {
+  #root .chart-layer-bar .chart-layout-name,
+  #root .chart-switch i { display: none; }
+}
+@container pair-chart (max-width: 400px) {
+  #root .chart-layer-bar { gap: 3px; padding: 0 4px; }
+  #root .chart-unit button { padding: 0 6px; }
+  #root .chart-switch { padding: 0 7px; }
+  #root .chart-layer-bar .chart-menu-btn { min-width: 32px; padding: 0 5px; }
+}
+@container pair-chart (max-width: 368px) {
+  /* No room for the words; each button keeps its title. */
+  #root .chart-switch svg { display: block; }
+  #root .chart-switch span { display: none; }
+}

@@ -105,6 +105,30 @@ export function writeScoped(name, address, value) {
   return true
 }
 
+/** The names of one account's records that begin with `prefix`. */
+export function scopedNames(prefix, address) {
+  const start = `${PREFIX}_`
+  const end = `:${scopeFor(address)}`
+  const names = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i)
+      if (key?.startsWith(start + prefix) && key.endsWith(end)) names.push(key.slice(start.length, -end.length))
+    }
+  } catch {
+    // An unavailable store has no records in it.
+  }
+  return names
+}
+
+export function removeScoped(name, address) {
+  try {
+    localStorage.removeItem(storageKey(name, address))
+  } catch {
+    // Nothing to remove from a store that cannot be reached.
+  }
+}
+
 /**
  * Remove the unscoped keys once, so one account's data cannot keep surfacing
  * for the next person to sign in on this browser.

@@ -12,6 +12,8 @@
  * kind and features that only add arithmetic are free.
  */
 
+import { CHART_INTERVALS, DEFAULT_INTERVAL } from '../services/geckoterminal'
+
 export const CHART_TYPES = [
   { id: 'candles', label: 'Candles' },
   { id: 'bars', label: 'Bars' },
@@ -79,6 +81,7 @@ export const PANES = [
 ]
 
 export const DEFAULT_CHART_SETTINGS = {
+  interval: DEFAULT_INTERVAL,
   type: 'candles',
   logScale: false,
   ema: [],
@@ -136,6 +139,7 @@ export function normalizeChartSettings(raw) {
   }
 
   return {
+    interval: CHART_INTERVALS.some((i) => i.id === raw?.interval) ? raw.interval : base.interval,
     type,
     logScale: Boolean(raw?.logScale),
     ema,
