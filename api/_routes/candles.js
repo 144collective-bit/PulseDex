@@ -68,6 +68,10 @@ export default async function handler(req, res) {
     `${UPSTREAM}/pools/${pool}/ohlcv/${timeframe}` +
     `?aggregate=${aggregate}&limit=${limit}${token ? `&token=${token}` : ''}`
 
+  // When these were true. The cache below can hand them out much later, and an
+  // alert has to know whether their last candle had finished.
+  const at = Date.now()
+
   try {
     const upstream = await fetch(target, {
       headers: { Accept: 'application/json' },
@@ -105,7 +109,7 @@ export default async function handler(req, res) {
      * candles instead of every chart going dark together.
      */
     res.setHeader('Cache-Control', `s-maxage=${fresh}, stale-while-revalidate=3600`)
-    return res.status(200).json({ ohlcv: rows })
+    return res.status(200).json({ ohlcv: rows, at })
   } catch (err) {
     const timedOut = err?.name === 'TimeoutError' || err?.name === 'AbortError'
     res.setHeader('Cache-Control', 'no-store')

@@ -67,7 +67,7 @@ async function readCandleRows(proxyUrl, directUrl) {
 
     if (res.ok) {
       const json = await res.json()
-      if (Array.isArray(json?.ohlcv)) return json.ohlcv
+      if (Array.isArray(json?.ohlcv)) return { rows: json.ohlcv, at: Number(json.at) || Date.now() }
       throw new Error('Chart data unavailable (unexpected response)')
     }
 
@@ -112,7 +112,7 @@ async function readDirect(url) {
   if (!res.ok) throw new Error(`Chart data unavailable (${res.status})`)
 
   const json = await res.json()
-  return json?.data?.attributes?.ohlcv_list
+  return { rows: json?.data?.attributes?.ohlcv_list, at: Date.now() }
 }
 
 /**
@@ -122,8 +122,17 @@ async function readDirect(url) {
  * tuples; the chart library rejects unsorted or duplicated timestamps, so the
  * order is reversed and duplicates dropped here rather than at the call site.
  */
-export async function getPoolCandles(poolAddress, intervalId = DEFAULT_INTERVAL, options = {}) {
-  if (!poolAddress) return []
+export async function getPoolCandles(poolAddress, intervalId, options) {
+  return (await getDatedCandles(poolAddress, intervalId, options)).candles
+}
+
+/**
+ * The same candles, and `at`: when they were read from the provider, in
+ * milliseconds. Our edge serves them for up to an hour after that, so a last
+ * candle whose time is up may still be one that was cut short.
+ */
+export async function getDatedCandles(poolAddress, intervalId = DEFAULT_INTERVAL, options = {}) {
+  if (!poolAddress) return { candles: [], at: 0 }
 
   const interval =
     CHART_INTERVALS.find((i) => i.id === intervalId) ||
@@ -156,9 +165,9 @@ export async function getPoolCandles(poolAddress, intervalId = DEFAULT_INTERVAL,
     `?aggregate=${interval.aggregate}&limit=${interval.limit}${token}`
 
   const cached = cache.get(proxyUrl)
-  if (cached && Date.now() - cached.at < CACHE_TTL) return cached.candles
+  if (cached && Date.now() - cached.kept < CACHE_TTL) return cached
 
-  const rows = await readCandleRows(proxyUrl, directUrl)
+  const { rows, at } = await readCandleRows(proxyUrl, directUrl)
 
   /*
    * A response we cannot read is a failure, not an empty pool.
@@ -198,9 +207,10 @@ export async function getPoolCandles(poolAddress, intervalId = DEFAULT_INTERVAL,
     candles.push(c)
   }
 
-  cache.set(proxyUrl, { at: Date.now(), candles })
+  const read = { candles, at, kept: Date.now() }
+  cache.set(proxyUrl, read)
   // Bounded so a long session cannot grow it without limit.
   if (cache.size > 60) cache.delete(cache.keys().next().value)
 
-  return candles
+  return read
 }

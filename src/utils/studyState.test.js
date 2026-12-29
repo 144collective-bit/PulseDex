@@ -42,7 +42,7 @@ describe('what a study amounts to', () => {
 describe('turning points', () => {
   const run = (values) => values.map((value, index) => ({ index, value }))
   it('puts a cross where the lines meet, between bars', () => {
-    expect(crossings(run([0, 2]), run([1, 1]))).toEqual([{ index: 0.5, value: 1, up: true }])
+    expect(crossings(run([0, 2]), run([1, 1]))).toEqual([{ index: 0.5, value: 1, up: true, on: 1 }])
   })
   it('does not count a touch, and counts a cross that rests on the line once', () => {
     expect(crossings(run([2, 1, 2]), run([1, 1, 1]))).toEqual([])

@@ -17,7 +17,7 @@ vi.mock('../utils/http', () => ({
 }))
 
 const { fetchWithTimeout } = await import('../utils/http')
-const { getPoolCandles, CHART_INTERVALS, DEFAULT_INTERVAL } = await import('./geckoterminal')
+const { getDatedCandles, getPoolCandles, CHART_INTERVALS, DEFAULT_INTERVAL } = await import('./geckoterminal')
 
 /** Unique per test: the module caches by URL, and a hit would skip the fetch. */
 let poolCounter = 0
@@ -42,6 +42,17 @@ describe('getPoolCandles', () => {
     for (let i = 1; i < candles.length; i += 1) {
       expect(candles[i].time).toBeGreaterThan(candles[i - 1].time)
     }
+  })
+
+  it('says when they were read, however long the edge has kept them', async () => {
+    const at = Date.now() - 40 * 60_000
+    fetchWithTimeout.mockResolvedValue({ ok: true, status: 200, json: async () => ({ ohlcv: rows(10), at }) })
+    const pool = nextPool()
+
+    expect((await getDatedCandles(pool, '1h')).at).toBe(at)
+    // And again from our own cache.
+    expect((await getDatedCandles(pool, '1h')).at).toBe(at)
+    expect(fetchWithTimeout).toHaveBeenCalledTimes(1)
   })
 
   it('maps a tuple onto the fields the chart library expects', async () => {

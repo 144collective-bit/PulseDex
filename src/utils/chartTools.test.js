@@ -8,9 +8,10 @@ import { barScale } from './chartScale'
 import { axisTime, formatCap, formatDuration, formatPrice } from './chartFormat'
 import { tradeMarks } from './chartTrades'
 import {
-  createAlert, createStudyAlert, describeStudyAlert, isHit, normalizeAlerts, parseAmount, studyCrossing,
+  createAlert, createStudyAlert, describeStudyAlert, isHit, normalizeAlerts, parseAmount, sameStudyAlert, setRepeat,
+  settle, studyCrossing,
 } from './priceAlerts'
-import { macd, rsi } from './indicators'
+import { macd, rsi, stochastic, supertrend } from './indicators'
 import { resolveSupply } from './tokenSupply'
 import { extraPaneHeight, fitParam, normalizeChartSettings, studyCount, studyLabel, OVERLAYS, PANES } from '../config/chartTools'
 
@@ -237,18 +238,75 @@ describe('indicator alerts', () => {
     expect(studyCrossing(made(), candles, when + 3600)).toBe(when)
     expect(studyCrossing({ ...made(), since: later }, candles, later)).toBeNull()
   })
+  // Up and down in waves, so there is more than one of everything.
+  const waves = Array.from({ length: 160 }, (_, i) => {
+    const close = 100 + Math.sin(i / 9) * 20 + (i % 4)
+    return { time: i * 3600, open: close, close, high: close + 1, low: close - 1, volume: 1 }
+  })
+  const superAlert = made({ kind: 'supertrend', params: { length: 10, mult: 1.5 } })
+  const stochAlert = made({ kind: 'stoch', params: { length: 14, smooth: 1, signal: 3 } })
+
+  it('hear Supertrend turn, each way', () => {
+    const flipped = supertrend(waves, 10, 1.5).filter((p, i, all) => i && p.up !== all[i - 1].up)
+    expect(flipped.length).toBeGreaterThan(3)
+    expect(studyCrossing(superAlert, waves, later)).toBe(flipped.find((p) => p.up).time)
+    expect(studyCrossing({ ...superAlert, direction: 'down' }, waves, later)).toBe(flipped.find((p) => !p.up).time)
+  })
+  it('hear Stochastic cross only where the chart marks it', () => {
+    const { k, d } = stochastic(waves, 14, 1, 3)
+    const at = (line, time) => line.find((p) => p.time === time).value
+    for (const direction of ['up', 'down']) {
+      const on = studyCrossing({ ...stochAlert, direction }, waves, later)
+      const sign = direction === 'up' ? 1 : -1
+      expect((at(k, on) - at(d, on)) * sign).toBeGreaterThan(0)
+      const before = at(k, on - 3600)
+      expect(direction === 'up' ? before <= 20 : before >= 80).toBe(true)
+    }
+    // Straight up: overbought the whole way, and never a cross up to report.
+    const climb = waves.map((c, i) => ({ ...c, close: 100 + i, high: 101 + i, low: 99 + i }))
+    expect(studyCrossing(stochAlert, climb, later)).toBeNull()
+  })
+  it('go off once, or at every turn from the last one on', () => {
+    const first = studyCrossing(superAlert, waves, later)
+    expect(settle(superAlert, first, 7)).toMatchObject({ hitAt: 7, since: 0 })
+
+    let every = setRepeat(superAlert, true)
+    const heard = []
+    for (let hour = 1; hour <= 170; hour += 1) {
+      const on = studyCrossing(every, waves, hour * 3600)
+      if (on === null) continue
+      heard.push(on)
+      every = settle(every, on)
+      expect(every).toMatchObject({ hitAt: null, lastAt: on })
+    }
+    const line = supertrend(waves, 10, 1.5)
+    expect(heard).toEqual(line.filter((p, i) => i && p.up && !line[i - 1].up).map((p) => p.time))
+    // Asleep through all of it, only the latest is worth saying.
+    expect(studyCrossing(setRepeat(superAlert, true), waves, later)).toBe(heard.at(-1))
+  })
+  it('start again from now when a finished one is asked to repeat', () => {
+    expect(setRepeat({ ...superAlert, hitAt: 5 }, true, 9000)).toMatchObject({ hitAt: null, since: 9, repeat: true })
+    expect(setRepeat({ ...superAlert, hitAt: 5 }, false)).toMatchObject({ hitAt: 5, repeat: false })
+  })
+  it('know when two are the same', () => {
+    expect(sameStudyAlert(superAlert, { ...superAlert, id: 'other', repeat: true })).toBe(true)
+    expect(sameStudyAlert(superAlert, { ...superAlert, direction: 'down' })).toBe(false)
+    expect(sameStudyAlert(macdAlert, { ...macdAlert, params: { fast: 5, slow: 26, signal: 9 } })).toBe(false)
+  })
   it('are never mistaken for a price', () => {
     expect(isHit(made(), 999)).toBe(false)
   })
   it('survive storage, and are dropped when they make no sense', () => {
-    const all = [made(), macdAlert]
+    const all = [made(), macdAlert, setRepeat(superAlert, true), stochAlert]
     expect(normalizeAlerts(all)).toEqual(all)
-    const broken = [{ level: 100 }, { interval: '7m' }, { params: {} }, { kind: 'constructor' }, { since: null }]
+    const broken = [{ level: 100 }, { interval: '7m' }, { params: {} }, { kind: 'constructor' }, { interval: 'toString' }, { kind: 'supertrend', params: { length: 10, mult: 0 } }, { since: null }]
     expect(normalizeAlerts(broken.map((b) => ({ ...made(), ...b })))).toEqual([])
   })
   it('say what they are waiting for', () => {
     expect(describeStudyAlert(made())).toBe('RSI 14 above 60 on 1H')
     expect(describeStudyAlert(macdAlert)).toBe('MACD crosses up on 1H')
+    expect(describeStudyAlert({ ...superAlert, direction: 'down' })).toBe('Supertrend 10/1.5 turns to Sell on 1H')
+    expect(describeStudyAlert(stochAlert)).toBe('Stochastic 14/1/3 crosses up while oversold on 1H')
   })
   it('keep alerts set before there were kinds', () => {
     const { kind, ...old } = createAlert({ pairAddress: `0x${'a'.repeat(40)}`, symbol: 'X', price: 2, now: 1 })

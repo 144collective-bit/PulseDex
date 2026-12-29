@@ -1,7 +1,8 @@
 /** Alerts, as data. Watching and announcing them happens elsewhere. */
 
 import { INTERVAL_SECONDS } from '../services/geckoterminal'
-import { macd, rsi } from './indicators'
+import { macd, rsi, stochastic, supertrend } from './indicators'
+import { STRETCHED, crossings, flips } from './studyState'
 
 const MAX_ALERTS = 40
 let seq = 0
@@ -26,7 +27,16 @@ export function isHit(alert, price) {
   return alert.direction === 'up' ? price >= alert.price : price <= alert.price
 }
 
-const LENGTHS = { rsi: ['length'], macd: ['fast', 'slow', 'signal'] }
+/** The settings each study is worked out from, and what they may be. */
+const whole = (n) => Number.isInteger(n) && n >= 1 && n <= 500
+const factor = (n) => Number.isFinite(n) && n > 0 && n <= 50
+const FIGURES = {
+  rsi: { length: whole },
+  macd: { fast: whole, slow: whole, signal: whole },
+  supertrend: { length: whole, mult: factor },
+  stoch: { length: whole, smooth: whole, signal: whole },
+}
+const figuresOf = (kind, params) => Object.fromEntries(Object.keys(FIGURES[kind]).map((k) => [k, params[k]]))
 
 /**
  * An alert on a study rather than on a price.
@@ -45,8 +55,11 @@ export function createStudyAlert({ kind, pairAddress, tokenAddress, symbol, inte
     interval,
     direction,
     ...(kind === 'rsi' ? { level } : {}),
-    params: Object.fromEntries(LENGTHS[kind].map((k) => [k, params[k]])),
+    params: figuresOf(kind, params),
     since: Math.floor(Date.now() / 1000),
+    // Told about once, unless the reader asks for every time.
+    repeat: false,
+    lastAt: null,
     hitAt: null,
   }
 }
@@ -54,49 +67,84 @@ export function createStudyAlert({ kind, pairAddress, tokenAddress, symbol, inte
 /** What a study alert is waiting for, in words. */
 export function describeStudyAlert({ kind, params, interval, direction, level }) {
   const on = interval.toUpperCase()
-  if (kind === 'rsi') return `RSI ${params.length} ${direction === 'up' ? 'above' : 'below'} ${level} on ${on}`
+  const up = direction === 'up'
+  const figures = Object.values(params).join('/')
+  if (kind === 'rsi') return `RSI ${figures} ${up ? 'above' : 'below'} ${level} on ${on}`
+  if (kind === 'supertrend') return `Supertrend ${figures} turns to ${up ? 'Buy' : 'Sell'} on ${on}`
+  if (kind === 'stoch') return `Stochastic ${figures} crosses ${direction} while ${up ? 'oversold' : 'overbought'} on ${on}`
   return `MACD crosses ${direction} on ${on}`
+}
+
+/** Whether two study alerts are waiting for the same thing. */
+export const sameStudyAlert = (a, b) =>
+  a.kind !== 'price' &&
+  a.kind === b.kind &&
+  a.pairAddress === b.pairAddress &&
+  describeStudyAlert(a) === describeStudyAlert(b) &&
+  Object.keys(a.params).every((k) => a.params[k] === b.params[k])
+
+/** Every candle on which a study turned, by the rules the chart marks them with. */
+function turns({ kind, params, level }, candles) {
+  const run = (points) => points.map(({ time, value }) => ({ index: time, value }))
+  if (kind === 'supertrend') {
+    return flips(supertrend(candles, params.length, params.mult)).map(({ time, up }) => ({ on: time, up }))
+  }
+  if (kind === 'rsi') {
+    const line = run(rsi(candles, params.length))
+    return crossings(line, line.map(({ index }) => ({ index, value: level })))
+  }
+  if (kind === 'stoch') {
+    const { k, d } = stochastic(candles, params.length, params.smooth, params.signal)
+    const [high, low] = STRETCHED.stoch
+    return crossings(run(k), run(d)).filter((x) => (x.up ? x.value <= low : x.value >= high))
+  }
+  const both = macd(candles, params.fast, params.slow, params.signal)
+  return crossings(run(both.macd), run(both.signal))
 }
 
 /**
  * When a study alert was met, as the time of the candle that did it, or null.
  *
  * Only finished candles count. One still forming can cross and cross back
- * before it closes, which would send somebody to look at nothing. Every one
- * finished since the alert was set is checked rather than only the newest, so
- * a slow poll or a sleeping laptop does not step over the one that mattered.
+ * before it closes, which would send somebody to look at nothing. `now` is
+ * when the candles were read, not when they are looked at. Every one finished
+ * since the alert was set is checked rather than only the newest, so a slow
+ * poll or a sleeping laptop does not step over the one that mattered. An alert
+ * that repeats answers with the latest: a laptop waking up needs to say where
+ * things stand, not to list the night.
  */
 export function studyCrossing(alert, candles, now = Date.now() / 1000) {
   const span = INTERVAL_SECONDS[alert.interval]
   const done = candles.filter((c) => c.time + span <= now)
-
-  // Above zero is past the line, on whichever side the alert is watching.
-  let gap
-  if (alert.kind === 'rsi') {
-    gap = rsi(done, alert.params.length).map((p) => ({ time: p.time, value: p.value - alert.level }))
-  } else {
-    gap = macd(done, alert.params.fast, alert.params.slow, alert.params.signal).histogram
-  }
-  const sign = alert.direction === 'up' ? 1 : -1
-  for (let i = 1; i < gap.length; i += 1) {
-    if (gap[i].time + span <= alert.since) continue
-    if (gap[i].value * sign > 0 && gap[i - 1].value * sign <= 0) return gap[i].time
-  }
-  return null
+  const met = turns(alert, done).filter((t) => t.up === (alert.direction === 'up') && t.on + span > alert.since)
+  return (alert.repeat ? met.at(-1) : met[0])?.on ?? null
 }
 
-const whole = (n) => Number.isInteger(n) && n >= 1 && n <= 500
+/** An alert once it has gone off, `on` the candle that did it. */
+export function settle(alert, on, now = Date.now()) {
+  if (!alert.repeat) return { ...alert, hitAt: now }
+  return { ...alert, since: on + INTERVAL_SECONDS[alert.interval], lastAt: on }
+}
+
+/** Once or every time. Asking for more from one that is done sets it again, from now. */
+export function setRepeat(alert, repeat, now = Date.now()) {
+  if (!repeat || !alert.hitAt) return { ...alert, repeat }
+  return { ...alert, repeat, hitAt: null, since: Math.floor(now / 1000) }
+}
 
 function normalizeStudy(a) {
-  if (!LENGTHS[a.kind].every((k) => whole(a.params?.[k])) || !INTERVAL_SECONDS[a.interval]) return null
+  if (!Object.entries(FIGURES[a.kind]).every(([k, ok]) => ok(a.params?.[k]))) return null
+  if (!Object.hasOwn(INTERVAL_SECONDS, a.interval ?? '')) return null
   if (!Number.isFinite(a.since)) return null
   if (a.kind === 'rsi' && !(a.level > 0 && a.level < 100)) return null
   return {
     kind: a.kind,
     tokenAddress: /^0x[0-9a-f]{40}$/i.test(a.tokenAddress || '') ? a.tokenAddress : null,
     interval: a.interval,
-    params: Object.fromEntries(LENGTHS[a.kind].map((k) => [k, a.params[k]])),
+    params: figuresOf(a.kind, a.params),
     since: a.since,
+    repeat: Boolean(a.repeat),
+    lastAt: Number.isFinite(a.lastAt) ? a.lastAt : null,
     ...(a.kind === 'rsi' ? { level: a.level } : {}),
   }
 }
@@ -111,7 +159,7 @@ export function normalizeAlerts(raw) {
         (a.direction === 'up' || a.direction === 'down')
     )
     .map((a) => {
-      const about = Object.hasOwn(LENGTHS, a.kind ?? '')
+      const about = Object.hasOwn(FIGURES, a.kind ?? '')
         ? normalizeStudy(a)
         : Number.isFinite(a.price) && a.price > 0 && { kind: 'price', price: a.price }
       return (
