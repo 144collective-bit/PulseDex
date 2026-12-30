@@ -171,6 +171,13 @@ describe('deduplicatePairs', () => {
     expect(deduplicatePairs([a, b])).toHaveLength(1)
   })
 
+  it('never lets a copy of a core token take its row, however deep its pool', () => {
+    const real = pair({ baseToken: { address: '0x2fa878Ab3F87CC1C9737Fc071108F904c0B0C95d', symbol: 'INC' }, dexId: '9mm', liquidity: { usd: 5 } })
+    const copy = pair({ baseToken: { address: '0x4589', symbol: 'INC' }, dexId: 'pulsex', liquidity: { usd: 90_000_000 } })
+
+    expect(deduplicatePairs([copy, real])).toEqual([real])
+  })
+
   it('keeps unrelated tokens that merely share a ticker apart', () => {
     // Two different meme tokens both called PEPE are two entries, not one -
     // only the canonical list collapses by symbol.

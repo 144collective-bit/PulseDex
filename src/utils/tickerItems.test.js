@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { listPairs } from './pairList'
 import { selectTickerItems, TICKER_LIMIT } from './tickerItems'
 
 /*
@@ -45,14 +46,16 @@ describe('selectTickerItems', () => {
     expect(items[0].label).toBe('WPLS')
   })
 
-  it('keeps the pool the caller ranked highest', () => {
-    // The feed arrives sorted by core rank then market score, so the first
-    // pool of a token is already its deepest and busiest. Re-ranking here
-    // would put the bar at odds with every other surface.
-    const best = wplsPool('DAI')
-    const rest = wplsPool('USDC')
+  it('shows the pool the Pairs list shows, not the first in the feed', () => {
+    // Seen live: INC read $0.2375 here, from a 9mm pool holding $58, beside
+    // $0.1867 in the list.
+    const INC = { address: '0x2fa878Ab3F87CC1C9737Fc071108F904c0B0C95d', symbol: 'INC' }
+    const tiny = pair({ baseToken: INC, dexId: '9mm', priceUsd: '0.2375', liquidity: { usd: 58 } })
+    const main = pair({ baseToken: INC, dexId: 'pulsex', priceUsd: '0.1867', liquidity: { usd: 303_629 } })
+    const feed = [tiny, main]
 
-    expect(selectTickerItems([best, rest])[0].pair).toBe(best)
+    expect(selectTickerItems(feed)[0].pair).toBe(main)
+    expect(listPairs({ pairs: feed, tab: 'hot' })[0]).toBe(main)
   })
 
   it('matches base addresses whatever their case', () => {

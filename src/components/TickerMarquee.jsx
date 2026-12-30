@@ -1,6 +1,7 @@
 import { Flame } from 'lucide-react'
 import TokenLogo from './TokenLogo'
 import { formatCryptoPrice } from '../utils/formatters'
+import { moveOf } from '../utils/pairList'
 import { selectTickerItems } from '../utils/tickerItems'
 
 export default function TickerMarquee({ pairs = [], onSelectPair }) {
@@ -18,8 +19,7 @@ export default function TickerMarquee({ pairs = [], onSelectPair }) {
       <div className="ticker-marquee-track">
         <div className="ticker-marquee-items">
           {tickerItems.map(({ pair, key, symbol, quote, address, label }) => {
-            const change = pair.priceChange?.h24 || 0
-            const isPos = change >= 0
+            const change = moveOf(pair)
 
             return (
               <div
@@ -36,9 +36,12 @@ export default function TickerMarquee({ pairs = [], onSelectPair }) {
                 />
                 <span className="ticker-pair-name">{label}</span>
                 <span className="ticker-price">{formatCryptoPrice(pair.priceUsd)}</span>
-                <span className={`ticker-change ${isPos ? 'text-pulse-green' : 'text-pulse-red'}`}>
-                  {isPos ? '+' : ''}{change}%
-                </span>
+                {/* A listing can carry no figure, which is not the same as 0%. */}
+                {change !== null && (
+                  <span className={`ticker-change ${change >= 0 ? 'text-pulse-green' : 'text-pulse-red'}`}>
+                    {change > 0 ? '+' : ''}{change.toFixed(2)}%
+                  </span>
+                )}
               </div>
             )
           })}
