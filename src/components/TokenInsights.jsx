@@ -13,6 +13,7 @@ import { formatCompactCount, formatAddress, formatUsd } from '../utils/formatter
 import { ipfsImageUrl } from '../services/pumptires'
 import { explorerAddressUrl } from '../utils/explorer'
 import { BrandLogo } from './SocialLinks'
+import OutboundLink from './OutboundLink'
 
 /**
  * Dashboard panels beneath the trade tape.
@@ -235,15 +236,13 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
               </a>
 
               {token.creatorTwitter && (
-                <a
+                <OutboundLink
                   className="tmi-deployer-link"
-                  href={token.creatorTwitter}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  url={token.creatorTwitter}
                   aria-label="Deployer on X"
                 >
                   <BrandLogo kind="x" size={14} />
-                </a>
+                </OutboundLink>
               )}
             </div>
 

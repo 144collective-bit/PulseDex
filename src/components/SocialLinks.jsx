@@ -1,5 +1,6 @@
 import { Globe } from 'lucide-react'
 import { BRAND_PATHS } from './brandPaths'
+import OutboundLink from './OutboundLink'
 import '../styles/social-links.css'
 
 /** A platform's own logo, or a globe for a website. */
@@ -20,10 +21,10 @@ export default function SocialLinks({ links, size = 16 }) {
     <ul className="social-links">
       {links.map(({ kind, label, url }) => (
         <li key={url}>
-          <a className={`social-link is-${kind}`} href={url} target="_blank" rel="noopener noreferrer nofollow" title={url}>
+          <OutboundLink className={`social-link is-${kind}`} url={url} title={url}>
             <BrandLogo kind={kind} size={size} />
             <span>{label}</span>
-          </a>
+          </OutboundLink>
         </li>
       ))}
     </ul>

@@ -21,6 +21,9 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 - Chart next, then insights beside trades (stacked on phones and in the popup).
 - Links the token really has, from the launchpad and DexScreener, each with its
   platform's logo. The platform is read from the address, not from its label.
+- Every link a token supplied, its deployer's X included, first opens a small
+  bubble with the exact address and a safety note. "Don't ask again" covers that
+  one address on that device, so trusting one Telegram group trusts no other.
 - Trade (PulseX, or pump.tires while on the curve), save and share, with a bar
   that keeps the trade button in reach once those have scrolled away.
 - Graduated tokens: live moves, volume, liquidity and buys against sells, and
