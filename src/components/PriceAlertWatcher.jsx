@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BellRing, X } from 'lucide-react'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
-import { describeStudyAlert, isHit, studyCrossing } from '../utils/priceAlerts'
+import { describeStudyAlert, isHit, isStudyAlert, ratioStep, studyCrossing } from '../utils/priceAlerts'
 import { getDatedCandles } from '../services/geckoterminal'
+import { readRatios } from '../services/ratioPrices'
 import { crosshairTime } from '../utils/chartFormat'
 import { formatCryptoPrice } from '../utils/formatters'
 import { fetchWithTimeout } from '../utils/http'
+import { ratioText } from './pools/format'
 import '../styles/chart-pro.css'
 
 const POLL_MS = 20_000
@@ -14,6 +16,27 @@ const POLL_MS = 20_000
 const STUDY_POLL_MS = 60_000
 /** The most pools the endpoint takes at once. */
 const PER_CALL = 30
+
+/** A page opened over the site covers everything outside it, messages included. */
+const topmost = () => document.querySelector('dialog[open]') || document.fullscreenElement || document.body
+
+/** Where messages can be seen and pressed, kept up to date while there are any. */
+function useToastHost(showing) {
+  const [host, setHost] = useState(topmost)
+  useEffect(() => {
+    if (!showing) return undefined
+    const look = () => setHost(topmost())
+    look()
+    const watch = new MutationObserver(look)
+    watch.observe(document.body, { subtree: true, childList: true, attributeFilter: ['open'] })
+    document.addEventListener('fullscreenchange', look)
+    return () => {
+      watch.disconnect()
+      document.removeEventListener('fullscreenchange', look)
+    }
+  }, [showing])
+  return host
+}
 
 /**
  * Watches every alert while PulseDex is open.
@@ -23,7 +46,7 @@ const PER_CALL = 30
  * that sets one says it only works while the site is open.
  */
 export default function PriceAlertWatcher() {
-  const { alerts, markHit } = usePriceAlerts()
+  const { alerts, markHit, arm } = usePriceAlerts()
   const [toasts, setToasts] = useState([])
   const live = useRef(alerts)
   useEffect(() => {
@@ -50,7 +73,8 @@ export default function PriceAlertWatcher() {
   )
 
   const onPrice = alerts.some((a) => !a.hitAt && a.kind === 'price')
-  const onStudy = alerts.some((a) => !a.hitAt && a.kind !== 'price')
+  const onStudy = alerts.some((a) => !a.hitAt && isStudyAlert(a))
+  const onRatio = alerts.some((a) => !a.hitAt && a.kind === 'ratio')
 
   useEffect(() => {
     if (!onPrice) return undefined
@@ -102,7 +126,7 @@ export default function PriceAlertWatcher() {
       // One read per set of candles, however many alerts are waiting on it.
       const sets = new Map()
       for (const a of live.current) {
-        if (a.hitAt || a.kind === 'price') continue
+        if (a.hitAt || !isStudyAlert(a)) continue
         const key = `${a.pairAddress}|${a.interval}|${a.tokenAddress}`
         sets.set(key, [...(sets.get(key) || []), a])
       }
@@ -138,6 +162,47 @@ export default function PriceAlertWatcher() {
     }
   }, [onStudy, announce])
 
+  useEffect(() => {
+    if (!onRatio) return undefined
+    let stopped = false
+
+    const check = async () => {
+      const open = live.current.filter((a) => !a.hitAt && a.kind === 'ratio')
+      let prices
+      try {
+        prices = await readRatios(open.map((a) => ({ a: a.a, b: a.b, pool: a.pairAddress })), false)
+      } catch {
+        // Missed one look; the next is seconds away.
+        return
+      }
+      if (stopped) return
+      // Taken out while it was being looked at: say nothing about it.
+      const still = new Set(live.current.map((a) => a.id))
+      const steps = open.map((a, i) => ({ a, rate: prices[i]?.rate, step: ratioStep(a, prices[i]?.rate) })).filter(({ a }) => still.has(a.id))
+      const back = steps.filter(({ step }) => step === 'arm').map(({ a }) => a.id)
+      if (back.length) arm(back)
+      announce(
+        steps
+          .filter(({ step }) => step === 'hit')
+          .map(({ a, rate }) => ({
+            id: a.id,
+            on: Math.floor(Date.now() / 1000),
+            title: `${a.symbol} ${a.direction === 'up' ? 'rose to' : 'fell to'} ${ratioText(rate)}`,
+            detail: `1 ${a.a.symbol} is ${ratioText(rate)} ${a.b.symbol}. Your alert was set at ${ratioText(a.price)}.`,
+          }))
+      )
+    }
+
+    check()
+    const timer = window.setInterval(check, POLL_MS)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [onRatio, announce, arm])
+
+  const host = useToastHost(toasts.length > 0)
+
   if (!toasts.length) return null
   // Left up until dismissed: the reader may have been away when it went off.
   return createPortal(
@@ -155,6 +220,6 @@ export default function PriceAlertWatcher() {
         </div>
       ))}
     </div>,
-    document.fullscreenElement || document.body
+    host
   )
 }

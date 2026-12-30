@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSiweAuth } from '../context/SiweAuthContext'
 import { readScoped, subscribeScoped, writeScoped } from '../utils/profileStorage'
 import {
-  createAlert, createStudyAlert, normalizeAlerts, sameStudyAlert, setRepeat, settle,
+  createAlert, createRatioAlert, createStudyAlert, normalizeAlerts, sameRatioAlert, sameStudyAlert, setRepeat, settle,
 } from '../utils/priceAlerts'
+import { ratioKey } from '../utils/ratioFavourites'
 
 const STORE = 'price_alerts'
 
 /**
- * The reader's alerts, for one pair or for all of them.
+ * The reader's alerts: those on one pair's price, or every one there is.
  *
  * Every write starts from what is stored rather than from this component's
  * copy: the chart, the token panel and the watcher all hold one, and whichever
@@ -36,9 +37,10 @@ export function usePriceAlerts(pairAddress = null) {
       if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
         Notification.requestPermission()?.catch?.(() => {})
       }
-      const made = spec.kind ? createStudyAlert(spec) : createAlert(spec)
+      const make = spec.kind === 'ratio' ? createRatioAlert : spec.kind ? createStudyAlert : createAlert
+      const made = make(spec)
       // Setting one that already went off replaces it.
-      change((items) => [...items.filter((a) => !sameStudyAlert(made, a)), made])
+      change((items) => [...items.filter((a) => !sameStudyAlert(made, a) && !sameRatioAlert(made, a)), made])
     },
     [change]
   )
@@ -59,7 +61,22 @@ export function usePriceAlerts(pairAddress = null) {
     [change]
   )
 
+  /** Ratios that came back past their level, so they can go off again. */
+  const arm = useCallback(
+    (ids) => change((items) => items.map((a) => (ids.includes(a.id) ? { ...a, armed: true } : a))),
+    [change]
+  )
+  /** The deepest pool of a pair can change. Its alerts follow it. */
+  const reprice = useCallback(
+    (a, b, pool) => {
+      const key = ratioKey(a, b)
+      const stale = (x) => x.kind === 'ratio' && x.pairAddress !== pool && ratioKey(x.a, x.b) === key
+      if (read().some(stale)) change((items) => items.map((x) => (stale(x) ? { ...x, pairAddress: pool } : x)))
+    },
+    [change, read]
+  )
+
   const id = pairAddress?.toLowerCase()
-  const alerts = useMemo(() => (id ? all.filter((a) => a.pairAddress === id) : all), [all, id])
-  return { alerts, add, remove, repeat, markHit }
+  const alerts = useMemo(() => (id ? all.filter((a) => a.pairAddress === id && a.kind !== 'ratio') : all), [all, id])
+  return { alerts, add, remove, repeat, markHit, arm, reprice }
 }
