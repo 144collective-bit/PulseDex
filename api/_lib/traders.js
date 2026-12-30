@@ -1,5 +1,5 @@
 /**
- * How many wallets really traded in a pool, read from the chain.
+ * How many wallets really traded in a pool, and how much, read from the chain.
  *
  * A Swap event names a sender and a recipient, and neither is reliably a
  * person: both are usually a router. The one address that is always the
@@ -9,6 +9,9 @@
  * It is a few megabytes of reading for a busy pool, which is why it happens
  * here, once, and not on every visitor's phone.
  */
+
+import { decodeFunctionResult, encodeFunctionData, parseAbi } from 'viem'
+import { MARKS, dollarMarks, markBlocks } from './dollars.js'
 
 const ENDPOINTS = ['https://rpc.pulsechain.com', 'https://pulsechain.publicnode.com']
 
@@ -55,13 +58,14 @@ const call = async (method, params, signal) =>
   (await post({ jsonrpc: '2.0', id: 1, method, params }, signal)).result
 
 /**
- * Which way did token0 go? Returns 'sold', 'bought' or null.
+ * What went into the pool less what came out, for each token, or null.
+ *
  *
  * Null is not a trade. Some swaps only borrow a coin and hand it back in the
  * same breath, so one side never moves: on the main PLSX pool that was 303 of
  * a day's 1,339 events, all from six wallets.
  */
-export function sideOf(log) {
+export function netOf(log) {
   const words = (log.data || '0x').slice(2).match(/.{64}/g) || []
   const at = (i) => BigInt(`0x${words[i] || '0'}`)
   const signed = (i) => BigInt.asIntN(256, at(i))
@@ -70,8 +74,13 @@ export function sideOf(log) {
   // Positive is into the pool: the trader gave it up.
   const net0 = v2 ? at(0) - at(2) : signed(0)
   const net1 = v2 ? at(1) - at(3) : signed(1)
-  if (net0 === 0n || net1 === 0n) return null
-  return net0 > 0n ? 'sold' : 'bought'
+  return net0 === 0n || net1 === 0n ? null : [net0, net1]
+}
+
+/** Which way did token0 go? Returns 'sold', 'bought' or null. */
+export function sideOf(log) {
+  const net = netOf(log)
+  return net && (net[0] > 0n ? 'sold' : 'bought')
 }
 
 /**
@@ -83,8 +92,10 @@ export function sideOf(log) {
  * @param {Array} logs swap events
  * @param {Map<string, string>} senders transaction hash to wallet
  * @param {Record<string, number>} cutoffs window to its first block
+ * @param {((net: bigint[], block: number) => number) | null} valueOf a trade in
+ *   dollars when it happened. Without it the dollars are null, never zero.
  */
-export function countTraders(logs, senders, cutoffs) {
+export function countTraders(logs, senders, cutoffs, valueOf = null) {
   const windows = {}
   for (const [name, first] of Object.entries(cutoffs)) {
     const all = new Set()
@@ -92,10 +103,13 @@ export function countTraders(logs, senders, cutoffs) {
     const bought = new Set()
     let complete = true
     let trades = 0
+    let soldUsd = 0
+    let boughtUsd = 0
     for (const log of logs) {
       if (Number(log.blockNumber) < first) continue
+      const net = netOf(log)
+      if (!net) continue
       const side = sideOf(log)
-      if (!side) continue
       const wallet = senders.get(log.transactionHash)
       if (!wallet) {
         complete = false
@@ -105,9 +119,15 @@ export function countTraders(logs, senders, cutoffs) {
       all.add(wallet)
       if (side === 'sold') sold.add(wallet)
       if (side === 'bought') bought.add(wallet)
+      const usd = valueOf ? valueOf(net, Number(log.blockNumber)) : 0
+      if (side === 'sold') soldUsd += usd
+      else boughtUsd += usd
     }
     windows[name] = complete
-      ? { trades, wallets: all.size, sold0: sold.size, bought0: bought.size }
+      ? {
+          trades, wallets: all.size, sold0: sold.size, bought0: bought.size,
+          soldUsd0: valueOf ? soldUsd : null, boughtUsd0: valueOf ? boughtUsd : null,
+        }
       : null
   }
   return windows
@@ -168,19 +188,59 @@ async function sendersOf(hashes, signal) {
   return found
 }
 
+const MULTICALL = '0xca11bde05977b3631167028862be2a173976ca11'
+const TRY_ALL = parseAbi([
+  'function tryAggregate(bool, (address, bytes)[]) view returns ((bool success, bytes returnData)[])',
+])
+/** Questions about the past in flight at once. */
+const PAST_LANES = 12
+
+/**
+ * Many contract reads, each `[to, data, block]`. A refused one is null.
+ *
+ * One question for each block, sent side by side: the node answers a batch in
+ * turn, and going back to a different block for each is most of the work.
+ */
+async function readMany(calls, signal) {
+  const out = Array(calls.length).fill(null)
+  const byBlock = new Map()
+  calls.forEach(([to, data, block], i) => {
+    const at = block == null ? 'latest' : hex(block)
+    byBlock.set(at, [...(byBlock.get(at) || []), { i, call: [to, data] }])
+  })
+  const waiting = [...byBlock]
+  const lane = async () => {
+    while (waiting.length) {
+      const [at, group] = waiting.shift()
+      const data = encodeFunctionData({ abi: TRY_ALL, args: [false, group.map((g) => g.call)] })
+      const result = await call('eth_call', [{ to: MULTICALL, data }, at], signal)
+      const rows = decodeFunctionResult({ abi: TRY_ALL, data: result })
+      rows.forEach((row, n) => {
+        if (row.success) out[group[n].i] = row.returnData
+      })
+    }
+  }
+  await Promise.all(Array.from({ length: PAST_LANES }, lane))
+  return out
+}
+
 /**
  * @returns {Promise<{token0: string, at: number, windows: object} | null>}
  *   null when the address is not a pool, or is too busy to count.
  */
 export async function readTraders(pool, signal) {
-  const [slot, latest] = await Promise.all([
-    call('eth_call', [{ to: pool, data: '0x0dfe1681' }, 'latest'], signal).catch((err) => {
+  const token = (data) =>
+    call('eth_call', [{ to: pool, data }, 'latest'], signal).catch((err) => {
       if (signal?.aborted || !/revert/i.test(err.message)) throw err
       return null
-    }),
+    })
+  const [slot, slot1, latest] = await Promise.all([
+    token('0x0dfe1681'),
+    token('0xd21220a7'),
     call('eth_getBlockByNumber', ['latest', false], signal),
   ])
-  if (slot?.length !== 66) return null
+  if (slot?.length !== 66 || slot1?.length !== 66) return null
+  const [token0, token1] = [slot, slot1].map((s) => `0x${s.slice(-40)}`.toLowerCase())
 
   const head = { number: Number(latest.number), time: Number(latest.timestamp) }
   const names = Object.keys(WINDOWS)
@@ -198,10 +258,18 @@ export async function readTraders(pool, signal) {
   const hashes = new Set(logs.map((l) => l.transactionHash))
   if (hashes.size > MAX_TXS) return null
 
-  const senders = await sendersOf(hashes, signal)
+  const [senders, valueOf] = await Promise.all([
+    sendersOf(hashes, signal),
+    // The wallets are still worth having when the dollars cannot be read.
+    dollarMarks([token0, token1], markBlocks(cutoffs.h24, head.number, MARKS), (calls) => readMany(calls, signal))
+      .catch((err) => {
+        if (signal?.aborted) throw err
+        return null
+      }),
+  ])
   return {
-    token0: `0x${slot.slice(-40)}`.toLowerCase(),
+    token0,
     at: head.time * 1000,
-    windows: countTraders(logs, senders, cutoffs),
+    windows: countTraders(logs, senders, cutoffs, valueOf),
   }
 }
