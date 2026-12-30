@@ -1,0 +1,261 @@
+/* ==========================================================================
+   Token detail: the hero, and the light on everything under it.
+   One look for /token/<address> and the board's popup. Loaded after
+   trenches.css and depth.css, which still own the base layout.
+   ========================================================================== */
+
+/* --- A figure that rolls ------------------------------------------------- */
+.roll { position: relative; display: inline-block; line-height: 1.2; white-space: pre; }
+/* The digit itself is there but unpainted; the strip in front is what shows. */
+.roll-digit { position: relative; display: inline-block; clip-path: inset(0); -webkit-text-fill-color: transparent; }
+.roll-digit::after {
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9' / '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  -webkit-text-fill-color: currentcolor;
+  translate: 0 calc(var(--digit) * -10%);
+  transition: translate 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: roll-in 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.12s + var(--place) * 0.04s);
+}
+@keyframes roll-in { from { translate: 0 0; } }
+.roll-flash { position: absolute; inset: -14% -7%; z-index: -1; border-radius: 18px; opacity: 0; animation: roll-flash 1.3s ease-out; }
+.roll-flash.is-up { background: radial-gradient(closest-side, rgba(0, 255, 157, 0.55), transparent); }
+.roll-flash.is-down { background: radial-gradient(closest-side, rgba(255, 77, 109, 0.6), transparent); }
+@keyframes roll-flash { 0% { opacity: 0; scale: 0.8; } 18% { opacity: 1; } 100% { opacity: 0; scale: 1.15; } }
+
+/* --- Arriving ------------------------------------------------------------ */
+@keyframes th-rise { from { opacity: 0; translate: 0 18px; } }
+@keyframes th-land { from { opacity: 0; scale: 0.7; } }
+.trench-modal :is(.tm-ident, .tm-price-block, .tm-description, .tm-range, .tm-stat, .tm-bond, .tm-chart-block, .tm-pair) { animation: th-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .tm-head-logo { animation: th-land 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .tm-ident { animation-delay: 0.08s; }
+.trench-modal .tm-price-block { animation-delay: 0.14s; }
+.trench-modal :is(.tm-description, .tm-range) { animation-delay: 0.2s; }
+.trench-modal .tm-stat { animation-delay: 0.24s; }
+.trench-modal .tm-stat:nth-child(2) { animation-delay: 0.28s; }
+.trench-modal .tm-stat:nth-child(3) { animation-delay: 0.32s; }
+.trench-modal .tm-stat:nth-child(4) { animation-delay: 0.36s; }
+.trench-modal .tm-stat:nth-child(5) { animation-delay: 0.4s; }
+.trench-modal .tm-stat:nth-child(n + 6) { animation-delay: 0.44s; }
+.trench-modal .tm-bond { animation-delay: 0.46s; }
+.trench-modal .tm-chart-block { animation-delay: 0.52s; }
+.trench-modal .tm-pair { animation-delay: 0.58s; }
+
+/* --- Hero ---------------------------------------------------------------- */
+#root .trench-modal { position: relative; }
+#root .trench-modal.is-page { overflow: clip; border-radius: 24px; }
+
+#root .trench-modal .tm-hero {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 340px;
+  background: radial-gradient(50% 90% at 50% 0%, rgba(0, 229, 255, 0.2), transparent), radial-gradient(40% 80% at 78% 10%, rgba(167, 139, 250, 0.24), transparent);
+}
+#root .trench-modal.is-page .tm-hero { height: 460px; }
+.trench-modal .tm-hero-art { opacity: 0.6; animation: th-drift 26s ease-in-out infinite alternate; }
+.trench-modal .tm-hero-veil { background: linear-gradient(180deg, rgba(11, 15, 24, 0.35), rgba(11, 15, 24, 0.8) 85%); }
+@keyframes th-drift {
+  from { transform: scale(1.15) translate(-5%, -3%) rotate(-4deg); }
+  to { transform: scale(1.35) translate(5%, 4%) rotate(6deg); }
+}
+
+#root .trench-modal .tm-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 30px 20px 14px;
+  text-align: center;
+}
+#root .trench-modal.is-page .tm-head { gap: 18px; padding-top: 52px; }
+
+.trench-modal .tm-head-logo { position: relative; padding: 6px; box-shadow: none; }
+#root .tm-head-logo > .tm-halo {
+  position: absolute;
+  inset: -34%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 229, 255, 0.5), rgba(167, 139, 250, 0.26) 58%, transparent);
+  box-shadow: none;
+  animation: th-breathe 4.5s ease-in-out infinite alternate;
+}
+@keyframes th-breathe { from { opacity: 0.55; scale: 0.92; } to { opacity: 1; scale: 1.08; } }
+#root .tm-head-logo > .glow { inset: 0; padding: 3px; box-shadow: none; }
+
+.trench-modal .tm-ident { flex: none; align-items: center; gap: 12px; max-width: 100%; }
+.trench-modal .tm-ident-top { flex-wrap: wrap; justify-content: center; gap: 8px 10px; }
+.trench-modal .tm-symbol { font-family: var(--font-sans); font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.trench-modal .tm-name { font-size: 15px; color: var(--text-secondary); }
+.trench-modal .tm-badge { gap: 5px; padding: 5px 11px; font-size: 12px; font-weight: 650; letter-spacing: 0; border-radius: 999px; }
+.trench-modal .tm-ident-foot { justify-content: center; }
+.trench-modal .tm-address { min-height: 34px; padding: 0 13px; font-size: 12.5px; color: var(--text-secondary); }
+.trench-modal .tm-social { width: 34px; height: 34px; }
+.trench-modal .tm-social:hover { box-shadow: 0 0 20px rgba(0, 229, 255, 0.3); }
+.trench-modal :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+
+#root .trench-modal .tm-price-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.trench-modal .tm-price { z-index: 0; font-size: 42px; font-weight: 800; line-height: 1.15; color: #fff; filter: drop-shadow(0 0 22px rgba(0, 229, 255, 0.35)); }
+.trench-modal .tm-price-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.trench-modal .tm-price-pls { font-family: var(--font-numeric); font-size: 14px; color: var(--text-secondary); }
+#root .trench-modal .tm-chip { display: inline-flex; flex-direction: row; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; box-shadow: none; }
+#root .trench-modal .tm-chip.is-up { background: rgba(0, 255, 157, 0.11); border-color: rgba(0, 255, 157, 0.32); }
+#root .trench-modal .tm-chip.is-down { background: rgba(255, 77, 109, 0.12); border-color: rgba(255, 77, 109, 0.34); }
+.trench-modal .tm-chip-label { font-size: 11.5px; letter-spacing: 0; color: var(--text-secondary); }
+.trench-modal .tm-chip-val { font-family: var(--font-numeric); font-size: 13.5px; }
+
+.trench-modal.is-page .tm-symbol { font-size: clamp(32px, 4.4vw, 50px); }
+.trench-modal.is-page .tm-name { font-size: 17px; }
+.trench-modal.is-page .tm-price { font-size: clamp(46px, 7vw, 82px); }
+
+#root .trench-modal .tm-close { z-index: 5; }
+@media (min-width: 769px) {
+  #root .trench-modal .tm-close { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+}
+
+.trench-modal .tm-description { position: relative; max-width: 68ch; margin-inline: auto; padding: 0 20px 6px; font-size: 14px; text-align: center; text-wrap: pretty; overflow-wrap: anywhere; }
+
+.tm-description p.is-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.trench-modal .tm-description button { min-height: 36px; padding: 0 12px; font-family: var(--font-sans); font-size: 13px; font-weight: 650; color: var(--pulse-cyan); background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.tm-description button:hover { background: rgba(0, 229, 255, 0.1); }
+
+/* Where the price sits in its life so far. */
+.trench-modal .tm-range { position: relative; width: min(640px, 100%); margin-inline: auto; padding: 12px 20px; }
+.trench-modal .tm-range-cap { font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--text-secondary); }
+.trench-modal .tm-range-track { height: 5px; }
+.trench-modal .tm-range-fill { background: linear-gradient(90deg, rgba(167, 139, 250, 0.35), #00e5ff); transform-origin: left; animation: th-fill 1.2s 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .tm-range-marker { box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.2), 0 0 18px #00e5ff; transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes th-fill { from { scale: 0 1; } }
+
+/* --- Stat tiles ---------------------------------------------------------- */
+#root .trench-modal .tm-stats { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 20px 18px; }
+#root .trench-modal .tm-stat {
+  position: relative;
+  flex: 1 1 132px;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-width: 0;
+  padding: 15px 10px;
+  background: linear-gradient(160deg, rgba(126, 160, 255, 0.11), rgba(255, 255, 255, 0.02) 65%), #0c1220;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 26px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.2s, box-shadow 0.25s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+#root .trench-modal .tm-stat.is-lit { background: linear-gradient(150deg, #0c2a3a, #1a1737); border-color: transparent; }
+.trench-modal .tm-stat-label { font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+#root .trench-modal .tm-stat-val { font-family: var(--font-numeric); font-size: 21px; }
+@media (hover: hover) {
+  #root .trench-modal .tm-stat:hover { transform: translateY(-3px); border-color: rgba(0, 229, 255, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 28px rgba(0, 229, 255, 0.2); }
+}
+
+/* --- Bonding curve: energy filling a tube -------------------------------- */
+.trench-modal { --energy-a: #00e5ff; --energy-b: #a78bfa; }
+.trench-modal .tm-bond.is-done { --energy-a: #00e5ff; --energy-b: #00ff9d; }
+#root .trench-modal .tm-bond { display: grid; gap: 10px; margin: 0 20px 18px; padding: 16px 18px; flex-shrink: 0; }
+.trench-modal .tm-bond-head { align-items: center; }
+.trench-modal .tm-bond-title { font-family: var(--font-sans); font-size: 14px; font-weight: 650; letter-spacing: 0; color: var(--text-primary); }
+.trench-modal .tm-bond-pct { font-family: var(--font-numeric); font-size: 19px; font-weight: 750; color: #fff; }
+.trench-modal .tm-bond-rocket { color: var(--energy-b); filter: drop-shadow(0 0 8px var(--energy-b)); }
+#root .trench-modal .tm-bond-track { height: 12px; overflow: visible; }
+#root .trench-modal .tm-bond-fill {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--energy-a) 45%, transparent), var(--energy-a) 45%, var(--energy-b));
+  box-shadow: 0 0 20px color-mix(in srgb, var(--energy-b) 60%, transparent);
+  transform-origin: left;
+  transition: width 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: th-fill 1.3s 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.trench-modal .tm-bond-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.75) 50%, transparent 62%); animation: th-sheen 3.2s ease-in-out infinite; }
+@keyframes th-sheen { from { translate: -100% 0; } 60%, to { translate: 100% 0; } }
+.trench-modal .tm-bond-foot { flex-wrap: wrap; gap: 2px 14px; font-family: var(--font-sans); font-size: 12.5px; color: var(--text-secondary); }
+
+/* --- Panels below -------------------------------------------------------- */
+#root .trench-modal .tm-chart-block { margin: 0 20px 18px; flex-shrink: 0; border-radius: 18px; }
+#root .trench-modal :is(.tm-bond, .tm-insights, .tm-lower) { border-radius: 18px; }
+.trench-modal.is-page .tm-chart { height: 460px; }
+.trench-modal.is-page .tm-chart-embed { height: 540px; }
+.trench-modal .tm-chart-bar { flex-wrap: wrap; gap: 8px 14px; padding: 12px 14px 6px; }
+.trench-modal .tm-flow-buy { transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.trench-modal .tm-pair { flex-shrink: 0; }
+#root .trench-modal .tm-pair > .tm-insights { margin: 0 20px 18px; }
+#root .trench-modal .tm-pair > .tm-lower { margin: 0 20px 18px; }
+.trench-modal .tm-tab { min-height: 38px; letter-spacing: 0; font-size: 12.5px; }
+.trench-modal .tm-creator { font-size: 12px; }
+
+@media (min-width: 1100px) {
+  .trench-modal.is-page .tm-pair:has(.tm-insights) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin: 0 20px 18px; }
+  #root .trench-modal.is-page .tm-pair:has(.tm-insights) > * { margin: 0; }
+  /* As tall as the insights beside it; a long tape scrolls inside instead of
+     stretching the row. */
+  .trench-modal.is-page .tm-pair:has(.tm-insights) > .tm-lower { display: flex; flex-direction: column; contain: size; }
+  .trench-modal.is-page .tm-pair:has(.tm-insights) .tm-table-scroll { flex: 1; min-height: 0; max-height: none; }
+  .trench-modal.is-page .tm-pair .tmi-metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .trench-modal.is-page .tm-pair .tmi-metric { grid-column: span 2; border-bottom: 1px solid var(--tr-hairline); }
+  .trench-modal.is-page .tm-pair .tmi-metric:nth-child(n + 4) { grid-column: span 3; }
+  .trench-modal.is-page .tm-pair .tmi-metric:is(:nth-child(3), :nth-child(5)) { border-right: 0; }
+  .trench-modal.is-page .tm-pair .tmi-metric:nth-child(4) { border-right: 1px solid var(--tr-hairline); }
+}
+
+.trench-modal :is(.tm-trade, .tm-table-labels.is-trades) { column-gap: 14px; }
+
+/* --- The tape ------------------------------------------------------------ */
+.trench-modal .tm-trade { animation: tmTradeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(0.5s + var(--row, 0) * 0.03s); }
+.trench-modal .tm-trade.is-new { --flare: 0, 255, 157; position: relative; animation: tmTradeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.trench-modal .tm-trade.is-new.is-sell { --flare: 255, 77, 109; }
+.trench-modal .tm-trade.is-new::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(var(--flare), 0.5), rgba(var(--flare), 0.06));
+  box-shadow: inset 0 0 0 1px rgba(var(--flare), 0.6);
+  opacity: 0;
+  animation: th-flare 2.2s ease-out;
+}
+.trench-modal .tm-trade.is-new.size-whale::after { background: linear-gradient(90deg, rgba(var(--flare), 0.85), rgba(var(--flare), 0.25)); animation: th-flare 1.1s ease-out 3; }
+@keyframes th-flare { from { opacity: 1; } }
+
+/* --- Page chrome --------------------------------------------------------- */
+.token-page-back { min-height: 40px; }
+.token-page-loading { display: grid; justify-items: center; gap: 22px; padding: 110px 20px; font-size: 14px; color: var(--text-secondary); }
+.token-page-loading-mark { position: relative; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 229, 255, 0.16), rgba(167, 139, 250, 0.07)); }
+.token-page-loading-mark .glow { padding: 3px; }
+
+@media (max-width: 768px) {
+  .token-page { padding: 12px 10px 28px; }
+  #root .trench-modal.is-page .tm-head { padding: 34px 14px 12px; }
+  #root .trench-modal .tm-stats { gap: 8px; padding: 12px; }
+  #root .trench-modal .tm-stat { flex-basis: 40%; padding: 12px 8px; }
+  #root .trench-modal .tm-stat-val { font-size: 18px; }
+  #root .trench-modal :is(.tm-bond, .tm-chart-block, .tm-pair > .tm-insights, .tm-pair > .tm-lower) { margin: 0 12px 14px; }
+  .trench-modal.is-page .tm-chart { height: 300px; }
+  .trench-modal .tm-flow { width: 100%; min-width: 0; }
+  #root .trench-modal .tm-flow-track { flex: 1; width: auto; min-width: 0; }
+  .trench-modal .tm-flow-pct { flex: none; }
+  .trench-modal .tm-chart-controls { flex-wrap: wrap; width: 100%; gap: 8px; }
+  .trench-modal :is(.tm-mode-toggle, .tm-intervals) { flex: 1 0 auto; }
+  .trench-modal :is(.tm-mode, .tm-interval) { flex: 1; }
+  .trench-modal.is-page .tm-chart-embed { height: 400px; }
+  .trench-modal :is(.tm-address, .tm-profile-btn) { min-height: 40px; }
+  .trench-modal .tm-social { width: 40px; height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trench-modal, .trench-modal *, .trench-modal *::before, .trench-modal *::after { animation: none !important; transition: none !important; }
+}

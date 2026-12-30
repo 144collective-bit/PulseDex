@@ -1,5 +1,6 @@
-import { ArrowLeft, Loader2, SearchX, ExternalLink } from 'lucide-react'
+import { ArrowLeft, SearchX, ExternalLink } from 'lucide-react'
 import TrenchTokenModal from './TrenchTokenModal'
+import Glow from './pools/Glow'
 import { useTokenDetail } from '../hooks/usePumpTires'
 
 /**
@@ -21,8 +22,8 @@ export default function TokenPage({ address, plsPrice, onBack }) {
       </button>
 
       {isLoading && !token && (
-        <div className="token-page-state">
-          <Loader2 size={18} className="tch-spin" />
+        <div className="token-page-loading" role="status">
+          <span className="token-page-loading-mark"><Glow /></span>
           <span>Loading token…</span>
         </div>
       )}
@@ -68,6 +69,7 @@ export default function TokenPage({ address, plsPrice, onBack }) {
 
       {token && (
         <TrenchTokenModal
+          key={token.address}
           token={token}
           plsPrice={plsPrice}
           onClose={onBack}

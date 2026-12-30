@@ -19,6 +19,8 @@ import {
   Maximize2,
 } from 'lucide-react'
 import TrenchTokenLogo from './TrenchTokenLogo'
+import RollingFigure from './RollingFigure'
+import Glow from './pools/Glow'
 import TokenInsights from './TokenInsights'
 import {
   useTokenCandles,
@@ -27,7 +29,12 @@ import {
 } from '../hooks/usePumpTires'
 import { plsToUsd, ipfsImageUrl } from '../services/pumptires'
 import { CANDLE_INTERVALS, TOKENS_FOR_SALE } from '../config/pumptires'
+import { arrivals, tradeKey } from '../utils/liveFigures'
 import '../styles/trades.css'
+// Imported here as well as by the board: a direct link to /token/<address>
+// never loads the board, and was arriving without any of these styles.
+import '../styles/trenches.css'
+import '../styles/token-hero.css'
 import {
   formatUsd,
   formatCryptoPrice,
@@ -73,11 +80,12 @@ function washWidth(usd) {
 }
 
 /** One labelled figure in the stat grid. */
-function Stat({ label, value, tone = '' }) {
+function Stat({ label, value, tone = '', lit = false }) {
   return (
-    <div className="tm-stat">
-      <span className="tm-stat-label font-mono">{label}</span>
-      <span className={`tm-stat-val font-mono ${tone}`}>{value}</span>
+    <div className={`tm-stat ${lit ? 'is-lit' : ''}`}>
+      {lit && <Glow />}
+      <span className="tm-stat-label">{label}</span>
+      <RollingFigure className={`tm-stat-val ${tone}`} text={value} />
     </div>
   )
 }
@@ -88,8 +96,8 @@ function ChangeChip({ label, value }) {
   const tone = text === null ? 'is-flat' : value >= 0 ? 'is-up' : 'is-down'
   return (
     <div className={`tm-chip ${tone}`}>
-      <span className="tm-chip-label font-mono">{label}</span>
-      <span className="tm-chip-val font-mono">{text || '—'}</span>
+      <span className="tm-chip-label">{label}</span>
+      <span className="tm-chip-val">{text || '—'}</span>
     </div>
   )
 }
@@ -119,6 +127,7 @@ export default function TrenchTokenModal({
   const [chartMode, setChartMode] = useState('candles')
   // Whale filter: hides everything under a USD floor so the tape shows size.
   const [whaleOnly, setWhaleOnly] = useState(false)
+  const [storyOpen, setStoryOpen] = useState(false)
 
   const chartRef = useRef(null)
   const containerRef = useRef(null)
@@ -133,6 +142,13 @@ export default function TrenchTokenModal({
     ? allTrades.filter((t) => (t.usdValue || 0) >= WHALE_FLOOR)
     : allTrades
   const holders = detail?.holders || []
+
+  // What was already on the tape, so only trades that land while watching light
+  // up. Taken again when the list is redrawn, or old arrivals would relight.
+  const [knownTrades, setKnownTrades] = useState(null)
+  const markTradesKnown = () => setKnownTrades(new Set(allTrades.map(tradeKey)))
+  if (!knownTrades && txnData) markTradesKnown()
+  const newTrades = arrivals(knownTrades, allTrades)
 
   // Detail figures win once loaded; the board row keeps the panel populated
   // from the instant it opens.
@@ -301,6 +317,9 @@ export default function TrenchTokenModal({
     }
   }
 
+  // Long pitches open on request, so they do not push the chart away.
+  const longStory = (live?.description || '').length > 200
+
   // Same asset as the mark, reused as the hero backdrop.
   const heroUrl = ipfsImageUrl(live?.imageCid)
 
@@ -331,7 +350,7 @@ export default function TrenchTokenModal({
     { buy: 0, sell: 0 }
   )
   const flowTotal = flow.buy + flow.sell
-  const buyShare = flowTotal > 0 ? (flow.buy / flowTotal) * 100 : 50
+  const buyShare = flowTotal > 0 ? (flow.buy / flowTotal) * 100 : 0
 
   // Only windows the feed actually reports. Curve tokens carry a 5-minute
   // change; the longer windows arrive with a graduated token's DEX pair.
@@ -392,31 +411,33 @@ export default function TrenchTokenModal({
         {/* ---------------- Header ---------------- */}
         <header className="tm-head">
           <span className="tm-head-logo">
+            <span className="tm-halo" aria-hidden="true" />
             <TrenchTokenLogo
               cid={live.imageCid}
               address={live.address}
               symbol={live.symbol}
-              size={72}
+              size={isPage ? 124 : 92}
               eager
             />
+            <Glow tone={live.isLaunched ? 'green' : ''} />
           </span>
 
           <div className="tm-ident">
             <div className="tm-ident-top">
-              <h2 className="tm-symbol font-mono">{live.symbol}</h2>
+              <h2 className="tm-symbol">{live.symbol}</h2>
               <span className="tm-name truncate">{live.name}</span>
               {live.isLaunched ? (
-                <span className="tm-badge is-grad font-mono">
-                  <Rocket size={9} /> GRADUATED
+                <span className="tm-badge is-grad">
+                  <Rocket size={12} /> Graduated
                 </span>
               ) : (
-                <span className="tm-badge is-curve font-mono">
-                  <Flame size={9} /> ON CURVE
+                <span className="tm-badge is-curve">
+                  <Flame size={12} /> On the curve
                 </span>
               )}
               {live.lockedLp && (
-                <span className="tm-badge is-lock font-mono">
-                  <Lock size={9} /> LP LOCKED
+                <span className="tm-badge is-lock">
+                  <Lock size={12} /> LP locked
                 </span>
               )}
             </div>
@@ -464,9 +485,14 @@ export default function TrenchTokenModal({
             </div>
           </div>
 
-          <div className="tm-price-block font-mono">
-            <span className="tm-price">{formatCryptoPrice(priceUsd)}</span>
-            <span className="tm-price-pls">{formatPlsAxis(price)} PLS</span>
+          <div className="tm-price-block">
+            <RollingFigure className="tm-price" text={formatCryptoPrice(priceUsd)} value={priceUsd} />
+            <div className="tm-price-foot">
+              <span className="tm-price-pls">{formatPlsAxis(price)} PLS</span>
+              {changeWindows.map((w) => (
+                <ChangeChip key={w.label} label={w.label} value={w.value} />
+              ))}
+            </div>
           </div>
 
           {!isPage && (
@@ -482,15 +508,13 @@ export default function TrenchTokenModal({
         </header>
 
         {live.description && (
-          <p className="tm-description">{live.description}</p>
-        )}
-
-        {/* ---------------- Change windows + lifetime range ---------------- */}
-        {changeWindows.length > 0 && (
-          <div className="tm-chips">
-            {changeWindows.map((w) => (
-              <ChangeChip key={w.label} label={w.label} value={w.value} />
-            ))}
+          <div className="tm-description">
+            <p className={longStory && !storyOpen ? 'is-short' : ''}>{live.description}</p>
+            {longStory && (
+              <button type="button" onClick={() => setStoryOpen((v) => !v)} aria-expanded={storyOpen}>
+                {storyOpen ? 'Show less' : 'Read more'}
+              </button>
+            )}
           </div>
         )}
 
@@ -499,63 +523,66 @@ export default function TrenchTokenModal({
             the only momentum context that exists. */}
         {rangePos !== null && (
           <div className="tm-range">
-            <span className="tm-range-cap font-mono">ATL</span>
+            <span className="tm-range-cap">All-time low</span>
             <span className="tm-range-track">
               <span className="tm-range-fill" style={{ width: `${rangePos}%` }} />
               <span className="tm-range-marker" style={{ left: `${rangePos}%` }} />
             </span>
-            <span className="tm-range-cap font-mono">ATH</span>
+            <span className="tm-range-cap">All-time high</span>
           </div>
         )}
 
         {/* ---------------- Stat grid ---------------- */}
         <div className="tm-stats">
-          <Stat label="MKT CAP" value={formatUsd(marketCapUsd)} />
-          <Stat label="VOLUME" value={formatUsd(live.volumeUsd)} />
+          <Stat lit label="Market cap" value={formatUsd(marketCapUsd)} />
+          <Stat label="Volume" value={formatUsd(live.volumeUsd)} />
           {live.isLaunched && live.liquidityUsd > 0 && (
-            <Stat label="LIQUIDITY" value={formatUsd(live.liquidityUsd)} />
+            <Stat label="Liquidity" value={formatUsd(live.liquidityUsd)} />
           )}
           <Stat
-            label="FROM ATH"
+            label="From high"
             value={formatPercent(fromAth) || '—'}
             tone={fromAth !== null && fromAth < 0 ? 'is-down' : ''}
           />
           <Stat
-            label="FROM ATL"
+            label="From low"
             value={formatPercent(fromAtl) || '—'}
             tone={fromAtl !== null && fromAtl > 0 ? 'is-up' : ''}
           />
-          <Stat label="HOLDERS" value={holders.length ? holders.length.toLocaleString() : '—'} />
+          <Stat label="Holders" value={holders.length ? holders.length.toLocaleString() : '—'} />
           <Stat
-            label={live.isLaunched ? 'LAUNCHED' : 'CREATED'}
+            label={live.isLaunched ? 'Launched' : 'Created'}
             value={formatTimeAgo(live.isLaunched ? live.launchedAt : live.createdAt)}
           />
         </div>
 
         {/* ---------------- Bonding progress ---------------- */}
-        {!live.isLaunched && (
-          <div className="tm-bond">
-            <div className="tm-bond-head font-mono">
-              <span className="tm-bond-title">BONDING CURVE</span>
-              <span className="tm-bond-pct">{progress.toFixed(2)}%</span>
-            </div>
-            <div className="tm-bond-track">
-              <div className="tm-bond-fill" style={{ width: `${Math.max(1, progress)}%` }} />
-            </div>
-            <div className="tm-bond-foot font-mono">
-              <span>{formatCompactCount(live.tokensSold)} sold</span>
-              <span>{formatCompactCount(remaining)} left to graduate</span>
-            </div>
+        <div className={`tm-bond ${live.isLaunched ? 'is-done' : ''}`}>
+          <div className="tm-bond-head">
+            <span className="tm-bond-title">
+              {live.isLaunched ? 'Bonding curve complete' : 'Bonding curve'}
+            </span>
+            {live.isLaunched
+              ? <Rocket size={16} className="tm-bond-rocket" aria-hidden="true" />
+              : <RollingFigure className="tm-bond-pct" text={`${progress.toFixed(2)}%`} />}
           </div>
-        )}
-
-        {/*
-          Dashboard sits above the chart, not below the trade tape. These are
-          the figures that decide whether a token is worth looking at further -
-          concentration, deployer behaviour, buy pressure - so they belong
-          before the detail rather than after a scroll past it.
-        */}
-        <TokenInsights token={live} holders={holders} trades={allTrades} />
+          <div className="tm-bond-track">
+            <div
+              className="tm-bond-fill"
+              style={{ width: live.isLaunched ? '100%' : `${progress > 0 ? Math.max(1, progress) : 0}%` }}
+            />
+          </div>
+          <div className="tm-bond-foot">
+            {live.isLaunched ? (
+              <span>Graduated from the launchpad and trading on the open market</span>
+            ) : (
+              <>
+                <span>{formatCompactCount(live.tokensSold)} sold</span>
+                <span>{formatCompactCount(remaining)} left to graduate</span>
+              </>
+            )}
+          </div>
+        </div>
 
         {/* ---------------- Chart ---------------- */}
         <div className="tm-chart-block">
@@ -566,10 +593,16 @@ export default function TrenchTokenModal({
               title={`Buy ${formatCompactCount(flow.buy)} / Sell ${formatCompactCount(flow.sell)} PLS`}
             >
               <span className="tm-flow-label">FLOW</span>
-              <span className="tm-flow-track">
-                <span className="tm-flow-buy" style={{ width: `${buyShare}%` }} />
-              </span>
-              <span className="tm-flow-pct">{buyShare.toFixed(0)}% buy</span>
+              {flowTotal > 0 ? (
+                <>
+                  <span className="tm-flow-track">
+                    <span className="tm-flow-buy" style={{ width: `${buyShare}%` }} />
+                  </span>
+                  <span className="tm-flow-pct">{buyShare.toFixed(0)}% buy</span>
+                </>
+              ) : (
+                <span className="tm-flow-pct">no trades yet</span>
+              )}
             </div>
 
             <div className="tm-chart-controls">
@@ -634,13 +667,20 @@ export default function TrenchTokenModal({
           )}
         </div>
 
+        {/* Side by side on a wide page, stacked everywhere else. */}
+        <div className="tm-pair">
+        <TokenInsights token={live} holders={holders} trades={allTrades} />
+
         {/* ---------------- Trades / holders ---------------- */}
         <div className="tm-lower">
           <div className="tm-tabs font-mono">
             <button
               type="button"
               className={`tm-tab ${tab === 'trades' ? 'active' : ''}`}
-              onClick={() => setTab('trades')}
+              onClick={() => {
+                markTradesKnown()
+                setTab('trades')
+              }}
             >
               TRADES{txnData?.total ? ` (${formatCompactCount(txnData.total)})` : ''}
             </button>
@@ -655,7 +695,10 @@ export default function TrenchTokenModal({
               <button
                 type="button"
                 className={`tm-whale ${whaleOnly ? 'active' : ''}`}
-                onClick={() => setWhaleOnly((v) => !v)}
+                onClick={() => {
+                  markTradesKnown()
+                  setWhaleOnly((v) => !v)
+                }}
                 title={`Show only trades of $${WHALE_FLOOR} or more`}
               >
                 <Filter size={12} />
@@ -691,12 +734,12 @@ export default function TrenchTokenModal({
 
           <div className="tm-table-scroll">
             {tab === 'trades' &&
-              trades.map((t) => (
+              trades.map((t, i) => (
                 <div
-                  key={t.id || t.txHash}
-                  className={`tm-trade font-mono ${t.type === 'buy' ? 'is-buy' : 'is-sell'} size-${sizeBand(t.usdValue)}`}
+                  key={tradeKey(t)}
+                  className={`tm-trade font-mono ${t.type === 'buy' ? 'is-buy' : 'is-sell'} size-${sizeBand(t.usdValue)} ${newTrades.has(tradeKey(t)) ? 'is-new' : ''}`}
                   /* Same wash mechanism and ceiling as the screener's tape. */
-                  style={{ '--wash': `${washWidth(t.usdValue)}%` }}
+                  style={{ '--wash': `${washWidth(t.usdValue)}%`, '--row': Math.min(i, 14) }}
                 >
                   <span className="tm-trade-side">{t.type.toUpperCase()}</span>
                   <span className="tcl-right tm-trade-usd">{formatUsd(t.usdValue)}</span>
@@ -747,12 +790,13 @@ export default function TrenchTokenModal({
             )}
           </div>
         </div>
+        </div>
 
         {/* ---------------- Footer ---------------- */}
         <footer className="tm-foot font-mono">
           {live.creatorAddress && (
             <span className="tm-creator">
-              DEPLOYER{' '}
+              Deployer{' '}
               <span className="tm-creator-val">
                 {live.creatorUsername || formatAddress(live.creatorAddress, 4, 4)}
               </span>
