@@ -259,7 +259,7 @@ export async function getTopPulsePairs() {
     const searchQueries = [
       'pulsechain', 'pulsex', 'v1', 'v2', 'libertyswap', 'liberty',
       'WPLS', 'PLSX', 'HEX', 'INC', 'HDRN', 'TEXAN', 'DAI', 'USDC', 'WETH', 'USDT',
-      'TONI', 'LOAN', '9MM', 'ATROPA', 'PRVX', 'PTIRE', '9inch'
+      'eHEX', 'TONI', 'LOAN', '9MM', 'ATROPA', 'PRVX', 'PTIRE', '9inch'
     ]
     const searchResults = await Promise.all(
       searchQueries.map((q) => searchPulsePairs(q))

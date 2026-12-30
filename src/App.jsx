@@ -283,9 +283,21 @@ function MainApp() {
     }
 
     initData()
+    // The open pair as well, which the board's feed may not be carrying.
+    async function refreshShown(pairs) {
+      const address = shownPair.current?.pairAddress?.toLowerCase()
+      if (!address) return
+      const isShown = (p) => p?.pairAddress?.toLowerCase() === address
+      const latest = pairs.find(isShown) || (await getPulsePair(address))
+      if (!isShown(latest) || !isShown(shownPair.current)) return
+      shownPair.current = latest
+      setCurrentPair(latest)
+    }
+
     const interval = setInterval(async () => {
       const pairs = await getTopPulsePairs()
       if (pairs.length > 0) setTopPairs(pairs)
+      refreshShown(pairs)
     }, 20000)
 
     return () => clearInterval(interval)
@@ -452,6 +464,7 @@ function MainApp() {
               >
                 <SidebarPairs
                   pairs={topPairs}
+                  isLoading={isLoadingTopPairs}
                   currentPair={currentPair}
                   onSelectPair={handleSelectPair}
                   watchlist={watchlist}
@@ -469,6 +482,7 @@ function MainApp() {
                 )}
                 <PairHeader
                   pair={currentPair}
+                  full={!panels.hasSides || panels.rightClosed}
                   isStarred={isCurrentPairStarred}
                   onToggleStar={() =>
                     currentPair && handleToggleWatchlist(currentPair.pairAddress)

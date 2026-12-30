@@ -153,11 +153,11 @@ body:has(.fullscreen-chart) .mobile-bottom-nav { display: none !important; }
 .pair-strip-name strong { margin-right: 4px; font-size: 16px; color: var(--text-primary); }
 .pair-strip-price { display: grid; flex-shrink: 0; justify-items: end; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
 .pair-strip-price strong { font-size: 15px; }
-#root .pair-strip .star-btn { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 44px; margin: 0; padding: 0; }
+#root .pair-strip .ph-star { display: grid; flex-shrink: 0; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; }
 .pair-strip-more { display: grid; gap: 12px; padding: 12px; border-top: 1px solid rgba(160, 195, 240, 0.12); }
 .pair-strip-more[hidden] { display: none; }
 
-:is(.cpa-btn, .cpa-row, .cpa-types button, .pair-strip-main, .pair-strip .star-btn):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
+:is(.cpa-btn, .cpa-row, .cpa-types button, .pair-strip-main, .pair-strip .ph-star):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pair-strip-caret, .cpa-row i::after { transition: none; }
