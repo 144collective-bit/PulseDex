@@ -24,6 +24,8 @@ const pair = (over = {}) => ({
   baseToken: { address: addr(), symbol: 'TKN' },
   quoteToken: { address: addr(), symbol: 'WPLS' },
   priceUsd: '1',
+  txns: { h24: { buys: 40, sells: 30 } },
+  volume: { h24: 5_000 },
   ...over,
 })
 
@@ -90,6 +92,34 @@ describe('selectTickerItems', () => {
 
     expect(items).toHaveLength(TICKER_LIMIT)
     expect(new Set(items.map((i) => i.key)).size).toBe(TICKER_LIMIT)
+  })
+
+  it('leaves out a token nobody is trading, however deep its pool', () => {
+    // Crystite, seen live: $9.4M of liquidity, one trade, no volume.
+    const day = (symbol, trades, volume) => pair({
+      baseToken: { address: addr(), symbol },
+      liquidity: { usd: 9_426_532 },
+      txns: { h24: { buys: trades, sells: 0 } },
+      volume: { h24: volume },
+    })
+    const feed = [day('Crystite', 1, 0), day('FEW', 4, 900), day('DUST', 60, 24), day('BUCK', 7, 50),
+      pair({ baseToken: { address: addr(), symbol: 'BLANK' }, txns: undefined, volume: undefined })]
+
+    expect(selectTickerItems(feed).map((i) => i.symbol)).toEqual(['BUCK'])
+  })
+
+  it('gives the empty places to the next tokens that are trading', () => {
+    const dead = pair({ txns: { h24: { buys: 1, sells: 0 } }, volume: { h24: 0 } })
+    const next = pair({ baseToken: { address: addr(), symbol: 'NEXT' } })
+
+    expect(selectTickerItems([dead, next], 1).map((i) => i.symbol)).toEqual(['NEXT'])
+  })
+
+  it('keeps a core coin through a quiet day', () => {
+    const HDRN = { address: '0x3819f64f282bf135d62168C1e513280dAF905e06', symbol: 'HDRN' }
+    const quiet = pair({ baseToken: HDRN, txns: { h24: { buys: 1, sells: 0 } }, volume: { h24: 1 } })
+
+    expect(selectTickerItems([quiet])).toHaveLength(1)
   })
 
   it('honours a smaller limit', () => {

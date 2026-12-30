@@ -1,4 +1,4 @@
-import { deduplicatePairs, isStablecoin } from '../services/dexscreener'
+import { deduplicatePairs, getCorePulseRank, isStablecoin } from '../services/dexscreener'
 
 /**
  * What the trending bar shows, and what it calls each entry.
@@ -22,6 +22,23 @@ import { deduplicatePairs, isStablecoin } from '../services/dexscreener'
 
 /** Entries in the bar. Fourteen fits the marquee without repeating too soon. */
 export const TICKER_LIMIT = 14
+
+/** Under either of these in 24 hours, a token is parked rather than trading. */
+const FEWEST_TRADES = 5
+const LEAST_VOLUME = 25
+
+/**
+ * Whether a token has any business under "Trending".
+ *
+ * The feed ranks partly on depth, and some pools hold millions while trading
+ * once a day for nothing: Crystite had $9.4M and one trade. The core coins
+ * always stay, since readers look for them here whatever the day was like.
+ */
+function isTrading(pair) {
+  if (getCorePulseRank(pair) < 999) return true
+  const { buys = 0, sells = 0 } = pair?.txns?.h24 ?? {}
+  return buys + sells >= FEWEST_TRADES && Number(pair?.volume?.h24 ?? 0) >= LEAST_VOLUME
+}
 
 function tokenKey(pair) {
   const address = pair?.baseToken?.address?.toLowerCase().trim() || ''
@@ -53,7 +70,7 @@ function needsQuote(pair, symbol, symbolCounts) {
 }
 
 /**
- * One entry per token, in the feed's order, capped at `limit`.
+ * One entry per token that is trading, in the feed's order, capped at `limit`.
  *
  * The pool is the one `deduplicatePairs` picks, as in the Pairs list, so the
  * two show the same price. The first pool in the feed is not it: that order is
@@ -65,7 +82,7 @@ function needsQuote(pair, symbol, symbolCounts) {
 export function selectTickerItems(pairs, limit = TICKER_LIMIT) {
   if (!Array.isArray(pairs) || limit <= 0) return []
 
-  const selected = deduplicatePairs(pairs).slice(0, limit)
+  const selected = deduplicatePairs(pairs).filter(isTrading).slice(0, limit)
 
   // Counted over the fourteen that actually appear: a clash further down the
   // feed is not a clash the reader can see.
