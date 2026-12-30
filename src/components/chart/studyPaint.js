@@ -16,9 +16,8 @@ export const DOWN = '#f43f5e'
 export const HOT = '#ff9f43'
 export const COLD = '#2ee6ff'
 
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')
+export const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(',')
 const alpha = (hex, a) => `rgba(${rgb(hex)},${a})`
-const sideOf = (up) => (up ? UP : DOWN)
 
 /** How many steps a wash fades over. Fewer show as stripes. */
 const STEPS = 9
@@ -88,7 +87,7 @@ function fade(ctx, pairs, color, strength) {
 }
 
 /** Between two lines, in the colour of whichever is on top. */
-function ribbon(ctx, points, { xAt, yAt }, { strength, edges }) {
+function ribbon(ctx, points, { xAt, yAt, sideOf }, { strength, edges }) {
   let run = []
   const close = () => {
     if (run.length > 1) {
@@ -100,8 +99,8 @@ function ribbon(ctx, points, { xAt, yAt }, { strength, edges }) {
       ctx.fill()
       fade(ctx, run.map((p) => ({ x: p.x, y: p.a, to: p.b })), color, strength)
       if (edges) {
-        bloom(ctx, run.map((p) => ({ x: p.x, y: p.a })), UP, 1)
-        bloom(ctx, run.map((p) => ({ x: p.x, y: p.b })), DOWN, 1)
+        bloom(ctx, run.map((p) => ({ x: p.x, y: p.a })), sideOf(true), 1)
+        bloom(ctx, run.map((p) => ({ x: p.x, y: p.b })), sideOf(false), 1)
       }
     }
     run = []
@@ -128,7 +127,7 @@ function ribbon(ctx, points, { xAt, yAt }, { strength, edges }) {
   close()
   if (!edges) return
   ctx.lineWidth = 1.2
-  for (const [key, color] of [['a', UP], ['b', DOWN]]) {
+  for (const [key, color] of [['a', sideOf(true)], ['b', sideOf(false)]]) {
     ctx.strokeStyle = alpha(color, 0.75)
     ctx.beginPath()
     let open = false
@@ -151,7 +150,7 @@ function dot(ctx, x, y, color, r = 2.6) {
 }
 
 /** Where a stop changed side: a dot on it, and the word where there is room. */
-function paintFlips(ctx, points, { xAt, yAt, size, spacing, top: clear }, wordless) {
+function paintFlips(ctx, points, { xAt, yAt, sideOf, size, spacing, top: clear }, wordless) {
   const taken = { up: Infinity, down: Infinity }
   ctx.font = `700 10px ${FONT}`
   ctx.textAlign = 'center'
@@ -238,7 +237,7 @@ function paintLevels(ctx, levels, yAt, { width, height }) {
 
 /** Under the candles: everything soft. */
 function paintUnder(ctx, study, env) {
-  const { xAt, yAt, range, size } = env
+  const { xAt, yAt, sideOf, range, size } = env
   const spotsOf = (points) =>
     points.map((p) => ({ x: xAt(p.index), y: yAt(p.value), to: p.to === undefined ? null : yAt(p.to), up: p.up })).filter((s) => s.y !== null)
 
@@ -274,7 +273,7 @@ function paintUnder(ctx, study, env) {
 
 /** Over them: what has to be seen. */
 function paintOver(ctx, study, env) {
-  const { xAt, yAt, range, size, spacing } = env
+  const { xAt, yAt, sideOf, range, size, spacing } = env
   const spotsOf = (points) => points.map((p) => ({ x: xAt(p.index), y: yAt(p.value) })).filter((s) => s.y !== null)
 
   if (study.levels) paintLevels(ctx, study.levels, yAt, size)
@@ -332,7 +331,9 @@ export function createStudyPrimitive(clearTop = () => 0) {
         if (!study || hidden || !series || !bars) return
         context.save()
         const { xAt, range, spacing } = bars
-        paint(context, study, { xAt, range, spacing, size: mediaSize, top: clearTop(), yAt: (v) => series.priceToCoordinate(v) })
+        const { up = UP, down = DOWN } = study.colors
+        const sideOf = (rising) => (rising ? up : down)
+        paint(context, study, { xAt, range, spacing, sideOf, size: mediaSize, top: clearTop(), yAt: (v) => series.priceToCoordinate(v) })
         context.restore()
       })
     },

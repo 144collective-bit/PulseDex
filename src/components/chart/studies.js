@@ -5,14 +5,15 @@ import {
   HistogramSeries,
   LineSeries,
 } from 'lightweight-charts'
-import { OVERLAYS, PANES, averageColor, studyLabel } from '../../config/chartTools'
+import { OVERLAYS, PANES, studyColors, studyLabel } from '../../config/chartTools'
+import { themeById } from '../../config/studyThemes'
 import {
   adx, atr, bollinger, cci, ema, ichimoku, macd, mfi, obv, parabolicSar, rsi, sma, smaOf, stochastic, supertrend,
   vwap, vwapAnchor, williamsR,
 } from '../../utils/indicators'
 import { formatCap, formatVolumeAxis } from '../../utils/chartFormat'
 import { crossings, flips, studyState } from '../../utils/studyState'
-import { DOWN, UP, createStudyPrimitive } from './studyPaint'
+import { DOWN, UP, createStudyPrimitive, rgb } from './studyPaint'
 
 /**
  * Every series on the chart: making them, and feeding them.
@@ -22,47 +23,34 @@ import { DOWN, UP, createStudyPrimitive } from './studyPaint'
  * refresh, and rebuilding them for that would lose the reader's zoom.
  */
 
-const ACCENT = '#00e5ff'
-const GOLD = '#fbbf24'
-const VIOLET = '#a78bfa'
-const LIME = '#c6ff3d'
-const ICE = '#8fb4ff'
-const PINK = '#ff7ac6'
-const AMBER = '#ffb86b'
-const BLUE = '#3ba9ff'
-const ORANGE = '#f97316'
-
-/** Which series constructor and options each chart type needs. */
+/** Which series constructor each chart type needs, and what never changes about it. */
 function priceSeriesSpec(type, priceFormat) {
   switch (type) {
     case 'bars':
-      return [BarSeries, { upColor: UP, downColor: DOWN, thinBars: false, priceFormat }]
+      return [BarSeries, { thinBars: false, priceFormat }]
     case 'line':
-      return [LineSeries, { color: ACCENT, lineWidth: 2, priceFormat }]
+      return [LineSeries, { lineWidth: 2, priceFormat }]
     case 'area':
-      return [
-        AreaSeries,
-        {
-          lineColor: ACCENT,
-          lineWidth: 2,
-          topColor: 'rgba(0,229,255,0.34)',
-          bottomColor: 'rgba(167,139,250,0.02)',
-          priceFormat,
-        },
-      ]
+      return [AreaSeries, { lineWidth: 2, priceFormat }]
     default:
-      return [
-        CandlestickSeries,
-        {
-          upColor: UP,
-          downColor: DOWN,
-          // No border: at this bar width a 1px border eats most of the body.
-          borderVisible: false,
-          wickUpColor: 'rgba(0,255,157,0.8)',
-          wickDownColor: 'rgba(244,63,94,0.8)',
-          priceFormat,
-        },
-      ]
+      // No border: at this bar width a 1px border eats most of the body.
+      return [CandlestickSeries, { borderVisible: false, priceFormat }]
+  }
+}
+
+const shade = (hex, strength) => `rgba(${rgb(hex)},${strength})`
+
+/** The price's own colours, which can change without the series being made again. */
+function priceLook(type, { up, down, line }) {
+  switch (type) {
+    case 'bars':
+      return { upColor: up, downColor: down }
+    case 'line':
+      return { color: line }
+    case 'area':
+      return { lineColor: line, topColor: shade(line, 0.34), bottomColor: shade(line, 0.02) }
+    default:
+      return { upColor: up, downColor: down, wickUpColor: shade(up, 0.8), wickDownColor: shade(down, 0.8) }
   }
 }
 
@@ -78,28 +66,28 @@ function priceData(type, candles) {
  * The lines each study over the candles is made of, in the order it returns
  * them, and what each is called beside its figure.
  *
- * `tag` puts a line's latest value on the scale. `quiet` ones are drawn but
+ * `ink` is which of the study's colours it takes. `tag` puts a line's latest value on the scale. `quiet` ones are drawn but
  * not read out. `minor` figures wait to be asked for on a phone.
  */
 const OVERLAY_LINES = {
   bollinger: [
-    { color: AMBER, label: 'Middle', minor: true },
-    { color: ICE, label: 'Upper', tag: true },
-    { color: ICE, label: 'Lower', tag: true },
+    { ink: 'middle', label: 'Middle', minor: true },
+    { ink: 'line', label: 'Upper', tag: true },
+    { ink: 'line', label: 'Lower', tag: true },
   ],
   vwap: [
-    { color: LIME, lineWidth: 2, tag: true },
-    { color: LIME, lineWidth: 1, lineStyle: 2, label: 'Upper', minor: true },
-    { color: LIME, lineWidth: 1, lineStyle: 2, label: 'Lower', minor: true },
+    { ink: 'line', lineWidth: 2, tag: true },
+    { ink: 'line', lineWidth: 1, lineStyle: 2, label: 'Upper', minor: true },
+    { ink: 'line', lineWidth: 1, lineStyle: 2, label: 'Lower', minor: true },
   ],
-  supertrend: [{ color: UP, lineWidth: 2, tag: true }],
+  supertrend: [{ ink: 'up', lineWidth: 2, tag: true }],
   // Dots, because the stop is a level per bar and not a path between them.
-  sar: [{ color: GOLD, lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2, tag: true }],
+  sar: [{ ink: 'up', lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2, tag: true }],
   // The cloud itself is painted under the candles.
   ichimoku: [
-    { color: BLUE, label: 'Conversion' },
-    { color: ORANGE, label: 'Base' },
-    { color: VIOLET, lineWidth: 1, lineStyle: 1, quiet: true },
+    { ink: 'line', label: 'Conversion' },
+    { ink: 'base', label: 'Base' },
+    { ink: 'lagging', lineWidth: 1, lineStyle: 1, quiet: true },
   ],
 }
 
@@ -107,8 +95,8 @@ const HISTOGRAM = 'histogram'
 
 /** The same for the studies with panes of their own. */
 const PANE_LINES = {
-  volume: [{ kind: HISTOGRAM, format: 'volume', tag: true }, { color: GOLD, format: 'volume', label: 'Average', minor: true }],
-  rsi: [{ color: VIOLET, lineWidth: 2, tag: true }, { color: GOLD, lineWidth: 1, label: 'Average', minor: true }],
+  volume: [{ kind: HISTOGRAM, format: 'volume', tag: true }, { ink: 'average', format: 'volume', label: 'Average', minor: true }],
+  rsi: [{ ink: 'line', lineWidth: 2, tag: true }, { ink: 'average', lineWidth: 1, label: 'Average', minor: true }],
   /*
    * All three on one scale. The bars used to have their own, so their zero
    * was not the lines' zero, and a cross the lines showed could sit beside
@@ -116,20 +104,20 @@ const PANE_LINES = {
    */
   macd: [
     { kind: HISTOGRAM, format: 'price', label: 'Gap', minor: true },
-    { color: ACCENT, format: 'price', lineWidth: 2, tag: true },
-    { color: ORANGE, format: 'price', label: 'Signal' },
+    { ink: 'line', format: 'price', lineWidth: 2, tag: true },
+    { ink: 'signal', format: 'price', label: 'Signal' },
   ],
-  stoch: [{ color: ACCENT, lineWidth: 2, tag: true }, { color: ORANGE, lineWidth: 1, label: '%D' }],
-  mfi: [{ color: LIME, lineWidth: 2, tag: true }],
-  cci: [{ color: BLUE, lineWidth: 2, tag: true }],
-  willr: [{ color: PINK, lineWidth: 2, tag: true }],
+  stoch: [{ ink: 'line', lineWidth: 2, tag: true }, { ink: 'signal', lineWidth: 1, label: '%D' }],
+  mfi: [{ ink: 'line', lineWidth: 2, tag: true }],
+  cci: [{ ink: 'line', lineWidth: 2, tag: true }],
+  willr: [{ ink: 'line', lineWidth: 2, tag: true }],
   adx: [
-    { color: AMBER, lineWidth: 2, tag: true },
-    { color: UP, lineWidth: 1, label: '+DI', minor: true },
-    { color: DOWN, lineWidth: 1, label: '−DI', minor: true },
+    { ink: 'line', lineWidth: 2, tag: true },
+    { ink: 'up', lineWidth: 1, label: '+DI', minor: true },
+    { ink: 'down', lineWidth: 1, label: '−DI', minor: true },
   ],
-  obv: [{ color: BLUE, lineWidth: 2, format: 'count', tag: true }],
-  atr: [{ color: AMBER, lineWidth: 2, format: 'price', tag: true }],
+  obv: [{ ink: 'line', lineWidth: 2, format: 'count', tag: true }],
+  atr: [{ ink: 'line', lineWidth: 2, format: 'price', tag: true }],
 }
 
 const plain = (v) => {
@@ -152,13 +140,13 @@ export function buildStudies(chart, settings, format, height, clearTop) {
   const [Ctor, options] = priceSeriesSpec(settings.type, formats.price)
   const price = chart.addSeries(Ctor, options)
 
-  const part = ({ kind, format: unit = 'plain', quiet = false, minor = false, label = null, tag = false, ...look }, pane) => {
+  const part = ({ kind, ink, format: unit = 'plain', quiet = false, minor = false, label = null, tag = false, ...look }, pane) => {
     const shared = { priceFormat: formats[unit], priceLineVisible: false, lastValueVisible: tag }
     const series =
       kind === HISTOGRAM
         ? chart.addSeries(HistogramSeries, shared, pane)
         : chart.addSeries(LineSeries, { lineWidth: 1.5, crosshairMarkerVisible: false, ...shared, ...look }, pane)
-    return { series, color: look.color, width: look.lineWidth || 1.5, quiet, minor, label, print: formats[unit].formatter }
+    return { series, ink, width: look.lineWidth || 1.5, quiet, minor, label, print: formats[unit].formatter }
   }
   const lit = (study) => {
     const paint = createStudyPrimitive(study.spec ? undefined : clearTop)
@@ -172,7 +160,7 @@ export function buildStudies(chart, settings, format, height, clearTop) {
         id: `${kind}${period}`,
         kind,
         period,
-        parts: [part({ color: averageColor(kind, period), format: 'price', tag: true }, 0)],
+        parts: [part({ ink: 'line', format: 'price', tag: true }, 0)],
       }))
     ),
     ...OVERLAYS.filter((o) => settings[o.id] && OVERLAY_LINES[o.id]).map((o) => ({
@@ -247,22 +235,16 @@ export function removeStudies(chart, { price, overlays, panes }) {
   chart.removeSeries(price)
 }
 
-const HIST = {
-  above: ['rgba(0,255,157,0.75)', 'rgba(0,255,157,0.32)'],
-  below: ['rgba(244,63,94,0.75)', 'rgba(244,63,94,0.32)'],
-}
-
 /**
  * MACD bars in four shades: which side of zero, and whether still going.
  *
  * The strong shade is moving away from zero and the pale one coming back, so
  * momentum running out is seen before the lines cross.
  */
-export function histogramShades(points) {
+export function histogramShades(points, { up = UP, down = DOWN } = {}) {
   return points.map((p, i) => {
     const rising = i > 0 && p.value > points[i - 1].value
-    const [away, back] = p.value >= 0 ? HIST.above : HIST.below
-    return { ...p, color: rising === p.value >= 0 ? away : back }
+    return { ...p, color: shade(p.value >= 0 ? up : down, rising === p.value >= 0 ? 0.75 : 0.32) }
   })
 }
 
@@ -277,9 +259,9 @@ export function breakAtFlips(points) {
   return points.map((p, i) => (points[i + 1] && points[i + 1].up !== p.up ? { ...p, color: 'transparent' } : p))
 }
 
-const sided = (points) => points.map((p) => ({ ...p, color: p.up ? UP : DOWN }))
+const sided = (points, { up, down }) => points.map((p) => ({ ...p, color: p.up ? up : down }))
 
-/** Each study's lines as points, matching the lists above. */
+/** Each study's lines as points, matching the lists above. `inks` are its colours. */
 const FIGURES = {
   ema: (c, _, { period }) => [ema(c, period)],
   sma: (c, _, { period }) => [sma(c, period)],
@@ -287,25 +269,25 @@ const FIGURES = {
     const b = bollinger(c, p.length, p.mult)
     return [b.middle, b.upper, b.lower]
   },
-  vwap: (c, p, { interval, whole }) => {
+  vwap: (c, p, { interval, whole, inks }) => {
     const line = vwap(c, vwapAnchor(interval, p.anchor), { whole })
     const at = (sign) => (p.bands ? line.map((v) => ({ time: v.time, value: v.value + sign * p.bands * v.deviation })) : [])
-    return [line.map((v) => (v.partial ? { ...v, color: 'rgba(198,255,61,0.4)' } : v)), at(1), at(-1)]
+    return [line.map((v) => (v.partial ? { ...v, color: shade(inks.line, 0.4) } : v)), at(1), at(-1)]
   },
-  supertrend: (c, p) => [sided(supertrend(c, p.length, p.mult))],
-  sar: (c, p) => [sided(parabolicSar(c, p.start, p.step, p.max))],
+  supertrend: (c, p, { inks }) => [sided(supertrend(c, p.length, p.mult), inks)],
+  sar: (c, p, { inks }) => [sided(parabolicSar(c, p.start, p.step, p.max), inks)],
   ichimoku: (c, p) => {
     const i = ichimoku(c, p.conversion, p.base, p.span, p.shift)
     return Object.assign([i.conversion, i.base, i.lagging], { cloud: i.cloud })
   },
-  volume: (c, p) => {
+  volume: (c, p, { inks }) => {
     const bars = c.map((x) => ({ time: x.time, value: x.volume }))
     const average = smaOf(bars, p.average)
     const usual = new Map(average.map((x) => [x.time, x.value]))
     // The busy bars are the bright ones.
-    const shade = (x) => (x.volume >= (usual.get(x.time) ?? Infinity) ? 0.72 : 0.32)
+    const strength = (x) => (x.volume >= (usual.get(x.time) ?? Infinity) ? 0.72 : 0.32)
     return [
-      bars.map((x, i) => ({ ...x, color: `rgba(${c[i].close >= c[i].open ? '0,255,157' : '244,63,94'},${shade(c[i])})` })),
+      bars.map((x, i) => ({ ...x, color: shade(c[i].close >= c[i].open ? inks.up : inks.down, strength(c[i])) })),
       average,
     ]
   },
@@ -313,9 +295,9 @@ const FIGURES = {
     const line = rsi(c, p.length)
     return [line, smaOf(line, p.average)]
   },
-  macd: (c, p) => {
+  macd: (c, p, { inks }) => {
     const m = macd(c, p.fast, p.slow, p.signal)
-    return [histogramShades(m.histogram), m.macd, m.signal]
+    return [histogramShades(m.histogram, inks), m.macd, m.signal]
   },
   stoch: (c, p) => {
     const { k, d } = stochastic(c, p.length, p.smooth, p.signal)
@@ -350,14 +332,14 @@ const PAINT = {
   }),
   // Two tools calling Buy and Sell over each other is neither: Supertrend has the words.
   sar: ([line], _, { settings }) => ({ lines: [], dots: line, flips: flips(line), wordless: settings.supertrend }),
-  bollinger: ([middle, upper, lower]) => ({
+  bollinger: ([middle, upper, lower], _, { inks }) => ({
     fades: [upper, lower].map((edge) => ({
-      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: ICE, strength: 0.2,
+      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: inks.line, strength: 0.2,
     })),
   }),
-  vwap: ([middle, upper, lower]) => ({
+  vwap: ([middle, upper, lower], _, { inks }) => ({
     fades: [upper, lower].filter((e) => e.length).map((edge) => ({
-      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: LIME, strength: 0.14,
+      points: edge.map((p, i) => ({ ...p, to: middle[i].value })), color: inks.line, strength: 0.14,
     })),
   }),
   ichimoku: (lines, _, { cloud }) => ({ ribbons: [{ points: cloud, strength: 0.2, edges: true }] }),
@@ -369,8 +351,8 @@ const PAINT = {
   adx: ([, plus, minus]) => ({
     ribbons: [{ points: plus.map((p, i) => ({ index: p.index, a: p.value, b: minus[i]?.value })), strength: 0.14 }],
   }),
-  obv: () => ({ area: BLUE }),
-  atr: () => ({ area: AMBER }),
+  obv: (_, __, { inks }) => ({ area: inks.line }),
+  atr: (_, __, { inks }) => ({ area: inks.line }),
 }
 
 /**
@@ -379,6 +361,7 @@ const PAINT = {
  * Returns the figures each study has per bar, for the readouts.
  */
 export function feedStudies({ price, overlays, panes }, candles, settings, interval) {
+  price.applyOptions(priceLook(settings.type, studyColors('candles', settings)))
   price.setData(priceData(settings.type, candles))
 
   // Fewer candles than were asked for is a pool shown from its first trade.
@@ -388,25 +371,31 @@ export function feedStudies({ price, overlays, panes }, candles, settings, inter
 
   for (const study of [...overlays, ...panes]) {
     const kind = study.kind || study.id
-    const lines = FIGURES[kind](candles, settings.params[kind], { period: study.period, interval, whole })
+    const inks = studyColors(study.id, settings)
+    for (const p of study.parts) {
+      p.color = inks[p.ink]
+      if (p.color) p.series.applyOptions({ color: p.color })
+    }
+    const lines = FIGURES[kind](candles, settings.params[kind], { period: study.period, interval, whole, inks })
     study.parts.forEach(({ series }, i) => series.setData(study.id === 'supertrend' ? breakAtFlips(lines[i]) : lines[i]))
 
     const placed = lines.map((points) => points.map((p) => ({ index: bar.get(p.time), value: p.value, up: p.up })))
     const bands = study.spec?.bands
     const zone = bands?.length > 1 ? { high: bands[0], low: bands.at(-1) } : null
     study.paint.set({
+      colors: inks,
       zone,
       levels: bands,
       lines: study.parts
         .map((p, i) => ({ points: placed[i], color: p.color, width: p.width, end: !p.quiet && p.width >= 1.5 }))
         // Bars have no line to light.
         .filter((l) => l.color),
-      ...PAINT[kind]?.(placed, candles, { cloud: lines.cloud, zone, settings }),
+      ...PAINT[kind]?.(placed, candles, { cloud: lines.cloud, zone, settings, inks }),
     })
 
     const parts = study.parts.map((p, i) => ({ ...p, points: new Map(lines[i].map((x) => [x.time, x])) }))
     if (lines.cloud) {
-      for (const [key, label, color] of [['a', 'Span A', UP], ['b', 'Span B', DOWN]]) {
+      for (const [key, label, color] of [['a', 'Span A', inks.up], ['b', 'Span B', inks.down]]) {
         const points = new Map()
         for (const p of lines.cloud) if (candles[p.index] && p[key] !== null) points.set(candles[p.index].time, { value: p[key] })
         parts.push({ label, color, minor: true, print: parts[0].print, points })
@@ -417,7 +406,8 @@ export function feedStudies({ price, overlays, panes }, candles, settings, inter
       kind,
       period: study.period,
       pane: study.index || 0,
-      color: study.parts.find((p) => p.color)?.color,
+      color: inks.line || study.parts.find((p) => p.color)?.color,
+      sides: sidesOf(study.id, settings),
       label: study.period ? `${kind.toUpperCase()} ${study.period}` : studyLabel(study.id, settings, { short: true }),
       parts: parts.filter((p) => !p.quiet && p.points.size).map(({ color, print, points, label, minor }) => ({ color, print, points, label, minor })),
     })
@@ -435,10 +425,16 @@ export function hideStudies({ overlays, panes }, hidden) {
   }
 }
 
+/** The colours of a rising and a falling verdict: the study's own two, or the theme's. */
+export function sidesOf(id, settings) {
+  const { up, down } = { ...themeById(settings.theme), ...studyColors(id, settings) }
+  return { up, down }
+}
+
 /** What every study says about one bar. */
 export function readStudies(readings, { time, close }) {
   return readings
-    .map(({ id, kind, period, pane, label, color, parts }) => {
+    .map(({ id, kind, period, pane, label, color, sides, parts }) => {
       const at = parts.map((p) => p.points.get(time))
       const state = studyState(kind, at, close)
       return {
@@ -447,7 +443,7 @@ export function readStudies(readings, { time, close }) {
         period,
         pane,
         label,
-        state,
+        state: state && { ...state, color: sides[state.tone] },
         // A two-sided study takes the colour of the side it is on.
         color: inkOf(at[0]?.up === undefined ? color : at[0].color) || inkOf(at[0]?.color),
         // A session joined halfway is only as good as the part of it that is here.

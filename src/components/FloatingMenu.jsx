@@ -58,6 +58,23 @@ export default function FloatingMenu({
   }, [anchorRef, ref, align])
 
   /*
+   * A menu that grows while it is open moves up only as far as it has to.
+   *
+   * Placing it afresh could send it to the other side of its anchor, out from
+   * under the finger that had just opened something in it.
+   */
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return undefined
+    const watch = new ResizeObserver(() => {
+      const lowest = Math.max(MARGIN, window.innerHeight - el.getBoundingClientRect().height - MARGIN)
+      setPosition((at) => (at && at.top > lowest ? { ...at, top: lowest } : at))
+    })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [ref])
+
+  /*
    * Close rather than follow.
    *
    * The board is a scrolling page, and a menu anchored to a row of chips that

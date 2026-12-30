@@ -13,6 +13,7 @@
  */
 
 import { CHART_INTERVALS, DEFAULT_INTERVAL } from '../services/geckoterminal'
+import { STUDY_INKS, THEMES, themeById } from './studyThemes'
 
 export const CHART_TYPES = [
   { id: 'candles', label: 'Candles' },
@@ -60,36 +61,36 @@ const pick = (key, label, def, options) => ({ key, label, def, options })
  */
 export const OVERLAYS = [
   {
-    id: 'bollinger', name: 'Bollinger', about: 'How far price has stretched from its average', color: '#8fb4ff', shown: ['length', 'mult'],
+    id: 'bollinger', name: 'Bollinger', about: 'How far price has stretched from its average', shown: ['length', 'mult'],
     params: [num('length', 'Length', 20, 2), num('mult', 'Deviations', 2, 0.1, 10, 0.1)],
   },
   {
-    id: 'vwap', name: 'VWAP', about: 'The average price paid, by volume', color: '#c6ff3d', shown: [],
+    id: 'vwap', name: 'VWAP', about: 'The average price paid, by volume', shown: [],
     params: [
       pick('anchor', 'Restarts each', 'day', [['day', 'Day'], ['week', 'Week'], ['month', 'Month']]),
       num('bands', 'Bands (0 for none)', 0, 0, 10, 0.1),
     ],
   },
   {
-    id: 'supertrend', name: 'Supertrend', about: 'Trend direction, with a trailing stop', color: '#00ff9d', shown: ['length', 'mult'],
+    id: 'supertrend', name: 'Supertrend', about: 'Trend direction, with a trailing stop', shown: ['length', 'mult'],
     params: [num('length', 'ATR length', 10), num('mult', 'Factor', 3, 0.1, 50, 0.1)],
   },
   {
-    id: 'sar', name: 'Parabolic SAR', about: 'Dots that trail the trend and flip with it', color: '#fbbf24', shown: [],
+    id: 'sar', name: 'Parabolic SAR', about: 'Dots that trail the trend and flip with it', shown: [],
     params: [
       num('start', 'Start', 0.02, 0.001, 1, 0.01), num('step', 'Increment', 0.02, 0.001, 1, 0.01),
       num('max', 'Maximum', 0.2, 0.01, 1, 0.01),
     ],
   },
   {
-    id: 'ichimoku', name: 'Ichimoku', about: 'Trend, support and momentum in one cloud', color: '#3ba9ff', shown: [],
+    id: 'ichimoku', name: 'Ichimoku', about: 'Trend, support and momentum in one cloud', shown: [],
     params: [
       num('conversion', 'Conversion', 9), num('base', 'Base', 26), num('span', 'Leading span', 52),
       num('shift', 'Displacement', 26, 1, 200),
     ],
   },
   {
-    id: 'profile', name: 'Volume profile', about: 'Where the most trading happened, by price', color: '#a78bfa', shown: [],
+    id: 'profile', name: 'Volume profile', about: 'Where the most trading happened, by price', shown: [],
     params: [num('rows', 'Rows', 24, 5, 100), num('area', 'Value area %', 70, 10, 100)],
   },
 ]
@@ -179,10 +180,47 @@ export const fitPeriod = (raw) => fitParam(MA_RANGE, raw)
 
 const EXTRA_COLORS = ['#ff9ecb', '#9be15d', '#ffd1a6', '#8ab4ff', '#e0a3ff', '#7fe0d0']
 
-/** The colour an average always takes, whether or not it is one of the usual ones. */
-export const averageColor = (kind, period) =>
-  (kind === 'ema' ? EMA_PERIODS : SMA_PERIODS).find((o) => o.period === period)?.color ||
-  EXTRA_COLORS[(period + (kind === 'ema' ? 0 : 3)) % EXTRA_COLORS.length]
+/** Halfway to white, which is how a simple average is told from an exponential one. */
+const pale = (hex) => `#${[1, 3, 5].map((i) => Math.round((parseInt(hex.slice(i, i + 2), 16) + 255) / 2).toString(16).padStart(2, '0')).join('')}`
+
+/** The colour an average always takes in a theme, whether or not it is one of the usual ones. */
+export function averageColor(kind, period, theme = THEMES[0]) {
+  const list = kind === 'ema' ? EMA_PERIODS : SMA_PERIODS
+  const own = theme.averages
+  if (own) {
+    const at = EMA_PERIODS.findIndex((o) => o.period === period)
+    const color = own[(at < 0 ? period : at) % own.length]
+    return kind === 'ema' ? color : pale(color)
+  }
+  return list.find((o) => o.period === period)?.color ||
+    EXTRA_COLORS[(period + (kind === 'ema' ? 0 : 3)) % EXTRA_COLORS.length]
+}
+
+const AVERAGE_ID = /^(ema|sma)([1-9]\d{0,2})$/
+
+/** The parts of a study that take a colour. `id` is a study's, or an average's such as `ema20`. */
+export const inksOf = (id) => STUDY_INKS[AVERAGE_ID.exec(id)?.[1] || id]
+
+/**
+ * What each part of a study is painted in: the reader's own choice where there
+ * is one, and the theme's where there is not.
+ */
+export function studyColors(id, settings) {
+  const theme = themeById(settings.theme)
+  const [, kind, period] = AVERAGE_ID.exec(id) || []
+  const themed = (role) => (role ? theme[role] : averageColor(kind, Number(period), theme))
+  return Object.fromEntries(inksOf(id).map(({ key, role }) => [key, settings.colors?.[id]?.[key] || themed(role)]))
+}
+
+function normalizeColors(raw) {
+  const out = {}
+  for (const [id, chosen] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
+    if (!Object.hasOwn(STUDY_INKS, AVERAGE_ID.exec(id)?.[1] || id) || id === 'ema' || id === 'sma') continue
+    const kept = inksOf(id).filter(({ key }) => /^#[0-9a-f]{6}$/i.test(chosen?.[key]))
+    if (kept.length) out[id] = Object.fromEntries(kept.map(({ key }) => [key, chosen[key].toLowerCase()]))
+  }
+  return out
+}
 
 export const DEFAULT_CHART_SETTINGS = {
   interval: DEFAULT_INTERVAL,
@@ -198,6 +236,9 @@ export const DEFAULT_CHART_SETTINGS = {
   profile: false,
   params: DEFAULT_PARAMS,
   panes: Object.fromEntries(PANES.map((p) => [p.id, p.id === 'volume'])),
+  // How they are coloured, and the parts the reader has coloured themselves.
+  theme: THEMES[0].id,
+  colors: {},
   // Studies switched on but out of sight.
   hidden: [],
   // Their readouts over the candles, folded into one.
@@ -265,6 +306,8 @@ export function normalizeChartSettings(raw) {
     ...overlays,
     params,
     panes,
+    theme: themeById(raw?.theme).id,
+    colors: normalizeColors(raw?.colors),
     // Dropped with the study, so one switched back on is one you can see.
     hidden: Array.isArray(raw?.hidden) ? on.filter((id) => raw.hidden.includes(id)) : [],
     folded: Boolean(raw?.folded),
