@@ -12,7 +12,7 @@
  * address, which is exactly the identifier the screener already carries.
  */
 
-import { fetchWithTimeout, isTimeout } from '../utils/http'
+import { fetchWithTimeout, isTimeout } from '../utils/http.js'
 
 const BASE = 'https://api.geckoterminal.com/api/v2/networks/pulsechain'
 
@@ -115,6 +115,36 @@ async function readDirect(url) {
   return { rows: json?.data?.attributes?.ohlcv_list, at: Date.now() }
 }
 
+/** The provider's tuples, newest first, as candles, oldest first. */
+export function candlesFromRows(rows) {
+  const seen = new Set()
+  const candles = []
+
+  // Reverse rather than sort: the API is already ordered, and a sort would
+  // hide a malformed response instead of letting the filters below drop it.
+  for (let i = rows.length - 1; i >= 0; i -= 1) {
+    const [time, open, high, low, close, volume] = rows[i] || []
+    const t = Number(time)
+    if (!t || seen.has(t)) continue
+
+    const c = {
+      time: t,
+      open: Number(open),
+      high: Number(high),
+      low: Number(low),
+      close: Number(close),
+      volume: Number(volume) || 0,
+    }
+    // A zero or non-finite price draws as a spike to the axis floor.
+    if (![c.open, c.high, c.low, c.close].every((v) => isFinite(v) && v > 0)) continue
+
+    seen.add(t)
+    candles.push(c)
+  }
+
+  return candles
+}
+
 /**
  * Candles for one pool, oldest first.
  *
@@ -182,31 +212,7 @@ export async function getDatedCandles(poolAddress, intervalId = DEFAULT_INTERVAL
     throw new Error('Chart data unavailable (unexpected response)')
   }
 
-  const seen = new Set()
-  const candles = []
-
-  // Reverse rather than sort: the API is already ordered, and a sort would
-  // hide a malformed response instead of letting the filters below drop it.
-  for (let i = rows.length - 1; i >= 0; i -= 1) {
-    const [time, open, high, low, close, volume] = rows[i] || []
-    const t = Number(time)
-    if (!t || seen.has(t)) continue
-
-    const c = {
-      time: t,
-      open: Number(open),
-      high: Number(high),
-      low: Number(low),
-      close: Number(close),
-      volume: Number(volume) || 0,
-    }
-    // A zero or non-finite price draws as a spike to the axis floor.
-    if (![c.open, c.high, c.low, c.close].every((v) => isFinite(v) && v > 0)) continue
-
-    seen.add(t)
-    candles.push(c)
-  }
-
+  const candles = candlesFromRows(rows)
   const read = { candles, at, kept: Date.now() }
   cache.set(proxyUrl, read)
   // Bounded so a long session cannot grow it without limit.

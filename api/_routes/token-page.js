@@ -1,14 +1,15 @@
 import { getTokenData } from '../../src/services/pumptires.js'
+import { getPair, SITE } from '../_lib/market.js'
 
 /**
- * What X, Telegram and the like read when somebody posts a link to a token.
+ * What X, Telegram and the like read when somebody posts a link to a token,
+ * or to a pair on the screener.
  *
  * They fetch the page without running it, and the app's page is the same empty
  * shell for every token. vercel.json sends only those readers here, by name;
  * people and search engines still get the app.
  */
 
-const SITE = 'https://www.pulsedex.net'
 const ADDRESS = /^0x[a-fA-F0-9]{40}$/
 
 /** A preview deployment points at itself, so a change can be seen before it ships. */
@@ -47,27 +48,44 @@ ${tags.map(([kind, name, content]) => `<meta ${kind}="${name}" content="${safe(c
 `
 }
 
+async function describeToken(address) {
+  const token = await getTokenData(address)
+  return token?.address
+    ? {
+        title: `${token.symbol} · ${token.name} | PulseDEX`,
+        description: `Live price, chart, trades and holders for ${token.symbol} on PulseChain.`,
+      }
+    : null
+}
+
+async function describePair(address) {
+  const pair = await getPair(address).catch(() => null)
+  if (!pair?.baseToken) return null
+  const { baseToken: base, quoteToken: quote } = pair
+  return {
+    title: `${base.symbol} / ${quote?.symbol} · ${base.name} | PulseDEX`,
+    description: `Live price, chart and trades for ${base.symbol} on PulseChain.`,
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD')
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const address = (new URL(req.url, 'http://localhost').searchParams.get('address') || '').toLowerCase()
-  const token = ADDRESS.test(address) ? await getTokenData(address) : null
+  const query = new URL(req.url, 'http://localhost').searchParams
+  const kind = query.has('pair') ? 'pair' : 'address'
+  const address = (query.get(kind) || '').toLowerCase()
+  const known = ADDRESS.test(address)
   const home = origin()
+  const url = known ? `${home}/${kind === 'pair' ? 'pair' : 'token'}/${address}` : `${home}/`
+  const named = known ? await (kind === 'pair' ? describePair(address) : describeToken(address)) : null
 
-  const page = token?.address
-    ? {
-        url: `${home}/token/${address}`,
-        title: `${token.symbol} · ${token.name} | PulseDEX`,
-        description: `Live price, chart, trades and holders for ${token.symbol} on PulseChain.`,
-        image: `${home}/api/token-card?address=${address}`,
-        width: 1935,
-        height: 1012,
-      }
+  const page = named
+    ? { ...named, url, image: `${home}/api/token-card?${kind}=${address}`, width: 1935, height: 1012 }
     : {
-        url: ADDRESS.test(address) ? `${home}/token/${address}` : `${home}/`,
+        url,
         title: 'PulseDEX | PulseChain DEX Screener & Portfolio Tracker',
         description: 'Live charts, trades and portfolios for PulseChain.',
         image: `${home}/link-preview.jpg`,

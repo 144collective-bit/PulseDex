@@ -24,6 +24,17 @@
       "destination": "/api/router?path=token-page&address=:address"
     },
     {
+      "source": "/pair/:address",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Twitterbot|TelegramBot|Discordbot|facebookexternalhit|Facebot|WhatsApp/|Slackbot|LinkedInBot|redditbot|SkypeUriPreview).*"
+        }
+      ],
+      "destination": "/api/router?path=token-page&pair=:address"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

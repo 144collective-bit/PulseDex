@@ -32,6 +32,9 @@ showcase (most dramatic, chart sits lower), or the current order restyled
   name, to `/api/token-page`; people still get the app. `/api/token-card` draws
   the image with the popup's own painter. Anything it cannot draw becomes the
   site's picture, `public/link-preview.jpg`.
+- A pair on the screener lives at `/pair/<pair address>`, and a link to one
+  unfurls the same way. Every tab is at `/`, so a history entry carries the
+  name of its tab and Back returns to it.
 - Every link a token supplied, its deployer's X included, first opens a small
   bubble with the exact address and a safety note. "Don't ask again" covers that
   one address on that device, so trusting one Telegram group trusts no other.

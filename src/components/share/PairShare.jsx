@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useChartSettings } from '../../hooks/useChartSettings'
 import { getPoolCandles, INTERVAL_SECONDS } from '../../services/geckoterminal'
-import { formatUsd } from '../../utils/formatters'
-import { cardCandles } from '../../utils/shareCard'
+import { pairPath } from '../../utils/pairPath'
+import { pairCard } from '../../utils/shareCard'
 import { tokenBanner } from '../../utils/tokenBanner'
 import { logoCandidates } from '../../utils/tokenLogos'
 import ShareDialog from './ShareDialog'
@@ -23,27 +23,12 @@ export default function PairShare({ pair, onClose }) {
 
   // One failed try is enough to go without a chart, rather than wait for more.
   if (!card && (!isPending || failureCount > 0)) {
-    const { h24 } = pair.txns || {}
     setCard({
-      symbol: base?.symbol || 'Token',
-      name: base?.name,
-      priceUsd: Number(pair.priceUsd) || 0,
-      change24h: pair.priceChange?.h24 == null ? null : Number(pair.priceChange.h24),
+      ...pairCard({ pair, seconds: INTERVAL_SECONDS[interval], candles }),
       logos: logoCandidates({ symbol: base?.symbol, address: base?.address, customUrl: pair.info?.imageUrl }),
       banner: tokenBanner([pair], base?.address),
-      candles: cardCandles(candles),
-      missing: !candles,
-      unit: 'USD',
-      seconds: INTERVAL_SECONDS[interval],
-      stats: [
-        ['Market cap', formatUsd(pair.marketCap || pair.fdv)],
-        ['24h volume', formatUsd(pair.volume?.h24)],
-        ['Liquidity', formatUsd(pair.liquidity?.usd)],
-      ],
-      buys: Number(h24?.buys) || 0,
-      sells: Number(h24?.sells) || 0,
     })
   }
 
-  return <ShareDialog card={card} url={window.location.href} onClose={onClose} />
+  return <ShareDialog card={card} url={`${window.location.origin}${pairPath(pairAddress) || '/'}`} onClose={onClose} />
 }

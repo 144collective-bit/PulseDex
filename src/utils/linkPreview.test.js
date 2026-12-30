@@ -51,6 +51,39 @@ describe('who is sent to the preview page', () => {
   })
 })
 
+describe('a pair on the screener', () => {
+  const pair = { chainId: 'pulsechain', baseToken: { symbol: 'PLSX', name: 'PulseX' }, quoteToken: { symbol: 'WPLS' } }
+  const answer = (pairs) => vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pairs })))
+  async function ask(address) {
+    const res = { setHeader: () => {}, status: () => res, json: () => res, end: (body) => { res.body = body; return res } }
+    await router({ method: 'GET', headers: {}, url: `/api/router?path=token-page&pair=${address}` }, res)
+    return res.body
+  }
+
+  it('has a rule of its own, for the same readers', () => {
+    const { rewrites } = JSON.parse(readFileSync('vercel.json', 'utf8'))
+    const [token, own] = ['/token/:address', '/pair/:address'].map((source) => rewrites.find((r) => r.source === source))
+    expect(own.has).toEqual(token.has)
+    expect(own.destination).toBe('/api/router?path=token-page&pair=:address')
+    expect(rewrites.indexOf(own)).toBeLessThan(rewrites.findIndex((r) => r.destination === '/index.html'))
+  })
+
+  it('is named by both its sides, at its own address', async () => {
+    answer([pair])
+    const page = await ask(ADDRESS)
+    expect(page).toContain('<title>PLSX / WPLS · PulseX | PulseDEX</title>')
+    expect(page).toContain(`content="https://www.pulsedex.net/pair/${ADDRESS}"`)
+    expect(page).toContain(`token-card?pair=${ADDRESS}"`)
+  })
+
+  it('gets the site card when it is not listed, or is on another chain', async () => {
+    for (const pairs of [null, [{ ...pair, chainId: 'ethereum' }]]) {
+      answer(pairs)
+      expect(await ask(ADDRESS)).toContain('/link-preview.jpg')
+    }
+  })
+})
+
 describe('the preview page', () => {
   it('names the token and its picture', async () => {
     const { res } = await call(`token-page&address=${ADDRESS}`, { address: ADDRESS, symbol: 'WEN', name: 'Wen Moon' })
