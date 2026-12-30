@@ -3,9 +3,9 @@ import {
   IPFS_CDN,
   TOKENS_FOR_SALE,
   COLUMN_PAGE_SIZE,
-} from '../config/pumptires'
-import { isValidCid } from '../utils/tokenImage'
-import { fetchWithTimeout } from '../utils/http'
+} from '../config/pumptires.js'
+import { isValidCid } from '../utils/tokenImage.js'
+import { fetchWithTimeout } from '../utils/http.js'
 
 /**
  * Data layer for the pump.tires bonding-curve launchpad.

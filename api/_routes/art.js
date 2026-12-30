@@ -1,3 +1,5 @@
+import { dexArtUrl, fetchPicture } from '../_lib/pictures.js'
+
 /**
  * Artwork a project uploaded to DexScreener, passed along from our own origin.
  *
@@ -5,21 +7,9 @@
  * sends no CORS header, so a canvas holding one may never be saved, and the
  * share image is made on a canvas.
  *
- * Takes the picture's id and nothing else. The host, the path and the sizes are
- * written here, so there is no address for a caller to choose.
+ * Takes the picture's id and nothing else, so there is no address for a caller
+ * to choose.
  */
-
-const UPSTREAM = 'https://cdn.dexscreener.com/cms/images/'
-const SIZES = {
-  banner: 'width=1500&height=500',
-  logo: 'width=256&height=256',
-}
-const ID = /^[A-Za-z0-9_-]{8,80}$/
-/** Pictures only, and never SVG: that can carry script, and this is our origin. */
-const TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const MOST_BYTES = 4_000_000
-const UPSTREAM_TIMEOUT_MS = 8000
-
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
@@ -27,29 +17,11 @@ export default async function handler(req, res) {
   }
 
   const query = new URL(req.url, 'http://localhost').searchParams
-  const id = query.get('id') || ''
-  const size = query.get('size') || ''
-  if (!ID.test(id) || !Object.hasOwn(SIZES, size)) {
-    return res.status(400).json({ error: 'Unknown picture' })
-  }
-
-  const refuse = (status, error) => {
-    res.setHeader('Cache-Control', 'no-store')
-    return res.status(status).json({ error })
-  }
+  const url = dexArtUrl(query.get('id'), query.get('size'))
+  if (!url) return res.status(400).json({ error: 'Unknown picture' })
 
   try {
-    const upstream = await fetch(`${UPSTREAM}${id}?${SIZES[size]}&quality=90&format=auto`, {
-      headers: { Accept: 'image/webp,image/png,image/jpeg' },
-      redirect: 'error',
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-    })
-    const type = (upstream.headers.get('content-type') || '').split(';')[0]
-    if (!upstream.ok || !TYPES.has(type)) return refuse(502, 'No such picture')
-
-    const bytes = Buffer.from(await upstream.arrayBuffer())
-    if (bytes.length > MOST_BYTES) return refuse(502, 'Picture too large')
-
+    const { type, bytes } = await fetchPicture(url)
     res.setHeader('Content-Type', type)
     res.setHeader('X-Content-Type-Options', 'nosniff')
     // An id always names the same picture.
@@ -57,6 +29,7 @@ export default async function handler(req, res) {
     res.status(200)
     return res.end(bytes)
   } catch {
-    return refuse(502, 'Could not reach the picture')
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(502).json({ error: 'No such picture' })
   }
 }

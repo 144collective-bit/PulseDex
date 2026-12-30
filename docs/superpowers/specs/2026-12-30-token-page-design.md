@@ -27,6 +27,11 @@ showcase (most dramatic, chart sits lower), or the current order restyled
   screen, because a graduated token's chart is DexScreener's and cannot be
   photographed. Launchpad candles stay in PLS, as on the page. DexScreener's
   artwork comes through `/api/art`, since a canvas may not be saved without it.
+- A link to a token unfurls into the same image on X, Telegram and the like.
+  Those sites read a page without running it, so `vercel.json` sends them, by
+  name, to `/api/token-page`; people still get the app. `/api/token-card` draws
+  the image with the popup's own painter. Anything it cannot draw becomes the
+  site's picture, `public/link-preview.jpg`.
 - Every link a token supplied, its deployer's X included, first opens a small
   bubble with the exact address and a safety note. "Don't ask again" covers that
   one address on that device, so trusting one Telegram group trusts no other.
