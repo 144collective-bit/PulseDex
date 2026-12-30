@@ -7,7 +7,7 @@ import { ipfsCandidates } from '../../src/utils/tokenImage.js'
 import { tokenBanner } from '../../src/utils/tokenBanner.js'
 import { tokenMarket } from '../../src/utils/tokenMarket.js'
 import { getHourly, getPairs } from './market.js'
-import { dexArtUrl, fetchPicture } from './pictures.js'
+import { dexArtUrl, fetchPicture, TO_DRAW } from './pictures.js'
 
 /**
  * The share image, drawn on the server for a link to a token.
@@ -20,7 +20,6 @@ export const LINK = { width: 1290, height: CARD.height, scale: 1.5 }
 
 /** Largest side to decode. A small file can still unpack into gigabytes. */
 const MOST_PIXELS = 4096
-const PICTURE_MS = 4000
 
 /** What the curve's own page opens on. */
 const CURVE_SECONDS = 300
@@ -53,7 +52,7 @@ function openStudio() {
 async function firstPicture(urls, loadImage) {
   for (const url of urls.filter(Boolean)) {
     try {
-      const { bytes } = await fetchPicture(url, PICTURE_MS)
+      const { bytes } = await fetchPicture(url, TO_DRAW)
       const { width, height } = imageSize(bytes)
       if (width > 0 && height > 0 && Math.max(width, height) <= MOST_PIXELS) return await loadImage(bytes)
     } catch {

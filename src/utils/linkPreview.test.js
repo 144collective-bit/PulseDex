@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import router, { routeKey } from '../../api/router.js'
 import { drawableText } from '../../api/_lib/linkCard.js'
+import { fetchPicture, TO_DRAW } from '../../api/_lib/pictures.js'
 import { launchpadCard } from './shareCard'
 
 const ADDRESS = `0x${'ab'.repeat(20)}`
@@ -109,6 +110,19 @@ describe('the preview page', () => {
 })
 
 describe('the picture', () => {
+  it('takes larger logos and GIFs to draw, but never to pass along', async () => {
+    const serve = (type, size) => vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array(size), { headers: { 'content-type': type } })))
+    for (const [type, size] of [['image/jpeg', 4_102_367], ['image/gif', 1000]]) {
+      serve(type, size)
+      expect((await fetchPicture('https://x.test/a', TO_DRAW)).bytes).toHaveLength(size)
+      await expect(fetchPicture('https://x.test/a')).rejects.toThrow()
+    }
+    serve('image/png', TO_DRAW.most + 1)
+    await expect(fetchPicture('https://x.test/a', TO_DRAW)).rejects.toThrow('too large')
+    serve('image/svg+xml', 10)
+    await expect(fetchPicture('https://x.test/a', TO_DRAW)).rejects.toThrow('No such picture')
+  })
+
   it('sends the site picture when it cannot draw one, and does not keep that answer', async () => {
     const { res } = await call(`token-card&address=0x${'12'.repeat(20)}`)
     expect([res.code, res.headers.Location, res.headers['Cache-Control']]).toEqual([302, '/link-preview.jpg', 'no-store'])
