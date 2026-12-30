@@ -156,7 +156,6 @@ export default function TokenDetails({
   const totalTxnsCount = (currentTxns.buys || 0) + (currentTxns.sells || 0)
   const buyTxnPercent = totalTxnsCount > 0 ? (currentTxns.buys / totalTxnsCount) * 100 : 50
 
-  const totalVolume = Number(pair.volume?.[activeKey] || 0)
 
   // Wallets that signed a trade here, counted from the chain. No count is a dash.
   const traders = tradersIn(traderCounts.data, activeKey, base.address)
@@ -164,6 +163,9 @@ export default function TokenDetails({
   const buyersPercent = traderSides > 0 ? (traders.buyers / traderSides) * 100 : 50
   const counting = traderCounts.countable && traderCounts.isPending
   const bothSidesUsd = traders?.boughtUsd == null ? 0 : traders.boughtUsd + traders.soldUsd
+  // The two sides and their total come from one reading, so they always add up.
+  // The listing refreshes at other moments, and stands in only without one.
+  const totalVolume = traders?.boughtUsd == null ? Number(pair.volume?.[activeKey] || 0) : bothSidesUsd
   const boughtPercent = bothSidesUsd > 0 ? (traders.boughtUsd / bothSidesUsd) * 100 : 50
   const sideVolume = (usd) => (usd != null ? formatCompact(usd) : counting ? '…' : '—')
   const splitHint = traders?.boughtUsd != null || counting ? HOW_SPLIT : NO_SPLIT
