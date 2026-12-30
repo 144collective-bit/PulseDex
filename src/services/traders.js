@@ -27,6 +27,9 @@ export function tradersIn(data, window, token, now = Date.now()) {
     wallets: row.wallets,
     buyers: isToken0 ? row.bought0 : row.sold0,
     sellers: isToken0 ? row.sold0 : row.bought0,
+    // Dollars at the moment of each trade. Null when nothing on chain prices them.
+    boughtUsd: (isToken0 ? row.boughtUsd0 : row.soldUsd0) ?? null,
+    soldUsd: (isToken0 ? row.soldUsd0 : row.boughtUsd0) ?? null,
   }
 }
 

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import {
   ArrowLeftRight,
   Copy,
@@ -21,11 +21,13 @@ import Glow from './pools/Glow'
 import SocialLinks from './SocialLinks'
 import { tokenLinks } from '../utils/tokenLinks'
 import PoolPage from './pools/PoolPage'
+import RatioFavourites from './pools/RatioFavourites'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
 import { formatCryptoPrice } from '../utils/formatters'
 import { useDismissable } from '../hooks/useDismissable'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import { useRatioFavourites } from '../hooks/useRatioFavourites'
 import { tradersIn, useTraders } from '../services/traders'
 import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
@@ -34,7 +36,8 @@ import '../styles/chart-pro.css'
 import '../styles/token-panel.css'
 
 
-const HOW_SPLIT = 'Worked out from the total volume and the number of buys and sells'
+const HOW_SPLIT = 'Every trade in this pool added up from the blockchain, in dollars at the time of each one'
+const NO_SPLIT = 'What was bought and sold could not be read just now'
 const HOW_COUNTED = 'Different wallets that traded in this pool, counted on the blockchain. One that bought and sold is in both sides.'
 const NO_COUNT = 'The wallets could not be counted just now'
 
@@ -55,7 +58,9 @@ export default function TokenDetails({
   const traderCounts = useTraders(pair?.pairAddress)
   const { alerts } = usePriceAlerts(pair?.pairAddress)
   const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
-  const [choosingPool, setChoosingPool] = useState(null) // 'all' or 'ratio'
+  const [choosingPool, setChoosingPool] = useState(null) // 'all', 'ratio', or a saved ratio
+  const ratioButton = useRef(null)
+  const { ratios: savedRatios } = useRatioFavourites()
   // A pool may list the token second. Choosing one must not change whose pools these are.
   const [chosen, setChosen] = useState(null)
   const poolsOf = chosen && chosen.pool === pair?.pairAddress ? chosen.token : pair?.baseToken
@@ -120,7 +125,8 @@ export default function TokenDetails({
     if (num >= 1_000_000_000) return `$${(num / 1_000_000_000).toFixed(1)}B`
     if (num >= 1_000_000) return `$${(num / 1_000_000).toFixed(1)}M`
     if (num >= 1_000) return `$${(num / 1_000).toFixed(0)}K`
-    return `$${num.toLocaleString()}`
+    const cents = Number.isInteger(num) ? 0 : 2
+    return `$${num.toLocaleString('en-US', { minimumFractionDigits: cents, maximumFractionDigits: 2 })}`
   }
 
   const formatPercentChange = (val) => {
@@ -150,18 +156,19 @@ export default function TokenDetails({
   const totalTxnsCount = (currentTxns.buys || 0) + (currentTxns.sells || 0)
   const buyTxnPercent = totalTxnsCount > 0 ? (currentTxns.buys / totalTxnsCount) * 100 : 50
 
-  const totalVolume = Number(pair.volume?.[activeKey] || 0)
-  const buyRatio = totalTxnsCount > 0 ? currentTxns.buys / totalTxnsCount : 0.5
-  // The listing gives one volume for both sides. This shares it out by trade count.
-  const buyVolume = totalVolume * buyRatio
-  const sellVolume = totalVolume * (1 - buyRatio)
-  const buyVolPercent = totalVolume > 0 ? (buyVolume / totalVolume) * 100 : 50
 
   // Wallets that signed a trade here, counted from the chain. No count is a dash.
   const traders = tradersIn(traderCounts.data, activeKey, base.address)
   const traderSides = traders ? traders.buyers + traders.sellers : 0
   const buyersPercent = traderSides > 0 ? (traders.buyers / traderSides) * 100 : 50
-  const counting = traderCounts.isPending
+  const counting = traderCounts.countable && traderCounts.isPending
+  const bothSidesUsd = traders?.boughtUsd == null ? 0 : traders.boughtUsd + traders.soldUsd
+  // The two sides and their total come from one reading, so they always add up.
+  // The listing refreshes at other moments, and stands in only without one.
+  const totalVolume = traders?.boughtUsd == null ? Number(pair.volume?.[activeKey] || 0) : bothSidesUsd
+  const boughtPercent = bothSidesUsd > 0 ? (traders.boughtUsd / bothSidesUsd) * 100 : 50
+  const sideVolume = (usd) => (usd != null ? formatCompact(usd) : counting ? '…' : '—')
+  const splitHint = traders?.boughtUsd != null || counting ? HOW_SPLIT : NO_SPLIT
   const walletCount = (n) => (traders ? n.toLocaleString() : counting ? '…' : '—')
 
   // Only what this token lists. Another account standing in for a missing one
@@ -243,10 +250,11 @@ export default function TokenDetails({
             <em>{otherPools.length > 0 ? `${otherPools.length + 1} pools` : 'See all'}</em>
             <ChevronRight size={15} aria-hidden="true" />
           </button>
-          <button type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
+          <button ref={ratioButton} type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
             <ArrowLeftRight size={15} aria-hidden="true" /> Ratio
           </button>
         </div>
+        <RatioFavourites ratios={savedRatios} onOpen={setChoosingPool} />
 
         {/* Social / Info Buttons */}
         <div className="dex-social-links-row">
@@ -386,7 +394,7 @@ export default function TokenDetails({
         </div>
 
         {/* Row 2: VOLUME */}
-        <div className="dex-activity-row">
+        <div className="dex-activity-row" aria-busy={counting}>
           <div className="dex-act-main-col">
             <span className="dex-act-label">Volume</span>
             <span className="dex-act-main-num font-mono">
@@ -396,27 +404,27 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label" title={HOW_SPLIT}>Estimated bought</span>
+                <span className="dex-act-label" title={splitHint}>Bought</span>
                 <span className="dex-act-sub-num font-mono">
-                  {formatCompact(buyVolume)}
+                  {sideVolume(traders?.boughtUsd)}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label" title={HOW_SPLIT}>Estimated sold</span>
+                <span className="dex-act-label" title={splitHint}>Sold</span>
                 <span className="dex-act-sub-num font-mono">
-                  {formatCompact(sellVolume)}
+                  {sideVolume(traders?.soldUsd)}
                 </span>
               </div>
             </div>
             {/* Split Progress Bar */}
-            <div className="dex-dual-progress-bar">
+            <div className={`dex-dual-progress-bar${bothSidesUsd ? '' : ' is-empty'}`}>
               <div
                 className="dex-progress-segment dex-progress-buy"
-                style={{ width: `${buyVolPercent}%` }}
+                style={{ width: `${boughtPercent}%` }}
               ></div>
               <div
                 className="dex-progress-segment dex-progress-sell"
-                style={{ width: `${100 - buyVolPercent}%` }}
+                style={{ width: `${100 - boughtPercent}%` }}
               ></div>
             </div>
           </div>
@@ -519,13 +527,19 @@ export default function TokenDetails({
           token={{ ...poolsOf, logo: poolsOf === pair.baseToken ? pair.info?.imageUrl : undefined }}
           known={[pair, ...otherPools]}
           current={pair.pairAddress}
-          startRatio={choosingPool === 'ratio' ? (poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base) : undefined}
+          startRatio={choosingPool === 'all' ? undefined : choosingPool === 'ratio' ? { a: poolsOf, b: poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base } : choosingPool}
           onSelect={(p, of) => {
             triggerSound('click')
             setChosen({ pool: p.pairAddress, token: of })
             onSelectPair?.(p)
           }}
-          onClose={() => setChoosingPool(null)}
+          onClose={() => {
+            setChoosingPool(null)
+            // The saved ratio that opened it may have been taken out meanwhile.
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) ratioButton.current?.focus({ preventScroll: true })
+            })
+          }}
         />
       )}
     </div>
