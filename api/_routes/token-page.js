@@ -89,8 +89,8 @@ export default async function handler(req, res) {
         title: 'PulseDEX | PulseChain DEX Screener & Portfolio Tracker',
         description: 'Live charts, trades and portfolios for PulseChain.',
         image: `${home}/link-preview.jpg`,
-        width: 1290,
-        height: 675,
+        width: 1935,
+        height: 1013,
       }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8')

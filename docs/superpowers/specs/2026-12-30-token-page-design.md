@@ -31,7 +31,8 @@ showcase (most dramatic, chart sits lower), or the current order restyled
   Those sites read a page without running it, so `vercel.json` sends them, by
   name, to `/api/token-page`; people still get the app. `/api/token-card` draws
   the image with the popup's own painter. Anything it cannot draw becomes the
-  site's picture, `public/link-preview.jpg`.
+  site's picture, `public/link-preview.jpg`: a photograph of the live screener,
+  taken again with `node scripts/build-link-image.mjs` when it has dated.
 - A pair on the screener lives at `/pair/<pair address>`, and a link to one
   unfurls the same way. Every tab is at `/`, so a history entry carries the
   name of its tab and Back returns to it.

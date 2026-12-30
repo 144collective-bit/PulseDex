@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { imageSize } from 'image-size'
 import { describe, expect, it, vi } from 'vitest'
 import router, { routeKey } from '../../api/router.js'
 import { drawableText } from '../../api/_lib/linkCard.js'
@@ -86,6 +87,15 @@ describe('a pair on the screener', () => {
 })
 
 describe('the preview page', () => {
+  it('states the size the site picture really is, as the site does', async () => {
+    const { width, height } = imageSize(readFileSync('public/link-preview.jpg'))
+    const { res } = await call('token-page&address=')
+    for (const page of [res.body, readFileSync('index.html', 'utf8')]) {
+      expect(page).toContain(`og:image:width" content="${width}"`)
+      expect(page).toContain(`og:image:height" content="${height}"`)
+    }
+  })
+
   it('names the token and its picture', async () => {
     const { res } = await call(`token-page&address=${ADDRESS}`, { address: ADDRESS, symbol: 'WEN', name: 'Wen Moon' })
     expect(res.code).toBe(200)
