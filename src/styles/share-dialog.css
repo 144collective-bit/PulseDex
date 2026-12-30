@@ -1,0 +1,74 @@
+/* The share image and the ways to send it. */
+.share {
+  width: min(860px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: linear-gradient(#0b1220, #0b1220) padding-box, linear-gradient(115deg, rgba(0, 229, 255, 0.75), rgba(255, 255, 255, 0.08) 40%, rgba(139, 92, 246, 0.8)) border-box;
+  border: 1px solid transparent;
+  border-radius: 26px;
+  outline: none;
+  box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8), 0 0 90px rgba(0, 229, 255, 0.14);
+}
+.share[open] { animation: share-in 0.36s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes share-in { from { opacity: 0; transform: translateY(22px) scale(0.97); } }
+.share::backdrop { background: rgba(3, 6, 14, 0.78); backdrop-filter: blur(8px); }
+
+.share-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 18px 20px 14px; }
+.share-body header { display: flex; align-items: center; justify-content: space-between; }
+.share-body h2 { margin: 0; font-family: var(--font-sans); font-size: 19px; font-weight: 700; letter-spacing: -0.015em; color: var(--text-primary); }
+#root .share-close { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; color: var(--text-secondary); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; cursor: pointer; }
+#root .share-close:hover { color: var(--text-primary); border-color: rgba(255, 255, 255, 0.3); }
+
+.share-frame { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: #050a15; border-radius: 16px; box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55); }
+.share-frame img { display: block; width: 100%; height: 100%; animation: share-develop 0.55s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes share-develop { from { opacity: 0; filter: brightness(2.4) blur(7px); } }
+.share-frame p { margin: 0; padding: 0 20px; text-align: center; font-size: 15px; font-weight: 600; color: var(--text-secondary); }
+.share-frame[aria-busy='true']::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(0, 229, 255, 0.14) 50%, transparent 65%); animation: share-sweep 1.3s ease-in-out infinite; }
+@keyframes share-sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+
+.share-main, .share-more { display: flex; gap: 10px; }
+#root .share :is(.share-main, .share-more) > * {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 12px;
+  font: 650 14.5px var(--font-sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.25s, transform 0.2s, opacity 0.2s;
+}
+#root .share :is(.share-main, .share-more) > :hover { border-color: rgba(0, 229, 255, 0.55); box-shadow: 0 0 24px rgba(0, 229, 255, 0.18); }
+#root .share :is(.share-main, .share-more) > :active { transform: scale(0.98); }
+#root .share .share-main > * { min-height: 52px; font-size: 15.5px; }
+#root .share .share-main > .is-lead { font-weight: 750; color: #03110f; background: linear-gradient(100deg, #00e5ff, #00ff9d); border-color: transparent; box-shadow: 0 0 30px rgba(0, 255, 200, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+#root .share .is-telegram svg { color: #26a5e4; }
+#root .share :is(:disabled, .is-off) { opacity: 0.45; pointer-events: none; }
+.share :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+.share-note { min-height: 20px; margin: 0; text-align: center; font-size: 13.5px; line-height: 20px; color: #7dfbe0; }
+
+@media (max-width: 600px) {
+  .share { width: 100vw; margin: auto 0 0; border-radius: 26px 26px 0 0; }
+  .share-body { gap: 12px; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .share-frame { border-radius: 12px; }
+  .share-more { gap: 8px; }
+  #root .share .share-more > * { gap: 7px; padding: 0 6px; font-size: 13.5px; }
+}
+@media (max-width: 350px) { #root .share .share-more > * { font-size: 12.5px; gap: 5px; } }
+
+@media (prefers-reduced-motion: reduce) { .share, .share *, .share *::before { animation: none !important; transition: none !important; } }

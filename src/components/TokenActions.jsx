@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, Check, Share2, Star } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { ArrowUpRight, Share2, Star } from 'lucide-react'
 import TrenchTokenLogo from './TrenchTokenLogo'
 import RollingFigure from './RollingFigure'
 import { buildPulseXSwapUrl } from '../utils/formatters'
@@ -21,39 +21,8 @@ function TradeButton({ token, brief = false }) {
   )
 }
 
-function ShareButton({ token }) {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return undefined
-    const timer = setTimeout(() => setCopied(false), 1800)
-    return () => clearTimeout(timer)
-  }, [copied])
-
-  const share = async () => {
-    const url = `${window.location.origin}/token/${token.address}`
-    try {
-      // The share sheet on a phone; on a desk, the link itself is handier.
-      if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
-        await navigator.share({ title: `${token.symbol} on PulseDEX`, url })
-      } else {
-        await navigator.clipboard.writeText(url)
-        setCopied(true)
-      }
-    } catch {
-      // Sheet dismissed or clipboard blocked. The address bar still has it.
-    }
-  }
-
-  return (
-    <button type="button" className={`tm-act ${copied ? 'is-on' : ''}`} onClick={share}>
-      {copied ? <Check size={17} /> : <Share2 size={17} />}
-      <span aria-live="polite">{copied ? 'Link copied' : 'Share'}</span>
-    </button>
-  )
-}
-
 /** Trade, save and share. `onOutOfView` says when these have scrolled away. */
-export default function TokenActions({ token, isWatched, onToggleWatch, onOutOfView }) {
+export default function TokenActions({ token, isWatched, onToggleWatch, onShare, onOutOfView }) {
   const row = useRef(null)
   useEffect(() => {
     // Away means scrolled past, not still to come. The margin counts everything
@@ -78,7 +47,10 @@ export default function TokenActions({ token, isWatched, onToggleWatch, onOutOfV
         <Star size={17} fill={isWatched ? 'currentColor' : 'none'} />
         <span>{isWatched ? 'Saved' : 'Save'}</span>
       </button>
-      <ShareButton token={token} />
+      <button type="button" className="tm-act" aria-haspopup="dialog" onClick={onShare}>
+        <Share2 size={17} />
+        <span>Share</span>
+      </button>
     </div>
   )
 }

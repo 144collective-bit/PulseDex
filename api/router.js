@@ -1,3 +1,4 @@
+import art from './_routes/art.js'
 import logout from './_routes/auth/logout.js'
 import me from './_routes/auth/me.js'
 import nonce from './_routes/auth/nonce.js'
@@ -59,6 +60,7 @@ import { isRouteOff } from '../src/utils/socialGate.js'
  * specifier does not.
  */
 const ROUTES = {
+  art,
   'auth/logout': logout,
   'auth/me': me,
   'auth/nonce': nonce,

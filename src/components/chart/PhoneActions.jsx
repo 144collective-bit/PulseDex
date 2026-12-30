@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, CandlestickChart, Check, ExternalLink, Maximize2, Minimize2, MoreHorizontal, RefreshCw, Share2,
+  ArrowLeftRight, CandlestickChart, ExternalLink, Maximize2, Minimize2, MoreHorizontal, RefreshCw, Share2,
 } from 'lucide-react'
 import { CHART_TYPES } from '../../config/chartTools'
 import { useDismissable } from '../../hooks/useDismissable'
@@ -14,7 +14,7 @@ import { TYPE_ICONS } from '../ChartToolbar'
  */
 export default function PhoneActions({ actions, settings, onTypeChange, onToggleLog, onRefresh, isFetching }) {
   const { open, toggle, close, wrapRef, buttonRef, floatRef } = useDismissable()
-  const { swapUrl, isFullscreen, onFullscreen, onShare, copied, onEmbed, dexUrl } = actions
+  const { swapUrl, isFullscreen, onFullscreen, onShare, onEmbed, dexUrl } = actions
   const then = (run) => () => {
     run()
     close()
@@ -71,11 +71,12 @@ export default function PhoneActions({ actions, settings, onTypeChange, onToggle
             <span>Refresh</span>
             <RefreshCw size={16} />
           </button>
-          {/* Stays open, to say that it was done. */}
-          <button type="button" className="cpa-row" onClick={onShare}>
-            <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
-            {copied ? <Check size={16} /> : <Share2 size={16} />}
-          </button>
+          {onShare && (
+            <button type="button" className="cpa-row" aria-haspopup="dialog" onClick={then(onShare)}>
+              <span>Share as an image</span>
+              <Share2 size={16} />
+            </button>
+          )}
           <button type="button" className="cpa-row" onClick={then(onEmbed)}>
             <span>Use the DexScreener chart</span>
             <CandlestickChart size={16} />

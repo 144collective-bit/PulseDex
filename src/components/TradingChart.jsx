@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ExternalLink,
   FoldHorizontal,
@@ -9,15 +9,17 @@ import {
   Zap,
   ArrowLeftRight,
   Share2,
-  Check,
   CandlestickChart,
   AlertTriangle,
 } from 'lucide-react'
 import { buildPulseXSwapUrl } from '../utils/formatters'
 import PairChart from './PairChart'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { loadWithRetry } from '../utils/lazyRetry'
 import '../styles/dex.css'
 import '../styles/chart-phone.css'
+
+const PairShare = lazy(() => loadWithRetry(() => import('./share/PairShare')))
 
 const CHART_HEIGHT_KEY = 'pulsedex_chart_height'
 const MIN_CHART_HEIGHT = 260
@@ -55,7 +57,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [keyCounter, setKeyCounter] = useState(0)
   const [isReloading, setIsReloading] = useState(false)
-  const [copiedLink, setCopiedLink] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const [isResizing, setIsResizing] = useState(false)
 
   /*
@@ -252,13 +254,6 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
     setTimeout(() => setIsReloading(false), 600)
   }
 
-  const handleShare = () => {
-    const url = window.location.href
-    navigator.clipboard.writeText(url)
-    setCopiedLink(true)
-    setTimeout(() => setCopiedLink(false), 2000)
-  }
-
   /* A phone has no row to spare for the header: its controls go to our chart's
      own bar. The embed has no such bar, so with that one the header stays. */
   const isPhone = useMediaQuery('(max-width: 768px)')
@@ -269,8 +264,7 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
         swapUrl: pair?.baseToken?.address ? swapUrl : null,
         isFullscreen,
         onFullscreen: toggleFullscreen,
-        onShare: handleShare,
-        copied: copiedLink,
+        onShare: pair ? () => setSharing(true) : null,
         onEmbed: () => setSource('embed'),
         dexUrl,
       }
@@ -348,12 +342,14 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
 
           <button
             className="btn-icon chart-share-btn"
-            onClick={handleShare}
-            title="Copy link"
-            aria-label="Copy link"
+            onClick={() => setSharing(true)}
+            disabled={!pair}
+            title="Share this chart as an image"
+            aria-label="Share this chart as an image"
+            aria-haspopup="dialog"
           >
-            {copiedLink ? <Check size={13} className="text-pulse-green" /> : <Share2 size={13} />}
-            <span className="btn-icon-label">{copiedLink ? 'Copied' : 'Share'}</span>
+            <Share2 size={13} />
+            <span className="btn-icon-label">Share</span>
           </button>
 
           {pair?.baseToken?.address && (
@@ -487,6 +483,12 @@ export default function TradingChart({ pair, pairAddress, focused = false, onTog
         >
           <span className="chart-resize-grip" aria-hidden="true" />
         </div>
+      )}
+
+      {sharing && (
+        <Suspense fallback={null}>
+          <PairShare pair={pair} onClose={() => setSharing(false)} />
+        </Suspense>
       )}
     </div>
   )

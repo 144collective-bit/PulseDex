@@ -21,6 +21,12 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 - Chart next, then insights beside trades (stacked on phones and in the popup).
 - Links the token really has, from the launchpad and DexScreener, each with its
   platform's logo. The platform is read from the address, not from its label.
+- Share makes an image: the token, its chart and its live figures, in the
+  PulseDEX style, over its own banner if it has one. A popup shows it with ways
+  to share, copy, download or post it. Drawn from the data rather than from the
+  screen, because a graduated token's chart is DexScreener's and cannot be
+  photographed. Launchpad candles stay in PLS, as on the page. DexScreener's
+  artwork comes through `/api/art`, since a canvas may not be saved without it.
 - Every link a token supplied, its deployer's X included, first opens a small
   bubble with the exact address and a safety note. "Don't ask again" covers that
   one address on that device, so trusting one Telegram group trusts no other.

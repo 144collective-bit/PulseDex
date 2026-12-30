@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   createChart,
   CandlestickSeries,
@@ -37,6 +37,7 @@ import { tokenBanner } from '../utils/tokenBanner'
 import { tokenLinks } from '../utils/tokenLinks'
 import { tokenMarket } from '../utils/tokenMarket'
 import { explorerAddressUrl, explorerTxUrl } from '../utils/explorer'
+import { loadWithRetry } from '../utils/lazyRetry'
 import '../styles/trades.css'
 // Imported here as well as by the board: a direct link to /token/<address>
 // never loads the board, and was arriving without any of these styles.
@@ -50,6 +51,8 @@ import {
   formatAddress,
   formatPercent,
 } from '../utils/formatters'
+
+const TokenShare = lazy(() => loadWithRetry(() => import('./share/TokenShare')))
 
 /**
  * Render a PLS-denominated curve price without collapsing micro values to zero.
@@ -138,6 +141,7 @@ export default function TrenchTokenModal({
   const [whaleOnly, setWhaleOnly] = useState(false)
   const [storyOpen, setStoryOpen] = useState(false)
   const [actionsAway, setActionsAway] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   const chartRef = useRef(null)
   const containerRef = useRef(null)
@@ -484,6 +488,7 @@ export default function TrenchTokenModal({
             token={live}
             isWatched={isWatched}
             onToggleWatch={onToggleWatch}
+            onShare={() => setSharing(true)}
             onOutOfView={setActionsAway}
           />
 
@@ -821,6 +826,22 @@ export default function TrenchTokenModal({
         </footer>
 
         <TokenDock token={live} price={formatCryptoPrice(priceUsd)} value={priceUsd} shown={actionsAway} />
+
+        {sharing && (
+          <Suspense fallback={null}>
+            <TokenShare
+              token={live}
+              ready={!awaitingMarket}
+              priceUsd={priceUsd}
+              marketCap={marketCapUsd}
+              market={market}
+              banner={tokenBanner(pairs, address)}
+              holders={holders.length}
+              seconds={candleInterval}
+              onClose={() => setSharing(false)}
+            />
+          </Suspense>
+        )}
     </div>
   )
 
