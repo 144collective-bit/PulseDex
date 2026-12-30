@@ -155,13 +155,9 @@ body::before {
 #root :is(
   .nav-tabs,
   .pf-switch,
-  .metric-box,
-  .metric-box-intervals,
-  .metric-box-pressure,
   .dex-metric-card,
   .dex-timeframes-bar,
   .dex-activity-section,
-  .sidebar-search,
   .tlh-search-input,
   .tfb-search
 ) {
@@ -170,7 +166,7 @@ body::before {
   box-shadow: var(--lvl-well-shadow);
 }
 
-#root :is(.sidebar-header, .sidebar-controls-section, .chart-header) {
+#root .chart-header {
   background: rgba(5, 8, 15, 0.34);
 }
 
@@ -333,15 +329,6 @@ body::before {
   }
 
   /* ---- Loose ends on a phone -------------------------------------------- */
-
-  /* Five exchanges on one line; a four-track grid left the last on its own. */
-  #root .sidebar-dex-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  #root .sidebar-dex-pill { padding: 9px 0; min-width: 0; }
-
-  /* The last tab ran past the edge of its strip. */
-  #root .sidebar-header { padding: 10px; }
-  #root .sidebar-tabs { grid-template-columns: repeat(5, auto); gap: 2px; }
-  #root .sidebar-tab-btn { padding: 9px 4px; gap: 4px; }
 
   /* Two tabs of equal width. Each label was wrapping to three lines to make
      room for a badge naming the API's version, which helps nobody choose. */
@@ -599,21 +586,6 @@ body::before {
 .mobile-search-item .search-price { font-size: 13.5px; font-weight: 600; }
 .mobile-search-item .search-dex-badge { align-self: flex-start; margin-left: 0; text-transform: uppercase; }
 .mobile-search-item:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: -2px; }
-
-/* --------------------------------------------------------------------------
-   Pair header on a phone: three figures over two, with no orphan box
-   -------------------------------------------------------------------------- */
-@media (max-width: 768px) {
-  #root .pair-metrics-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  #root .metric-box { grid-column: span 2; }
-  #root .metric-box:nth-child(4),
-  #root .metric-box:nth-child(5) { grid-column: span 3; }
-  #root .metric-box-intervals,
-  #root .metric-box-pressure { grid-column: 1 / -1; }
-
-  /* Swaps is for the swaps: the same figures are one tab to the left. */
-  #root .mobile-tab-trades .pair-metrics-grid { display: none; }
-}
 
 /* --------------------------------------------------------------------------
    Token explorer on a phone: a card per token instead of eight columns, five

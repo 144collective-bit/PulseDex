@@ -1,0 +1,70 @@
+/* ==========================================================================
+   PAIR HEADER - which pair the chart is of, and its price.
+
+   One row, so the height goes to the chart. The figures drop under the names
+   by themselves when the column is too narrow for both.
+   ========================================================================== */
+#root .ph { font-family: var(--font-sans); font-variant-numeric: tabular-nums; border-radius: var(--radius-lg); }
+#root .ph:not(.pair-strip) { padding: 13px 18px; }
+.ph button { font: inherit; background: none; border: 0; cursor: pointer; }
+
+.ph-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.ph-logos { position: relative; flex: none; width: 50px; height: 42px; }
+.ph-logos > :last-child { position: absolute; right: 0; bottom: 0; box-shadow: 0 0 0 2.5px #0f1626; }
+
+.ph-title { min-width: 0; margin-left: -6px; }
+.ph-title > div:first-child { display: flex; align-items: center; gap: 4px; }
+.ph-title h1 { margin: 0; font-size: 20px; font-weight: 750; line-height: 1.3; letter-spacing: -0.01em; color: #fff; }
+.ph-title h1 span { font-weight: 500; color: #8495b1; }
+#root .ph-star { display: grid; flex: none; place-items: center; width: 32px; height: 28px; padding: 0; color: #7d8fab; border-radius: 8px; }
+#root .ph-star:hover { color: #fff; }
+#root .ph-star.is-on { color: var(--pulse-yellow); }
+
+.ph-about { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 12px; color: #a4b4cd; }
+#root .ph-copy { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; font-size: 12px; color: #c3d0e4; }
+.ph-copy > span:first-child { color: #8495b1; }
+.ph-copy svg { color: #7d8fab; }
+#root .ph-copy:hover, #root .ph-copy:hover svg { color: #fff; }
+.ph-about a { display: inline-flex; align-items: center; gap: 4px; color: var(--pulse-cyan); text-decoration: none; }
+.ph-about a:hover { text-decoration: underline; }
+
+.ph-price strong { position: relative; z-index: 0; display: block; font-size: 25px; font-weight: 750; line-height: 1.2; letter-spacing: -0.02em; color: #fff; }
+.ph-price > div { display: flex; align-items: center; gap: 8px; margin-top: 2px; font-size: 12px; color: #a4b4cd; white-space: nowrap; }
+.ph-pill { padding: 1px 7px; font-size: 12.5px; font-weight: 650; background: color-mix(in srgb, currentColor 13%, transparent); border-radius: 6px; }
+.ph .is-up { color: var(--pulse-green); }
+.ph .is-down { color: #ff5c78; }
+.ph .is-flat { color: #a4b4cd; }
+
+.ph dl { display: flex; margin: 0; }
+.ph dt { font-size: 11.5px; color: #8495b1; white-space: nowrap; }
+.ph dd { margin: 1px 0 0; font-size: 14.5px; font-weight: 650; color: #eef3fb; white-space: nowrap; }
+.ph-figures { gap: 13px; margin-left: auto !important; }
+@media (min-width: 1500px) { .ph-figures { gap: 26px; } }
+
+.ph-more { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 34px; margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(160, 195, 240, 0.1); }
+.ph-moves, .ph-extra { gap: 22px; }
+.ph-moves dd { font-size: 13.5px; }
+.ph-trades { display: grid; flex: 1 1 180px; grid-template-columns: auto auto; justify-content: space-between; gap: 6px; max-width: 320px; margin-left: auto; font-size: 12.5px; font-weight: 600; }
+.ph-trades i { grid-column: 1 / -1; height: 5px; background: linear-gradient(90deg, var(--pulse-green) calc(var(--buys) - 1px), transparent 0 calc(var(--buys) + 1px), #ff5c78 0); border-radius: 3px; }
+
+.ph button:focus-visible, .ph a:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; border-radius: 6px; }
+
+/* --- The phone's strip, opened --- */
+.pair-strip .pair-strip-price strong { position: relative; z-index: 0; }
+.pair-strip-more { font-size: 13px; }
+.pair-strip-more .ph-figures, .pair-strip-more .ph-moves { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 10px; width: 100%; }
+.pair-strip-more .ph-more { gap: 12px; margin: 0; padding-top: 12px; }
+.pair-strip-more .ph-extra { gap: 28px; }
+.pair-strip-more .ph-trades { flex-basis: 100%; max-width: none; margin: 0; }
+.pair-strip-more .ph-about { gap: 0 18px; }
+.pair-strip-more :is(.ph-copy, a) { min-height: 44px; }
+/* Swaps is for the swaps: the same figures are one tab to the left. */
+.mobile-tab-trades .pair-strip-more :is(.ph-figures, .ph-more) { display: none !important; }
+
+/* --- Between two open panels --- */
+#root .ph:not(.pair-strip) { container-type: inline-size; }
+/* The token panel has the other price, and larger. */
+@container (max-width: 660px) { .ph-price > div > :nth-child(2) { display: none; } }
+@container (max-width: 560px) {
+  .ph-figures { flex-basis: 100%; gap: 34px; margin-left: 0 !important; }
+}
