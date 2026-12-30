@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import { formatCompactCount, formatAddress, formatUsd } from '../utils/formatters'
 import { ipfsImageUrl } from '../services/pumptires'
+import { explorerAddressUrl } from '../utils/explorer'
+import { BrandLogo } from './SocialLinks'
 
 /**
  * Dashboard panels beneath the trade tape.
@@ -147,7 +149,7 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
         <span className="tmi-bar-dot" aria-hidden="true" />
         <h3 className="tmi-bar-title">Token analytics</h3>
         <span className="tmi-bar-note">
-          derived from {trades.length} recent trades and {holders.length} holders
+          derived from {trades.length} recent trades and {holders.length} {holders.length === 1 ? 'holder' : 'holders'}
         </span>
       </header>
 
@@ -228,9 +230,9 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
                 </span>
               )}
 
-              <span className="tmi-deployer-name">
+              <a className="tmi-deployer-name tm-wallet truncate" href={explorerAddressUrl(deployer.address)} target="_blank" rel="noopener noreferrer">
                 {deployer.username || formatAddress(deployer.address, 6, 4)}
-              </span>
+              </a>
 
               {token.creatorTwitter && (
                 <a
@@ -238,8 +240,9 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
                   href={token.creatorTwitter}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Deployer on X"
                 >
-                  X
+                  <BrandLogo kind="x" size={14} />
                 </a>
               )}
             </div>
@@ -248,7 +251,7 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
             <div className="tmi-row">
               <span className="tmi-row-label">Still holding</span>
               <span className={`tmi-row-val ${deployer.holds ? 'is-ok' : 'is-warn'}`}>
-                {deployer.holds ? `Yes · ${deployer.pct.toFixed(2)}% of supply` : 'No balance'}
+                {deployer.holds ? `Yes · ${deployer.pct < 0.01 ? '<0.01' : deployer.pct.toFixed(2)}% of supply` : 'No balance'}
               </span>
             </div>
             <div className="tmi-row">
@@ -282,9 +285,9 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
             return (
               <li key={h.address}>
                 <span className="tmi-h-rank">{i + 1}</span>
-                <span className="tmi-h-name truncate">
+                <a className="tmi-h-name tm-wallet truncate" href={explorerAddressUrl(h.address)} target="_blank" rel="noopener noreferrer">
                   {h.username || formatAddress(h.address, 6, 4)}
-                </span>
+                </a>
                 <span className="tmi-h-bar">
                   <span style={{ width: `${Math.min(100, pct)}%` }} />
                 </span>

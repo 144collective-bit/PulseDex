@@ -4,8 +4,6 @@ import {
   Copy,
   Check,
   ExternalLink,
-  Globe,
-  Send,
   Star,
   Bell,
   MoreVertical,
@@ -20,10 +18,12 @@ import SwapPanel from './dex/SwapPanel'
 import VenueLinks from './dex/VenueLinks'
 import { holdsToken } from '../utils/poolCompare'
 import Glow from './pools/Glow'
+import SocialLinks from './SocialLinks'
+import { tokenLinks } from '../utils/tokenLinks'
 import PoolPage from './pools/PoolPage'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
-import { formatCryptoPrice, safeExternalUrl } from '../utils/formatters'
+import { formatCryptoPrice } from '../utils/formatters'
 import { useDismissable } from '../hooks/useDismissable'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
 import { tradersIn, useTraders } from '../services/traders'
@@ -164,15 +164,9 @@ export default function TokenDetails({
   const counting = traderCounts.isPending
   const walletCount = (n) => (traders ? n.toLocaleString() : counting ? '…' : '—')
 
-  // Social Links extraction
-  const websites = pair.info?.websites || []
-  const socials = pair.info?.socials || []
-  const websiteUrl = safeExternalUrl(websites[0]?.url, `https://scan.pulsechain.com/token/${base.address}`)
-  const twitterObj = socials.find((s) => s.type?.toLowerCase() === 'twitter' || s.platform?.toLowerCase() === 'twitter')
-  const twitterUrl = safeExternalUrl(twitterObj?.url, `https://twitter.com/search?q=%24${base.symbol}`)
-  const telegramObj = socials.find((s) => s.type?.toLowerCase() === 'telegram' || s.platform?.toLowerCase() === 'telegram')
-  const telegramUrl = safeExternalUrl(telegramObj?.url, 'https://t.me/PulseChainCom')
-
+  // Only what this token lists. Another account standing in for a missing one
+  // would send people to somebody else's group.
+  const links = tokenLinks({ address: base.address }, [pair])
 
   return (
     <div className="dex-sidebar-card tp-card">
@@ -256,36 +250,12 @@ export default function TokenDetails({
 
         {/* Social / Info Buttons */}
         <div className="dex-social-links-row">
-          <a
-            href={websiteUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dex-social-pill"
-          >
-            <Globe size={13} />
-            <span>Website</span>
-          </a>
-          <a
-            href={twitterUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dex-social-pill"
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-            </svg>
-            <span>Twitter</span>
-          </a>
-          <a
-            href={telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="dex-social-pill"
-          >
-            <Send size={13} />
-            <span>Telegram</span>
-          </a>
+          {links.length > 0
+            ? <SocialLinks links={links} size={14} />
+            : <span className="dex-no-links">No social links listed</span>}
           <button
+            aria-label="More links"
+            aria-expanded={showMoreSocials}
             className={`dex-social-pill dex-social-more-btn ${showMoreSocials ? 'active' : ''}`}
             onClick={() => setShowMoreSocials(!showMoreSocials)}
           >

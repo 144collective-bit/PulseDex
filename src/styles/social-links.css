@@ -1,0 +1,44 @@
+/* A token's links. --brand is an rgb triple: the light each logo gives off. */
+.social-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.social-links li { min-width: 0; }
+.social-link {
+  --brand: 0, 229, 255;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  min-height: 38px;
+  padding: 0 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-primary);
+  text-decoration: none;
+  background: linear-gradient(160deg, rgba(var(--brand), 0.2), rgba(var(--brand), 0.05));
+  border: 1px solid rgba(var(--brand), 0.34);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s, box-shadow 0.25s;
+}
+.social-link svg { flex: none; color: rgb(var(--brand)); }
+.social-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.social-link:hover { border-color: rgba(var(--brand), 0.9); box-shadow: 0 0 24px rgba(var(--brand), 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.social-link:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+@media (hover: hover) { .social-link:hover { transform: translateY(-2px); } }
+
+/* Black marks are shown in white, or they would vanish on this background. */
+.social-link:is(.is-x, .is-tiktok, .is-github, .is-medium) { --brand: 226, 232, 240; }
+.social-link.is-telegram { --brand: 38, 165, 228; }
+.social-link.is-discord { --brand: 128, 141, 255; }
+.social-link.is-youtube { --brand: 255, 62, 62; }
+.social-link.is-instagram { --brand: 255, 64, 146; }
+.social-link.is-facebook { --brand: 62, 142, 255; }
+.social-link.is-reddit { --brand: 255, 98, 41; }
+.social-link.is-twitch { --brand: 169, 112, 255; }
+.social-link.is-gitbook { --brand: 187, 221, 229; }
+.social-link.is-linktree { --brand: 67, 229, 94; }
+.social-link.is-farcaster { --brand: 158, 122, 224; }
+.social-link.is-coinmarketcap { --brand: 98, 134, 255; }
+
+@media (max-width: 768px) { .social-link { min-height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .social-link { transition: none; } .social-link:hover { transform: none; } }

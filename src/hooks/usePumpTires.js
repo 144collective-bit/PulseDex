@@ -9,7 +9,6 @@ import {
   getGlobalActivity,
 } from '../services/pumptires'
 import { getPairsByTokens } from '../services/dexscreener'
-import { tokenBanner } from '../utils/tokenBanner'
 import { POLL_TOKENS, POLL_ACTIVITY, POLL_PRICE } from '../config/pumptires'
 
 /**
@@ -56,16 +55,17 @@ export function useTokenDetail(address) {
 }
 
 /**
- * The banner a project uploaded to DexScreener, or null. Only graduated tokens
- * are asked about: one still on the curve has no pool to be listed under.
+ * A graduated token's DexScreener listings: its market, links and banner. One
+ * still on the curve has no pool to be listed under, so it is not asked about.
  */
-export function useTokenBanner(token) {
+export function useTokenPairs(token) {
   const address = token?.address
   return useQuery({
-    queryKey: ['dexscreener', 'banner', address],
-    queryFn: async () => tokenBanner(await getPairsByTokens([address]), address),
+    queryKey: ['dexscreener', 'pairs', address],
+    queryFn: () => getPairsByTokens([address]),
     enabled: Boolean(address && token.isLaunched),
-    staleTime: 300000,
+    refetchInterval: POLL_TOKENS,
+    staleTime: 15000,
   })
 }
 

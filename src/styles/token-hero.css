@@ -68,7 +68,8 @@
 /* A real banner is shown whole at its own 3:1, up to --banner-h; wider than
    that, a blur of it carries on to the edges. The logo straddles its foot. */
 .trench-modal { --banner-h: 260px; }
-.trench-modal.is-page { --banner-h: 380px; }
+/* Shorter on a short screen, so the price and trade button stay in sight. */
+.trench-modal.is-page { --banner-h: clamp(240px, 36vh, 380px); }
 .tm-banner { position: absolute; inset: 0 0 auto; aspect-ratio: 3; max-height: var(--banner-h); width: 100%; overflow: hidden; opacity: 0; }
 .tm-banner.is-ready { opacity: 1; animation: th-banner 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes th-banner { from { opacity: 0; scale: 1.04; } }
@@ -104,8 +105,6 @@
 .trench-modal .tm-badge { gap: 5px; padding: 5px 11px; font-size: 12px; font-weight: 650; letter-spacing: 0; border-radius: 999px; }
 .trench-modal .tm-ident-foot { justify-content: center; }
 .trench-modal .tm-address { min-height: 34px; padding: 0 13px; font-size: 12.5px; color: var(--text-secondary); }
-.trench-modal .tm-social { width: 34px; height: 34px; }
-.trench-modal .tm-social:hover { box-shadow: 0 0 20px rgba(0, 229, 255, 0.3); }
 .trench-modal :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 
 #root .trench-modal .tm-price-block {
@@ -174,6 +173,67 @@
   #root .trench-modal .tm-stat:hover { transform: translateY(-3px); border-color: rgba(0, 229, 255, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 28px rgba(0, 229, 255, 0.2); }
 }
 
+/* --- Trade, save, share --------------------------------------------------- */
+.tm-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; animation: th-rise 0.6s 0.18s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .social-links { animation: th-rise 0.6s 0.11s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .tm-trade-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 26px;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 750;
+  color: #03110f;
+  text-decoration: none;
+  white-space: nowrap;
+  background: linear-gradient(100deg, #00e5ff, #00ff9d);
+  border-radius: 15px;
+  box-shadow: 0 0 30px rgba(0, 255, 200, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s;
+}
+.trench-modal .tm-trade-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.7) 50%, transparent 60%); translate: -100% 0; animation: th-sheen 4.6s 1.6s ease-in-out infinite backwards; }
+.trench-modal .tm-trade-btn:hover { box-shadow: 0 0 46px rgba(0, 255, 200, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.55); }
+.trench-modal .tm-trade-btn:active, .trench-modal .tm-act:active { transform: scale(0.97); }
+.trench-modal .tm-act { display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px; font-family: var(--font-sans); font-size: 14.5px; font-weight: 650; color: var(--text-primary); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 15px; cursor: pointer; transition: transform 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.25s; }
+.trench-modal .tm-act:hover { border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 22px rgba(0, 229, 255, 0.2); }
+.trench-modal .tm-act.is-on { color: #00ff9d; background: rgba(0, 255, 157, 0.1); border-color: rgba(0, 255, 157, 0.45); }
+.trench-modal .tm-act.is-star.is-on { color: #ffd34d; background: rgba(255, 211, 77, 0.11); border-color: rgba(255, 211, 77, 0.5); }
+.trench-modal .tm-act.is-star.is-on svg { animation: th-pop 0.5s cubic-bezier(0.34, 1.8, 0.5, 1); }
+@keyframes th-pop { from { scale: 0.4; rotate: -40deg; } }
+
+/* Rests at the panel's foot, and rides the bottom of the screen until then. */
+.tm-dock { position: sticky; bottom: 14px; z-index: 4; display: flex; align-items: center; gap: 12px; flex-shrink: 0; width: min(560px, calc(100% - 24px)); margin: 0 auto 14px; padding: 9px 9px 9px 14px; background: linear-gradient(#0e1626, #0e1626) padding-box, linear-gradient(100deg, rgba(0, 229, 255, 0.75), rgba(167, 139, 250, 0.75)) border-box; border: 1px solid transparent; border-radius: 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 34px rgba(0, 229, 255, 0.2); opacity: 0; transform: translateY(24px); transition: opacity 0.25s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.tm-dock.is-shown { opacity: 1; transform: none; }
+.tm-dock-text { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-width: 0; font-family: var(--font-numeric); font-size: 14px; color: var(--text-secondary); }
+.tm-dock-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-sans); font-size: 15px; color: var(--text-primary); }
+.tm-dock-text .roll { justify-self: start; z-index: 0; }
+.trench-modal .tm-dock .tm-trade-btn { min-height: 46px; padding: 0 20px; font-size: 15px; }
+
+/* --- Live market --------------------------------------------------------- */
+#root .tm-market { display: grid; gap: 12px; margin: 0 20px 18px; padding: 16px 18px; flex-shrink: 0; background: var(--lvl-card-bg); border: 1px solid var(--lvl-line); border-radius: 18px; box-shadow: var(--lvl-card-shadow); animation: th-rise 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.tm-market header { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary); }
+.tm-market h3 { display: flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; color: var(--text-primary); }
+.tm-market h3 i { width: 8px; height: 8px; border-radius: 50%; background: #00ff9d; box-shadow: 0 0 12px #00ff9d; animation: th-beat 1.8s ease-in-out infinite alternate; }
+@keyframes th-beat { from { opacity: 0.35; } }
+.tm-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tm-moves li { --tone: 148, 163, 184; display: grid; justify-items: center; gap: 2px; padding: 11px 6px; font-family: var(--font-numeric); font-size: 19px; font-weight: 750; color: rgb(var(--tone)); background: linear-gradient(180deg, rgba(var(--tone), 0.15), rgba(var(--tone), 0.03)); border: 1px solid rgba(var(--tone), 0.24); border-radius: 14px; }
+.tm-moves li.is-up { --tone: 0, 255, 157; }
+.tm-moves li.is-down { --tone: 255, 90, 120; }
+.tm-moves li > :first-child { font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+.tm-day { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 10px 36px; margin: 0; }
+.tm-day dt { font-size: 12.5px; color: var(--text-secondary); }
+.tm-day dd { margin: 2px 0 0; font-family: var(--font-numeric); font-size: 18px; font-weight: 700; color: var(--text-primary); }
+.tm-sides dd { display: flex; align-items: center; gap: 12px; font-size: 15px; white-space: nowrap; }
+.tm-sides b.is-up { color: #00ff9d; }
+.tm-sides b.is-down { color: #ff5a78; }
+.tm-sides-bar { flex: 1; height: 8px; overflow: hidden; background: #ff4d6d; border-radius: 99px; }
+.tm-sides-bar i { display: block; height: 100%; background: #00ff9d; box-shadow: 2px 0 0 #0e1626; transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+
 /* --- Bonding curve: energy filling a tube -------------------------------- */
 .trench-modal { --energy-a: #00e5ff; --energy-b: #a78bfa; }
 .trench-modal .tm-bond.is-done { --energy-a: #00e5ff; --energy-b: #00ff9d; }
@@ -207,7 +267,19 @@
 .trench-modal .tm-pair { flex-shrink: 0; }
 #root .trench-modal .tm-pair > .tm-insights { margin: 0 20px 18px; }
 #root .trench-modal .tm-pair > .tm-lower { margin: 0 20px 18px; }
-.trench-modal .tm-tab { min-height: 38px; letter-spacing: 0; font-size: 12.5px; }
+.trench-modal .tm-table-labels { font-family: var(--font-sans); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.trench-modal .tm-tab { min-height: 40px; font-family: var(--font-sans); font-size: 13.5px; font-weight: 650; letter-spacing: 0; }
+.trench-modal :is(.tm-whale, .tm-profile-btn, .tm-mode, .tm-interval, .tm-link) { font-family: var(--font-sans); letter-spacing: 0; }
+.trench-modal :is(.tmi-bar-title, .tmi-head h4, .tmi-metric-label) { font-family: var(--font-sans); font-weight: 650; letter-spacing: 0; text-transform: none; }
+.trench-modal .tmi-bar-title { font-size: 15px; }
+.trench-modal .tmi-head h4 { font-size: 13.5px; }
+.trench-modal .tmi-metric-label { font-size: 12.5px; }
+.trench-modal :is(.tmi-metric-sub, .tmi-bar-note) { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); }
+.trench-modal .tmi-deployer-link { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+.trench-modal a.tm-trade { text-decoration: none; }
+.trench-modal .tm-wallet { min-width: 0; color: inherit; text-decoration: none; }
+.trench-modal .tm-wallet:hover { color: var(--pulse-cyan); text-decoration: underline; text-underline-offset: 3px; }
+.trench-modal .tm-trade:focus-visible { outline-offset: -2px; }
 .trench-modal .tm-creator { font-size: 12px; }
 
 @media (min-width: 1100px) {
@@ -249,6 +321,7 @@
 .token-page-loading-mark { position: relative; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 229, 255, 0.16), rgba(167, 139, 250, 0.07)); }
 .token-page-loading-mark .glow { padding: 3px; }
 
+@media (max-width: 1000px) { #root .trench-modal .tm-stat { flex-basis: 30%; } }
 @media (max-width: 768px) {
   .token-page { padding: 12px 10px 28px; }
   #root .trench-modal.is-page .tm-head { padding: 34px 14px 12px; }
@@ -257,6 +330,18 @@
   #root .trench-modal .tm-stat-val { font-size: 18px; }
   #root .trench-modal :is(.tm-bond, .tm-chart-block, .tm-pair > .tm-insights, .tm-pair > .tm-lower) { margin: 0 12px 14px; }
   .trench-modal.is-page .tm-chart { height: 300px; }
+  #root .tm-market { margin: 0 12px 14px; padding: 14px; }
+  .tm-moves { gap: 7px; }
+  .tm-moves li { padding: 9px 2px; font-size: 15px; }
+  .tm-day { grid-template-columns: 1fr 1fr; }
+  .tm-sides { grid-column: 1 / -1; }
+  .tm-actions { width: 100%; }
+  .tm-actions .tm-trade-btn { flex: 1 0 100%; }
+  .tm-actions .tm-act { flex: 1; justify-content: center; }
+  /* The app's shell is its own scroller on a phone, which sticky cannot see
+     past, so the page's dock is fixed, clear of the tab bar. */
+  .is-page .tm-dock { position: fixed; inset: auto 12px calc(80px + env(safe-area-inset-bottom, 0px)); width: auto; margin: 0; }
+  .trench-modal.is-page .tm-foot { padding-bottom: 88px; }
   .trench-modal .tm-flow { width: 100%; min-width: 0; }
   #root .trench-modal .tm-flow-track { flex: 1; width: auto; min-width: 0; }
   .trench-modal .tm-flow-pct { flex: none; }
@@ -265,13 +350,17 @@
   .trench-modal :is(.tm-mode, .tm-interval) { flex: 1; }
   .trench-modal.is-page .tm-chart-embed { height: 400px; }
   .trench-modal :is(.tm-address, .tm-profile-btn) { min-height: 40px; }
-  .trench-modal .tm-social { width: 40px; height: 40px; }
-}
+  }
 
 /* A phone's banner is short, so the logo steps back from it. */
 @media (max-width: 768px) {
   #root .trench-modal .tm-banner.is-ready + .tm-head { padding-top: calc(33.333% - 36px); }
   .tm-banner.is-ready + .tm-head :is(.token-logo-img, .token-logo-fallback) { width: 88px !important; height: 88px !important; min-width: 0 !important; min-height: 0 !important; }
+}
+
+@media (max-width: 360px) {
+  .tm-moves { gap: 5px; }
+  .tm-moves li { font-size: 12.5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

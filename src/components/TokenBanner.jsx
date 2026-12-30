@@ -1,12 +1,10 @@
 import { useState } from 'react'
-import { useTokenBanner } from '../hooks/usePumpTires'
 
 /**
  * A token's own banner across the top of its page. Draws nothing for a token
  * without one, or whose image fails, and takes up no room until it has loaded.
  */
-export default function TokenBanner({ token }) {
-  const { data: url } = useTokenBanner(token)
+export default function TokenBanner({ url }) {
   const [loadedUrl, setLoadedUrl] = useState(null)
 
   if (!url) return null

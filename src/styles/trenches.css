@@ -1502,24 +1502,6 @@
   border-radius: var(--radius-full);
 }
 
-.tm-social {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--tr-hairline);
-  border-radius: var(--radius-full);
-  transition: all 0.15s ease;
-}
-
-.tm-social:hover {
-  color: var(--pulse-cyan);
-  border-color: rgba(0, 229, 255, 0.35);
-}
-
 /* The headline price gets a frame of its own. */
 .tm-price-block {
   align-items: flex-end;

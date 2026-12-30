@@ -1,3 +1,5 @@
+import { poolsOf } from './tokenMarket'
+
 /** Only the host DexScreener serves uploaded artwork from. */
 function bannerUrl(value) {
   try {
@@ -10,16 +12,10 @@ function bannerUrl(value) {
 
 /**
  * The 3:1 banner a project uploaded to DexScreener, or null if it has none.
- *
- * A pool's `info` describes its base token, so pools where this token is the
- * quote side are skipped: their banner belongs to the other token.
  */
 export function tokenBanner(pairs, address) {
-  if (!address) return null
-  const wanted = address.toLowerCase()
-  for (const pair of pairs || []) {
-    if (pair.baseToken?.address?.toLowerCase() !== wanted) continue
-    const url = bannerUrl(pair.info?.header)
+  for (const pool of poolsOf(pairs, address)) {
+    const url = bannerUrl(pool.info?.header)
     if (url) return url
   }
   return null

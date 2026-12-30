@@ -19,6 +19,13 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 - Glass stat tiles that rise in one after another, figures rolling into place.
 - Bonding curve as an energy bar; a graduated token shows a completed one.
 - Chart next, then insights beside trades (stacked on phones and in the popup).
+- Links the token really has, from the launchpad and DexScreener, each with its
+  platform's logo. The platform is read from the address, not from its label.
+- Trade (PulseX, or pump.tires while on the curve), save and share, with a bar
+  that keeps the trade button in reach once those have scrolled away.
+- Graduated tokens: live moves, volume, liquidity and buys against sells, and
+  the market's own cap in place of the launchpad's.
+- Trades open their transaction, wallets open in the explorer.
 - Trades that arrive while watching slide in with a glow, whales brighter.
 
 **Rules**

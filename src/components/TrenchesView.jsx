@@ -384,6 +384,8 @@ export default function TrenchesView({ onOpenTokenPage }) {
         <TrenchTokenModal
           token={selectedToken}
           plsPrice={plsPrice}
+          isWatched={isWatched(selectedToken.address)}
+          onToggleWatch={toggleWatch}
           onClose={() => setSelectedToken(null)}
           onOpenFullPage={(t) => {
             setSelectedToken(null)
