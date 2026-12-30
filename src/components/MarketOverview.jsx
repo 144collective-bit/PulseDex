@@ -24,7 +24,7 @@ import {
 import TokenLogo from './TokenLogo'
 import { formatCryptoPrice, formatUsd, formatCompactCount, calculateTokenMarketScore } from '../utils/formatters'
 import { getCorePulseRank } from '../services/dexscreener'
-import { useEscapeKey } from '../hooks/useEscapeKey'
+import PoolPage from './pools/PoolPage'
 
 export default function MarketOverview({
   pairs = [],
@@ -41,8 +41,7 @@ export default function MarketOverview({
   const [sortField, setSortField] = useState('score') // 'score' | 'volume' | 'liquidity' | 'mcap' | 'price' | 'change24' | 'change1' | 'change5m' | 'txns'
   const [sortDirection, setSortDirection] = useState('desc') // 'asc' | 'desc'
   const [copiedAddr, setCopiedAddr] = useState('')
-  const [activePoolsModalToken, setActivePoolsModalToken] = useState(null)
-  useEscapeKey(Boolean(activePoolsModalToken), () => setActivePoolsModalToken(null))
+  const [poolsFor, setPoolsFor] = useState(null)
 
   const handleCopy = (e, text) => {
     e.stopPropagation()
@@ -739,7 +738,7 @@ export default function MarketOverview({
                                 className="badge badge-purple font-mono cursor-pointer hover:opacity-80 transition-opacity"
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  setActivePoolsModalToken(pair)
+                                  setPoolsFor(pair)
                                 }}
                                 title={`View all ${pair.poolCount} liquidity pools for ${base.symbol}`}
                               >
@@ -835,77 +834,13 @@ export default function MarketOverview({
         )}
       </div>
 
-      {/* Other Pools Modal for Multi-Pool Tokens in Markets */}
-      {activePoolsModalToken && (
-        <div className="modal-backdrop" onClick={() => setActivePoolsModalToken(null)}>
-          <div className="modal-card glass-panel max-w-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-3 border-b border-subtle">
-              <div className="flex items-center gap-2.5">
-                <TokenLogo
-                  symbol={activePoolsModalToken.baseToken?.symbol}
-                  address={activePoolsModalToken.baseToken?.address}
-                  size={28}
-                />
-                <div>
-                  <h3 className="text-white font-bold text-base flex items-center gap-2">
-                    <span>{activePoolsModalToken.baseToken?.symbol} Liquidity Pools</span>
-                    <span className="badge badge-purple text-xs">{activePoolsModalToken.allPools?.length} Pools</span>
-                  </h3>
-                  <span className="text-xs text-muted font-mono">{activePoolsModalToken.baseToken?.name} ({activePoolsModalToken.baseToken?.address?.slice(0, 8)}...{activePoolsModalToken.baseToken?.address?.slice(-6)})</span>
-                </div>
-              </div>
-              <button
-                className="wallet-modal-close-btn"
-                onClick={() => setActivePoolsModalToken(null)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="my-4 flex flex-col gap-2.5 max-h-[380px] overflow-y-auto pr-1 font-mono">
-              {activePoolsModalToken.allPools?.map((pool, idx) => (
-                <div
-                  key={pool.pairAddress || idx}
-                  className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-subtle hover:border-pulse-cyan/40 hover:bg-pulse-cyan/5 transition-all cursor-pointer"
-                  onClick={() => {
-                    onSelectPair(pool)
-                    setActivePoolsModalToken(null)
-                  }}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <TokenLogo symbol={pool.quoteToken?.symbol} address={pool.quoteToken?.address} size={22} />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-white text-xs">{pool.baseToken?.symbol} / {pool.quoteToken?.symbol}</span>
-                        <span className="badge badge-pulse text-[10px]">{pool.dexId || 'PulseX'}</span>
-                      </div>
-                      <span className="text-[11px] text-muted">{pool.pairAddress?.slice(0, 6)}...{pool.pairAddress?.slice(-4)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-4 text-right">
-                    <div>
-                      <div className="font-bold text-white text-xs">{formatCryptoPrice(pool.priceUsd)}</div>
-                      <div className="text-[11px] text-pulse-cyan">Liq: {formatUsd(pool.liquidity?.usd)}</div>
-                    </div>
-
-                    <span className={`badge ${parseFloat(pool.priceChange?.h24 || 0) >= 0 ? 'badge-green' : 'badge-red'} text-[10.5px]`}>
-                      {parseFloat(pool.priceChange?.h24 || 0) >= 0 ? '+' : ''}{(pool.priceChange?.h24 || 0).toFixed(1)}%
-                    </span>
-
-                    <button
-                      type="button"
-                      className="btn-secondary btn-xs flex items-center gap-1 font-sans"
-                    >
-                      <span>Chart</span>
-                      <ArrowRight size={10} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {poolsFor && (
+        <PoolPage
+          token={{ ...poolsFor.baseToken, logo: poolsFor.info?.imageUrl }}
+          known={poolsFor.allPools}
+          onSelect={onSelectPair}
+          onClose={() => setPoolsFor(null)}
+        />
       )}
     </div>
   )

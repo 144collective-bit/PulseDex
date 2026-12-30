@@ -10412,28 +10412,6 @@
   color: var(--text-muted);
 }
 
-/* Other Pools Button in Token Details */
-.dex-other-pools-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: rgba(217, 70, 239, 0.08);
-  border: 1px solid rgba(217, 70, 239, 0.25);
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  font-family: var(--font-sans);
-}
-
-.dex-other-pools-btn:hover {
-  background: rgba(217, 70, 239, 0.16);
-  border-color: var(--pulse-purple);
-  box-shadow: 0 0 16px rgba(217, 70, 239, 0.2);
-  transform: translateY(-1px);
-}
-
 /* ==========================================================================
    TRENCHES TAB STYLING - High-End Degen & Ecosystem Hub
    ========================================================================== */

@@ -23,6 +23,7 @@ export const VENUES = [
     logo: '/apps/pulsex.png',
     // Protocol-wide fixed rate: 0.29% per swap, of which LPs receive 0.22%.
     feeLabel: '0.29% fee',
+    fee: 0.0029,
     deepLinks: true,
     url: (baseAddress, quoteAddress) => buildPulseXSwapUrl(quoteAddress, baseAddress),
   },

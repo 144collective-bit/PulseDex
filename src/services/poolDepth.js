@@ -22,6 +22,7 @@ const abi = parseAbi([
   'function tickBitmap(int16) view returns (uint256)',
   'function ticks(int24) view returns (uint128, int128)',
   'function decimals() view returns (uint8)',
+  'function fee() view returns (uint24)',
 ])
 
 /** Below this a pool cannot move the picture, and still costs its reads. */
@@ -49,7 +50,7 @@ export function ticksInWords(words, spacing) {
 }
 
 /** Pools worth reading for a token, with the dollar price of the other side. */
-export function depthCandidates(pairs, tokenAddress) {
+export function depthCandidates(pairs, tokenAddress, most = MAX_POOLS) {
   const token = tokenAddress.toLowerCase()
   const seen = new Set()
   return (pairs || [])
@@ -75,20 +76,16 @@ export function depthCandidates(pairs, tokenAddress) {
       return seen.has(id) ? false : Boolean(seen.add(id))
     })
     .sort((a, b) => b.liquidityUsd - a.liquidityUsd)
-    .slice(0, MAX_POOLS)
+    .slice(0, most)
 }
 
-export async function readPoolDepth(tokenAddress) {
-  const res = await fetchWithTimeout(
-    `https://api.dexscreener.com/token-pairs/v1/pulsechain/${tokenAddress}`
-  )
-  if (!res.ok) throw new Error(`Pools unavailable (${res.status})`)
-  const listed = await res.json()
-  const pools = depthCandidates(Array.isArray(listed) ? listed : [], tokenAddress)
-  if (!pools.length) return { segments: [], pools: 0, of: 0 }
-
+/**
+ * Each pool's own liquidity, by address: its segments, and the fee it charges
+ * where the pool says. A pool that could not be read is not in the answer.
+ */
+export async function readDepths(pools, tokenAddress) {
   const token = tokenAddress.toLowerCase()
-  const PER_POOL = 6
+  const PER_POOL = 7
   const head = await settled(
     pools.flatMap(({ address, other }) => [
       { address, abi, functionName: 'token0' },
@@ -97,15 +94,15 @@ export async function readPoolDepth(tokenAddress) {
       { address, abi, functionName: 'liquidity' },
       { address, abi, functionName: 'tickSpacing' },
       { address: other, abi, functionName: 'decimals' },
+      { address, abi, functionName: 'fee' },
     ])
   )
 
-  const segments = []
+  const found = new Map()
   const concentrated = []
-  let measured = 0
 
   pools.forEach((pool, i) => {
-    const [token0, reserves, slot0, liquidity, spacing, decimals] = head
+    const [token0, reserves, slot0, liquidity, spacing, decimals, fee] = head
       .slice(i * PER_POOL, (i + 1) * PER_POOL)
       .map(value)
     if (!token0 || decimals === null) return
@@ -113,15 +110,14 @@ export async function readPoolDepth(tokenAddress) {
 
     if (reserves) {
       const quote = Number(reserves[baseIsToken0 ? 1 : 0]) / 10 ** decimals
-      segments.push(...classicPool(quote * pool.otherUsd))
-      measured += 1
+      found.set(pool.address.toLowerCase(), { segments: classicPool(quote * pool.otherUsd), fee: null })
     } else if (slot0 && liquidity !== null && spacing > 0) {
       const tick = slot0[1]
       const here = Math.floor(Math.floor(tick / spacing) / 256)
       const reach = Math.min(Math.ceil(TICK_REACH / spacing / 256), MAX_WORDS / 2)
       const words = []
       for (let w = here - reach; w <= here + reach; w += 1) words.push(w)
-      concentrated.push({ pool, sqrtPriceX96: slot0[0], tick, liquidity, spacing, baseIsToken0, decimals, words })
+      concentrated.push({ pool, sqrtPriceX96: slot0[0], tick, liquidity, spacing, baseIsToken0, decimals, fee, words })
     }
   })
 
@@ -153,8 +149,10 @@ export async function readPoolDepth(tokenAddress) {
 
     for (const c of concentrated) {
       if (c.failed) continue
-      segments.push(
-        ...concentratedPool({
+      found.set(c.pool.address.toLowerCase(), {
+        // Counted in millionths.
+        fee: c.fee === null ? null : c.fee / 1e6,
+        segments: concentratedPool({
           sqrtPriceX96: c.sqrtPriceX96,
           liquidity: c.liquidity,
           tick: c.tick,
@@ -164,15 +162,36 @@ export async function readPoolDepth(tokenAddress) {
           baseIsToken0: c.baseIsToken0,
           quoteDecimals: c.decimals,
           quotePriceUsd: c.pool.otherUsd,
-        })
-      )
-      measured += 1
+        }),
+      })
     }
   }
 
   // Every read failing is an outage, not a token with no liquidity.
-  if (!measured) throw new Error('Pools could not be read right now.')
-  return { segments, pools: measured, of: pools.length, capped: pools.length === MAX_POOLS }
+  if (!found.size) throw new Error('Pools could not be read right now.')
+  return found
+}
+
+export async function fetchTokenPairs(tokenAddress) {
+  const res = await fetchWithTimeout(
+    `https://api.dexscreener.com/token-pairs/v1/pulsechain/${tokenAddress}`
+  )
+  if (!res.ok) throw new Error(`Pools unavailable (${res.status})`)
+  const listed = await res.json()
+  return Array.isArray(listed) ? listed : []
+}
+
+export async function readPoolDepth(tokenAddress) {
+  const pools = depthCandidates(await fetchTokenPairs(tokenAddress), tokenAddress)
+  if (!pools.length) return { segments: [], pools: 0, of: 0 }
+
+  const found = await readDepths(pools, tokenAddress)
+  return {
+    segments: [...found.values()].flatMap((p) => p.segments),
+    pools: found.size,
+    of: pools.length,
+    capped: pools.length === MAX_POOLS,
+  }
 }
 
 export function usePoolDepth(tokenAddress, enabled) {

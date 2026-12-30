@@ -118,3 +118,38 @@ export function depthBands(segments, price, from, to, rows = 48) {
   }
   return out
 }
+
+/**
+ * What a trade does to a pool, and what comes out of it.
+ *
+ * `usd` is the dollars going in with the fee already taken off, whichever side
+ * is being paid in. `value` is what comes out in dollars at the price before
+ * the trade, so the two would be equal if the trade moved nothing. `move` is
+ * where the price ends up, as a fraction of where it was.
+ */
+export function tradeThrough(segments, usd, side) {
+  const buying = side === 'buy'
+  const ahead = segments
+    .filter((s) => (buying ? s.to > 1 : s.from < 1))
+    .sort((a, b) => (buying ? a.from - b.from : b.to - a.to))
+  let left = usd
+  let value = 0
+  let u = 1
+  for (const s of ahead) {
+    if (left <= 0) break
+    if (buying) {
+      const start = Math.max(1, s.from)
+      const end = Math.min(s.to, start + left / s.usd)
+      left = end < s.to ? 0 : left - (end - start) * s.usd
+      value += s.usd * (1 / start - 1 / end)
+      u = end
+    } else {
+      const start = Math.min(1, s.to)
+      const end = Math.max(s.from, 1 / (1 / start + left / s.usd))
+      left = end > s.from ? 0 : left - s.usd * (1 / end - 1 / start)
+      value += s.usd * (start - end)
+      u = end
+    }
+  }
+  return { move: u * u - 1, value, filled: left <= usd * 1e-9 }
+}
