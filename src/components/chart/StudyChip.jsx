@@ -37,7 +37,9 @@ export default function StudyChip({ study, hidden, note = null, onHide, onRemove
         <i aria-hidden="true" />
         <strong>{study.label}</strong>
         {note && <em>{note}</em>}
-        {!hidden && study.state && <small className={`is-${study.state.tone}`}>{study.state.text}</small>}
+        {!hidden && study.state && (
+          <small className={`is-${study.state.tone}`} style={study.state.color && { '--tone': study.state.color }}>{study.state.text}</small>
+        )}
         {!hidden && study.values.map((v, i) => (
           <span key={i} className={v.minor ? 'is-minor' : ''}>
             {v.label && <em>{v.label}</em>}

@@ -13,6 +13,7 @@ import { formatUsd } from '../../utils/formatters'
 import { barScale } from '../../utils/chartScale'
 import { FONT, glass } from './drawingPaint'
 import { priceView } from './drawingPrimitive'
+import { rgb } from './studyPaint'
 
 const GREEN = '0,255,157'
 const RED = '244,63,94'
@@ -26,7 +27,7 @@ const STEPS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2]
  * Rows inside the value area are the bright ones. The full width of a row is
  * what traded there, bought and sold.
  */
-function paintProfile(ctx, profile, yAt, width) {
+function paintProfile(ctx, profile, colors, yAt, width) {
   const full = width * 0.24
   profile.bins.forEach((b, i) => {
     const top = yAt(b.to)
@@ -38,10 +39,10 @@ function paintProfile(ctx, profile, yAt, width) {
     if (all < 0.5) return
     const busiest = i === profile.poc
     const strength = busiest ? 0.62 : i >= profile.low && i <= profile.high ? 0.4 : 0.15
-    const fill = (rgb, from, to) => {
+    const fill = (ink, from, to) => {
       const wash = ctx.createLinearGradient(0, 0, all, 0)
-      wash.addColorStop(0, `rgba(${rgb},${strength * 0.35})`)
-      wash.addColorStop(1, `rgba(${rgb},${strength})`)
+      wash.addColorStop(0, `rgba(${ink},${strength * 0.35})`)
+      wash.addColorStop(1, `rgba(${ink},${strength})`)
       ctx.fillStyle = wash
       ctx.fillRect(from, top, to - from, h)
     }
@@ -49,20 +50,20 @@ function paintProfile(ctx, profile, yAt, width) {
     ctx.beginPath()
     ctx.roundRect(0, top, all, h, [0, Math.min(3, h / 2), Math.min(3, h / 2), 0])
     ctx.clip()
-    fill(GREEN, 0, up)
-    fill(RED, up, all)
+    fill(rgb(colors.up), 0, up)
+    fill(rgb(colors.down), up, all)
     ctx.restore()
   })
 }
 
 /** The levels a profile is read for, named at the end of each, over the candles. */
-function paintProfileLevels(ctx, { busiest, high, low }, yAt, { width, height }) {
+function paintProfileLevels(ctx, { busiest, high, low }, colors, yAt, { width, height }) {
   ctx.font = `600 10px ${FONT}`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   let last = null
   for (const [text, price, color, dash] of [
-    ['Most traded', busiest, '#fbbf24', null], ['Value high', high, '#a78bfa', [3, 4]], ['Value low', low, '#a78bfa', [3, 4]],
+    ['Most traded', busiest, colors.line, null], ['Value high', high, colors.value, [3, 4]], ['Value low', low, colors.value, [3, 4]],
   ]) {
     const y = yAt(price)
     if (y === null || y < 0 || y > height) continue
@@ -246,12 +247,12 @@ export function createLayersPrimitive(stateRef) {
 
   const behind = paintWith((ctx, state, { yAt, range, size }) => {
     const profile = profileOf(state, range)
-    if (profile) paintProfile(ctx, profile, yAt, size.width)
+    if (profile) paintProfile(ctx, profile, state.profileColors, yAt, size.width)
     if (state.depth) paintDepth(ctx, state.depth, priceView(series, state.scale), size)
   })
   const above = paintWith((ctx, state, { xAt, yAt, range, size }) => {
     const profile = profileOf(state, range)
-    if (profile) paintProfileLevels(ctx, profile, yAt, size)
+    if (profile) paintProfileLevels(ctx, profile, state.profileColors, yAt, size)
     if (state.marks?.length) paintTrades(ctx, state.marks, state.candles, xAt, yAt, size)
   })
 

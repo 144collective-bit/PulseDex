@@ -12,12 +12,14 @@ import {
   SlidersHorizontal,
 } from 'lucide-react'
 import {
-  CHART_TYPES, EMA_PERIODS, MAX_AVERAGES, OVERLAYS, PANES, SMA_PERIODS, averageColor, fitParam, fitPeriod, studyCount,
+  CHART_TYPES, EMA_PERIODS, MAX_AVERAGES, OVERLAYS, PANES, SMA_PERIODS, fitParam, fitPeriod, studyColors, studyCount,
   studyFigures,
 } from '../config/chartTools'
 import { useDismissable } from '../hooks/useDismissable'
 import FloatingMenu from './FloatingMenu'
+import StudyColors from './chart/StudyColors'
 import StudyGlyph from './chart/StudyGlyph'
+import ThemePicker from './chart/ThemePicker'
 
 export const TYPE_ICONS = {
   candles: CandlestickChart,
@@ -172,6 +174,7 @@ function NumberField({ spec, value, onChange }) {
 export function StudyParams({ study, settings, onSetParams }) {
   const values = settings.params[study.id]
   const changed = study.params.some((p) => values[p.key] !== p.def)
+  if (!study.params.length) return null
   return (
     <div className="cmp-params">
       {study.params.map((p) =>
@@ -235,35 +238,38 @@ export function AverageLength({ period, taken, onChange }) {
 }
 
 /** A study: its switch, and behind the button beside it, its numbers. */
-function StudyRow({ study, settings, on, onToggle, onSetParams, expanded, onExpand }) {
+function StudyRow({ study, settings, on, onToggle, onSetParams, onSetColor, expanded, onExpand }) {
   const values = settings.params[study.id]
-  const changed = study.params.some((p) => values[p.key] !== p.def)
+  const changed = study.params.some((p) => values[p.key] !== p.def) || Boolean(settings.colors[study.id])
   const figures = studyFigures(study, settings)
   return (
     <>
       <div className={`cmp-study ${on ? 'is-on' : ''}`}>
         <button type="button" role="menuitemcheckbox" aria-checked={on} className="cmp-item cmp-tile" onClick={onToggle}>
-          <StudyGlyph id={study.id} />
+          <StudyGlyph id={study.id} colors={studyColors(study.id, settings)} />
           <span>
             <b>{study.name}{figures && <em>{figures}</em>}</b>
             <small>{study.about}</small>
           </span>
           <i className="cmp-knob" aria-hidden="true" />
         </button>
-        {study.params.length > 0 && (
-          <button
-            type="button"
-            className={`cmp-tune ${expanded ? 'is-open' : ''} ${changed ? 'is-changed' : ''}`}
-            onClick={onExpand}
-            aria-expanded={expanded}
-            aria-label={`${study.name} settings`}
-            title={`${study.name} settings`}
-          >
-            <SlidersHorizontal size={12} />
-          </button>
-        )}
+        <button
+          type="button"
+          className={`cmp-tune ${expanded ? 'is-open' : ''} ${changed ? 'is-changed' : ''}`}
+          onClick={onExpand}
+          aria-expanded={expanded}
+          aria-label={`${study.name} settings`}
+          title={`${study.name} settings`}
+        >
+          <SlidersHorizontal size={12} />
+        </button>
       </div>
-      {expanded && <StudyParams study={study} settings={settings} onSetParams={onSetParams} />}
+      {expanded && (
+        <>
+          <StudyParams study={study} settings={settings} onSetParams={onSetParams} />
+          <StudyColors id={study.id} settings={settings} onSetColor={onSetColor} />
+        </>
+      )}
     </>
   )
 }
@@ -290,7 +296,7 @@ function Averages({ kind, list, settings, onToggleMa }) {
         <Row
           key={period}
           on={active.includes(period)}
-          swatch={averageColor(kind, period)}
+          swatch={studyColors(`${kind}${period}`, settings).line}
           onClick={() => (active.includes(period) || !full) && onToggleMa(kind, period)}
         >
           {period}
@@ -320,7 +326,7 @@ function Averages({ kind, list, settings, onToggleMa }) {
  * They were in two places - averages and RSI in the drawing rail, the rest in
  * the bar - and the rail is not there on a phone, so neither were they.
  */
-export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, onSetParams, onReset }) {
+export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, onSetParams, onSetColor, onReset }) {
   const [open, setOpen] = useState(null)
   const row = (study, on, onToggle) => (
     <StudyRow
@@ -330,6 +336,7 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
       on={on}
       onToggle={onToggle}
       onSetParams={onSetParams}
+      onSetColor={onSetColor}
       expanded={open === study.id}
       onExpand={() => {
         // Opening a study's settings is asking for that study.
@@ -353,6 +360,7 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
       wide
     >
       <div className="cmp-studies">
+      <ThemePicker settings={settings} onUpdate={onUpdate} />
       <p className="cmp-group">On the candles</p>
       {OVERLAYS.map((o) => row(o, settings[o.id], () => onUpdate({ [o.id]: !settings[o.id] })))}
       <p className="cmp-group">Exponential average</p>

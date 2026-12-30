@@ -41,6 +41,12 @@ export function useChartSettings() {
     (patch) => {
       const now = live.current
       const settings = normalizeChartSettings({ ...now.settings, ...patch })
+      // What did not change stays the same object. The chart rebuilds what it
+      // sees change, and it is told a dozen times a second while a colour is
+      // being dragged.
+      for (const key of Object.keys(settings)) {
+        if (JSON.stringify(settings[key]) === JSON.stringify(now.settings[key])) settings[key] = now.settings[key]
+      }
       saveSettings(now.account, now.activeId, settings)
       put({
         ...now,
@@ -65,7 +71,24 @@ export function useChartSettings() {
 
   /** Change the length of an average that is already on. */
   const replaceMa = useCallback(
-    (kind, from, to) => update({ [kind]: live.current.settings[kind].map((p) => (p === from ? to : p)) }),
+    (kind, from, to) => {
+      const { [kind]: periods, colors } = live.current.settings
+      // Its own colour goes with it: it is the same line, made longer.
+      const { [`${kind}${from}`]: own, ...rest } = colors
+      update({
+        [kind]: periods.map((p) => (p === from ? to : p)),
+        colors: own ? { ...rest, [`${kind}${to}`]: own } : colors,
+      })
+    },
+    [update]
+  )
+
+  /** Colour one part of a study. `null` for the part gives the whole study back to the theme. */
+  const setColor = useCallback(
+    (id, key, hex) => {
+      const { [id]: own, ...rest } = live.current.settings.colors
+      update({ colors: key ? { ...rest, [id]: { ...own, [key]: hex } } : rest })
+    },
     [update]
   )
 
@@ -121,6 +144,7 @@ export function useChartSettings() {
     toggleHidden,
     togglePane,
     setParams,
+    setColor,
     reset,
     layoutId: state.activeId,
     layouts: state.layouts,

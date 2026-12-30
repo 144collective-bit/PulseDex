@@ -18,7 +18,7 @@ import { useOnchainCandles } from '../hooks/useOnchainCandles'
 import ChartLayoutMenu from './ChartLayoutMenu'
 import { useChartSettings } from '../hooks/useChartSettings'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
-import { OVERLAYS, PANES, extraPaneHeight } from '../config/chartTools'
+import { OVERLAYS, PANES, extraPaneHeight, studyColors } from '../config/chartTools'
 import { useTokenSupply } from '../hooks/useTokenSupply'
 import { useChartDrawings, attachDrawingHandlers } from '../hooks/useChartDrawings'
 import ChartToolbar, { AverageLength, IndicatorMenu, StudyParams, ToolMenu } from './ChartToolbar'
@@ -27,10 +27,11 @@ import { SelectionBar } from './chart/DrawingStyle'
 import ToolIcon from './chart/ToolIcons'
 import PhoneActions from './chart/PhoneActions'
 import StudyChip from './chart/StudyChip'
+import StudyColors from './chart/StudyColors'
 import PriceAlertPanel from './PriceAlertPanel'
 import { createDrawingPrimitive, makeProjector, priceView } from './chart/drawingPrimitive'
 import { createLayersPrimitive } from './chart/layersPrimitive'
-import { buildStudies, feedStudies, hideStudies, readStudies, removeStudies } from './chart/studies'
+import { buildStudies, feedStudies, hideStudies, readStudies, removeStudies, sidesOf } from './chart/studies'
 import { vwapAnchor } from '../utils/indicators'
 import { studyState } from '../utils/studyState'
 import '../styles/chart-pro.css'
@@ -96,7 +97,7 @@ export default function PairChart({
   const disposedRef = useRef(false)
 
   const {
-    settings, update, toggleMa, replaceMa, toggleHidden, togglePane, setParams, reset, layouts, layoutId, layoutActions, mainSettings,
+    settings, update, toggleMa, replaceMa, toggleHidden, togglePane, setParams, setColor, reset, layouts, layoutId, layoutActions, mainSettings,
   } = useChartSettings()
   const { interval } = settings
   const barSeconds = INTERVAL_SECONDS[interval]
@@ -492,18 +493,20 @@ export default function PairChart({
   const active = activeCandle(shown, hoveredTime)
   const studies = active ? readStudies(readings, active) : []
   if (active && settings.profile && (profile || settings.hidden.includes('profile'))) {
+    const inks = studyColors('profile', settings)
+    const state = profile && studyState('profile', [{ value: profile.busiest }], active.close)
     const row = (label, value, color, minor = false) => ({ label, text: format(value), color, minor })
     studies.push({
       id: 'profile',
       kind: 'profile',
       pane: 0,
       label: 'Volume profile',
-      color: '#fbbf24',
-      state: profile && studyState('profile', [{ value: profile.busiest }], active.close),
+      color: inks.line,
+      state: state && { ...state, color: sidesOf('profile', settings)[state.tone] },
       values: profile ? [
-        row('Most traded', profile.busiest, '#fbbf24'),
-        row('Value high', profile.high, '#a78bfa', true),
-        row('Value low', profile.low, '#a78bfa', true),
+        row('Most traded', profile.busiest, inks.line),
+        row('Value high', profile.high, inks.value, true),
+        row('Value low', profile.low, inks.value, true),
       ] : [],
     })
   }
@@ -534,9 +537,10 @@ export default function PairChart({
       >
         {s.period ? (
           <AverageLength period={s.period} taken={settings[s.kind]} onChange={(to) => replaceMa(s.kind, s.period, to)} />
-        ) : spec?.params.length > 0 ? (
+        ) : (
           <StudyParams study={spec} settings={settings} onSetParams={setParams} />
-        ) : null}
+        )}
+        <StudyColors id={s.id} settings={settings} onSetColor={setColor} />
       </StudyChip>
     )
   }
@@ -674,7 +678,7 @@ export default function PairChart({
     // `settings` is read whole but only these parts of it change the data; the
     // rest rebuild the series, which arrives here as a new version.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown, format, interval, usingOnchain, settings.params, seriesVersion])
+  }, [shown, format, interval, usingOnchain, settings.params, settings.theme, settings.colors, seriesVersion])
 
   // Out of sight without being switched off. Nothing is rebuilt for it.
   useEffect(() => {
@@ -720,12 +724,13 @@ export default function PairChart({
       scale,
       format,
       profile: settings.profile && !settings.hidden.includes('profile') ? settings.params.profile : null,
+      profileColors: studyColors('profile', settings),
       shaded: settings.type === 'candles',
       depth: segments?.length && lastPrice ? { segments, price: lastPrice } : null,
       marks: trades?.marks,
     })
     layersRef.current?.refresh()
-  }, [scale, format, settings.type, settings.profile, settings.hidden, settings.params, segments, lastPrice, trades, seriesVersion])
+  }, [scale, format, settings, segments, lastPrice, trades, seriesVersion])
 
   // Alerts are the library's own price lines, which label themselves on the axis.
   useEffect(() => {
@@ -932,6 +937,7 @@ export default function PairChart({
           onToggleMa={toggleMa}
           onTogglePane={togglePane}
           onSetParams={setParams}
+          onSetColor={setColor}
           onReset={reset}
         />
 
