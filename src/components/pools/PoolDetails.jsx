@@ -4,7 +4,9 @@ import { AlertTriangle, ArrowLeft, Check, Copy, ExternalLink, Scale } from 'luci
 import { getDatedCandles } from '../../services/geckoterminal'
 import { explorerAddressUrl } from '../../utils/explorer'
 import { formatAddress, formatCryptoPrice } from '../../utils/formatters'
+import { useRatioPrices } from '../../services/ratioPrices'
 import { ratioLine, warningsFor } from '../../utils/poolCompare'
+import { ratioKey } from '../../utils/ratioFavourites'
 import Sparkline from '../Sparkline'
 import { ageText, amount, dollars, feeText, percent, plainSymbol, ratioText, sizeText, strain } from './format'
 import { Exchange, PoolMark } from './PoolMark'
@@ -31,6 +33,8 @@ function PoolChart({ pool, ratio }) {
     refetchOnWindowFocus: false,
     retry: 1,
   })
+  // The pool's own word on its last day, which is also what a saved ratio shows.
+  const { data: exact, isPlaceholderData: elsewhere } = useRatioPrices(ratio && /^0x[a-f0-9]{40}$/.test(pool.id) ? [{ a: pool.token, b: pool.other, pool: pool.id }] : [])
   const line = useMemo(() => {
     const candles = data?.candles || []
     const last = candles.at(-1)?.time
@@ -48,6 +52,8 @@ function PoolChart({ pool, ratio }) {
     }
   }, [data, range])
 
+  const day = range.id === '24h' && line && !line.old && !elsewhere ? exact?.get(ratioKey(pool.token, pool.other))?.change : null
+  const change = day ?? line?.change
   const show = ratio ? ratioText : formatCryptoPrice
 
   return (
@@ -56,7 +62,7 @@ function PoolChart({ pool, ratio }) {
         <span>
           {line && (
             <>
-              <b className={line.change < 0 ? 'is-down' : 'is-up'}>{percent(line.change)}</b>
+              <b className={change < 0 ? 'is-down' : 'is-up'}>{percent(change)}</b>
               {line.old && ' when last traded'}
             </>
           )}
@@ -74,8 +80,8 @@ function PoolChart({ pool, ratio }) {
           <Sparkline
             values={line.values}
             positions={line.positions}
-            tone={line.change < 0 ? 'down' : 'up'}
-            label={`${ratio ? 'Ratio' : 'Price'} over ${range.label}: ${percent(line.change)}`}
+            tone={change < 0 ? 'down' : 'up'}
+            label={`${ratio ? 'Ratio' : 'Price'} over ${range.label}: ${percent(change)}`}
           />
         ) : (
           <p>

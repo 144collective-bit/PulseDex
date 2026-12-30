@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useRef } from 'react'
 import {
   ArrowLeftRight,
   Copy,
@@ -21,11 +21,13 @@ import VenueLinks from './dex/VenueLinks'
 import { holdsToken } from '../utils/poolCompare'
 import Glow from './pools/Glow'
 import PoolPage from './pools/PoolPage'
+import RatioFavourites from './pools/RatioFavourites'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
 import { formatCryptoPrice, safeExternalUrl } from '../utils/formatters'
 import { useDismissable } from '../hooks/useDismissable'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import { useRatioFavourites } from '../hooks/useRatioFavourites'
 import { tradersIn, useTraders } from '../services/traders'
 import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
@@ -55,7 +57,9 @@ export default function TokenDetails({
   const traderCounts = useTraders(pair?.pairAddress)
   const { alerts } = usePriceAlerts(pair?.pairAddress)
   const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
-  const [choosingPool, setChoosingPool] = useState(null) // 'all' or 'ratio'
+  const [choosingPool, setChoosingPool] = useState(null) // 'all', 'ratio', or a saved ratio
+  const ratioButton = useRef(null)
+  const { ratios: savedRatios } = useRatioFavourites()
   // A pool may list the token second. Choosing one must not change whose pools these are.
   const [chosen, setChosen] = useState(null)
   const poolsOf = chosen && chosen.pool === pair?.pairAddress ? chosen.token : pair?.baseToken
@@ -249,10 +253,11 @@ export default function TokenDetails({
             <em>{otherPools.length > 0 ? `${otherPools.length + 1} pools` : 'See all'}</em>
             <ChevronRight size={15} aria-hidden="true" />
           </button>
-          <button type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
+          <button ref={ratioButton} type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
             <ArrowLeftRight size={15} aria-hidden="true" /> Ratio
           </button>
         </div>
+        <RatioFavourites ratios={savedRatios} onOpen={setChoosingPool} />
 
         {/* Social / Info Buttons */}
         <div className="dex-social-links-row">
@@ -549,13 +554,19 @@ export default function TokenDetails({
           token={{ ...poolsOf, logo: poolsOf === pair.baseToken ? pair.info?.imageUrl : undefined }}
           known={[pair, ...otherPools]}
           current={pair.pairAddress}
-          startRatio={choosingPool === 'ratio' ? (poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base) : undefined}
+          startRatio={choosingPool === 'all' ? undefined : choosingPool === 'ratio' ? { a: poolsOf, b: poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base } : choosingPool}
           onSelect={(p, of) => {
             triggerSound('click')
             setChosen({ pool: p.pairAddress, token: of })
             onSelectPair?.(p)
           }}
-          onClose={() => setChoosingPool(null)}
+          onClose={() => {
+            setChoosingPool(null)
+            // The saved ratio that opened it may have been taken out meanwhile.
+            requestAnimationFrame(() => {
+              if (document.activeElement === document.body) ratioButton.current?.focus({ preventScroll: true })
+            })
+          }}
         />
       )}
     </div>
