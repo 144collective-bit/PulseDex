@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import RouteErrorBoundary from './components/RouteErrorBoundary'
 import { loadWithRetry } from './utils/lazyRetry'
 import { WagmiProvider } from 'wagmi'
@@ -73,6 +73,7 @@ import { FEATURES } from './config/features'
 import './App.css'
 // After App.css: the shared light, elevation levels and bottom bar.
 import './styles/depth.css'
+import { pairPath, readPairPath } from './utils/pairPath'
 import { readScoped, subscribeScoped, writeScoped } from './utils/profileStorage'
 
 /**
@@ -161,7 +162,10 @@ function MainApp() {
   // Read here so the profile modal can be mounted only while it is open, which
   // is what keeps its code out of the first download.
   const { isProfileModalOpen } = useUserProfile()
-  const [activeTab, setActiveTab] = useState('home')
+  // /pair/0x... opens the screener on that pair. Read once: after this the
+  // address follows what is on screen, and Back is handled below.
+  const [linkedPair] = useState(() => readPairPath(window.location.pathname))
+  const [activeTab, setActiveTab] = useState(linkedPair ? 'screener' : 'home')
 
   // /token/<address> renders the full token page over the tab shell.
   const { tokenAddress, openToken, closeToken } = useTokenRoute()
@@ -208,8 +212,19 @@ function MainApp() {
     // leaving it mounted would give a nav that changes state and shows nothing.
     closeProfile()
     setActiveTab(tab)
+    setLinkFailed(false)
+    // Every tab lives at "/", so the entry says which one Back should return to.
+    window.history.replaceState({ tab }, '')
   }
   const [currentPair, setCurrentPair] = useState(null)
+  // The same, for code that runs after a wait and must not undo a newer choice.
+  const shownPair = useRef(null)
+  const showPair = (pair) => {
+    shownPair.current = pair
+    setCurrentPair(pair)
+    setLinkFailed(false)
+  }
+  const [linkFailed, setLinkFailed] = useState(false)
   const [topPairs, setTopPairs] = useState([])
   const [isLoadingTopPairs, setIsLoadingTopPairs] = useState(true)
   const panels = useSidePanels(activeTab === 'screener')
@@ -223,7 +238,7 @@ function MainApp() {
       next?.focus({ preventScroll: next.getBoundingClientRect().top < window.innerHeight })
     })
   }
-  const [mobileScreenerTab, setMobileScreenerTab] = useState('pairs') // 'pairs' | 'chart' | 'trades' | 'details'
+  const [mobileScreenerTab, setMobileScreenerTab] = useState(linkedPair ? 'chart' : 'pairs') // 'pairs' | 'chart' | 'trades' | 'details'
   const [showWalletModal, setShowWalletModal] = useState(false)
 
   /**
@@ -243,21 +258,23 @@ function MainApp() {
 
   // Load default pair and top pairs on mount
   useEffect(() => {
+    async function openFirstPair() {
+      const linked = linkedPair && (await getPulsePair(linkedPair))
+      const first = linked || (await getPulsePair(DEFAULT_PAIR_ADDRESS))
+      // Somebody may have picked one while this was loading.
+      if (shownPair.current || !first) return
+      showPair(first)
+      if (linkedPair && !linked) setLinkFailed(true)
+    }
+
     async function initData() {
       setIsLoadingTopPairs(true)
       try {
-        const [defaultPairData, pairsList] = await Promise.all([
-          getPulsePair(DEFAULT_PAIR_ADDRESS),
-          getTopPulsePairs(),
-        ])
-
-        if (defaultPairData) {
-          setCurrentPair(defaultPairData)
-        } else if (pairsList.length > 0) {
-          setCurrentPair(pairsList[0])
-        }
-
+        const opened = openFirstPair()
+        const pairsList = await getTopPulsePairs()
         setTopPairs(pairsList)
+        await opened
+        if (!shownPair.current && pairsList.length > 0) showPair(pairsList[0])
       } catch (err) {
         console.error('Error initializing market data:', err)
       } finally {
@@ -272,6 +289,29 @@ function MainApp() {
     }, 20000)
 
     return () => clearInterval(interval)
+  }, [linkedPair])
+
+  // Back and forward: to a pair, or to the tab it was opened from.
+  useEffect(() => {
+    if (window.location.pathname === '/') window.history.replaceState({ tab: 'home' }, '')
+
+    const onPop = async () => {
+      const address = readPairPath(window.location.pathname)
+      if (!address) {
+        const tab = window.history.state?.tab
+        if (tab) setActiveTab(tab)
+        return
+      }
+      setActiveTab('screener')
+      setMobileScreenerTab('chart')
+      if (shownPair.current?.pairAddress?.toLowerCase() === address) return
+      const pair = await getPulsePair(address)
+      if (readPairPath(window.location.pathname) !== address) return
+      if (pair) showPair(pair)
+      else setLinkFailed(true)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
   }, [])
 
   /*
@@ -305,11 +345,16 @@ function MainApp() {
   // Select a pair from Search, Markets, or Watchlist
   const handleSelectPair = async (pair) => {
     if (!pair) return
-    if (pair.baseToken && pair.quoteToken && pair.pairAddress) {
-      setCurrentPair(pair)
-    } else if (typeof pair === 'string') {
-      const fetched = await getPulsePair(pair)
-      if (fetched) setCurrentPair(fetched)
+    const chosen = typeof pair === 'string' ? await getPulsePair(pair) : pair
+    if (chosen?.baseToken && chosen.quoteToken && chosen.pairAddress) {
+      showPair(chosen)
+      const path = pairPath(chosen.pairAddress) || '/'
+      if (path !== window.location.pathname) {
+        window.history.replaceState({ ...window.history.state, tab: activeTab }, '')
+        window.history.pushState({ tab: 'screener' }, '', path)
+        // The token and profile pages read the address too, and give way.
+        window.dispatchEvent(new PopStateEvent('popstate'))
+      }
     }
     setActiveTab('screener')
     setMobileScreenerTab('chart')
@@ -417,6 +462,11 @@ function MainApp() {
 
               {/* Middle Main Column: Pair Header + Chart + Trade Feed */}
               <div className={`screener-main-col ${mobileScreenerTab === 'chart' || mobileScreenerTab === 'trades' ? 'mobile-show' : 'mobile-hide'}`}>
+                {linkFailed && (
+                  <p className="chart-fallback-note" role="status">
+                    That link's pair could not be loaded, so this is {currentPair?.baseToken?.symbol || 'another one'}.
+                  </p>
+                )}
                 <PairHeader
                   pair={currentPair}
                   isStarred={isCurrentPairStarred}

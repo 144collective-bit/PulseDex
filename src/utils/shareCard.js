@@ -53,6 +53,28 @@ export function launchpadCard({ token, priceUsd, marketCap, market, holders, sec
   }
 }
 
+/** The same for a pair on the screener. Its candles are in dollars. */
+export function pairCard({ pair, seconds, candles }) {
+  const { baseToken: base, txns } = pair
+  return {
+    symbol: base?.symbol || 'Token',
+    name: base?.name,
+    priceUsd: Number(pair.priceUsd) || 0,
+    change24h: pair.priceChange?.h24 == null ? null : Number(pair.priceChange.h24),
+    candles: cardCandles(candles),
+    missing: !candles,
+    unit: 'USD',
+    seconds,
+    stats: [
+      ['Market cap', formatUsd(pair.marketCap || pair.fdv)],
+      ['24h volume', formatUsd(pair.volume?.h24)],
+      ['Liquidity', formatUsd(pair.liquidity?.usd)],
+    ],
+    buys: Number(txns?.h24?.buys) || 0,
+    sells: Number(txns?.h24?.sells) || 0,
+  }
+}
+
 /** "5 minute chart", from a candle's length in seconds. */
 export function intervalName(seconds) {
   const [size, unit] = seconds >= 86_400 ? [86_400, 'day'] : seconds >= 3600 ? [3600, 'hour'] : [60, 'minute']

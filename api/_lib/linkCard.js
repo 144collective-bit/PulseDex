@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { imageSize } from 'image-size'
 import { CARD, paintShareCard } from '../../src/utils/drawShareCard.js'
-import { dexArtId, GRADUATED_SECONDS, launchpadCard } from '../../src/utils/shareCard.js'
+import { dexArtId, GRADUATED_SECONDS, launchpadCard, pairCard } from '../../src/utils/shareCard.js'
 import { getCandles, getPlsPrice, plsToUsd } from '../../src/services/pumptires.js'
-import { fetchWithTimeout } from '../../src/utils/http.js'
 import { ipfsCandidates } from '../../src/utils/tokenImage.js'
 import { tokenBanner } from '../../src/utils/tokenBanner.js'
 import { tokenMarket } from '../../src/utils/tokenMarket.js'
+import { getHourly, getPairs } from './market.js'
 import { dexArtUrl, fetchPicture } from './pictures.js'
 
 /**
@@ -27,9 +27,9 @@ const CURVE_SECONDS = 300
 
 // Loaded on the first card rather than with the module: every route shares one
 // function, and this is a native library none of the others needs.
-let studio = null
+let opened = null
 function openStudio() {
-  studio ??= (async () => {
+  opened ??= (async () => {
     const { createCanvas, GlobalFonts, loadImage } = await import('@napi-rs/canvas')
     // Each address is written out for the bundler to find.
     const fonts = await Promise.all([
@@ -43,10 +43,10 @@ function openStudio() {
     const wordmark = await loadImage(await readFile(new URL('../../public/PulseDex.png', import.meta.url)))
     return { createCanvas, loadImage, wordmark }
   })().catch((err) => {
-    studio = null
+    opened = null
     throw err
   })
-  return studio
+  return opened
 }
 
 /** The first of these that is a picture we can draw, or null. */
@@ -70,20 +70,32 @@ async function firstPicture(urls, loadImage) {
 export const drawableText = (text) =>
   String(text || '').replace(/[^\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\u0020-\u007e\u00a0-\u00ff\u2010-\u2027\u20a0-\u20bf]/gu, '').replace(/\s+/g, ' ').trim()
 
-/** Where a graduated token trades. Asked for here because the app's own client
- *  brings its logo catalogue with it. */
-async function getPairs(address) {
-  const res = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${address}`, { timeout: 6000 })
-  if (!res.ok) throw new Error(`DexScreener answered ${res.status}`)
-  const { pairs } = await res.json()
-  return (pairs || []).filter((p) => p.chainId === 'pulsechain')
+/** Paint a card as a JPEG, its text cut to what the font holds. */
+function render({ createCanvas, wordmark }, card, address, art) {
+  const symbol = drawableText(card.symbol) || `${address.slice(0, 6)}…${address.slice(-4)}`
+  const canvas = createCanvas(LINK.width * LINK.scale, LINK.height * LINK.scale)
+  const ctx = canvas.getContext('2d')
+  ctx.scale(LINK.scale, LINK.scale)
+  paintShareCard(ctx, { ...card, symbol, name: drawableText(card.name) }, { wordmark, ...art }, createCanvas, LINK.width)
+  return canvas.encode('jpeg', 88)
 }
 
-/** @returns {Promise<Buffer>} A JPEG of the token as it stands. */
+/** @returns {Promise<Buffer>} A pair on the screener, as it stands. */
+export async function drawPairLinkCard(pair) {
+  const { baseToken: base, pairAddress, info } = pair
+  const [studio, candles] = await Promise.all([openStudio(), getHourly(pairAddress, base.address)])
+  const [logo, banner] = await Promise.all([
+    firstPicture([dexArtUrl(dexArtId(info?.imageUrl), 'logo')], studio.loadImage),
+    firstPicture([dexArtUrl(dexArtId(tokenBanner([pair], base.address)), 'banner')], studio.loadImage),
+  ])
+  return render(studio, pairCard({ pair, seconds: 3600, candles }), base.address, { logo, banner })
+}
+
+/** @returns {Promise<Buffer>} A launchpad token, as it stands. */
 export async function drawLinkCard(token) {
   const { address } = token
   const seconds = token.isLaunched ? GRADUATED_SECONDS : CURVE_SECONDS
-  const [{ createCanvas, loadImage, wordmark }, plsPrice, candles, pairs] = await Promise.all([
+  const [studio, plsPrice, candles, pairs] = await Promise.all([
     openStudio(),
     getPlsPrice(),
     getCandles(address, seconds),
@@ -94,13 +106,12 @@ export async function drawLinkCard(token) {
 
   const market = tokenMarket(pairs, address)
   const [logo, banner] = await Promise.all([
-    firstPicture(ipfsCandidates(token.imageCid), loadImage),
-    firstPicture([dexArtUrl(dexArtId(tokenBanner(pairs, address)), 'banner')], loadImage),
+    firstPicture(ipfsCandidates(token.imageCid), studio.loadImage),
+    firstPicture([dexArtUrl(dexArtId(tokenBanner(pairs, address)), 'banner')], studio.loadImage),
   ])
 
-  const symbol = drawableText(token.symbol) || `${address.slice(0, 6)}…${address.slice(-4)}`
   const card = launchpadCard({
-    token: { ...token, symbol, name: drawableText(token.name) },
+    token,
     priceUsd: plsToUsd(token.pricePls, plsPrice),
     marketCap: market?.marketCap ?? plsToUsd(token.marketValuePls, plsPrice),
     market,
@@ -108,10 +119,5 @@ export async function drawLinkCard(token) {
     seconds,
     candles,
   })
-
-  const canvas = createCanvas(LINK.width * LINK.scale, LINK.height * LINK.scale)
-  const ctx = canvas.getContext('2d')
-  ctx.scale(LINK.scale, LINK.scale)
-  paintShareCard(ctx, card, { wordmark, logo, banner }, createCanvas, LINK.width)
-  return canvas.encode('jpeg', 88)
+  return render(studio, card, address, { logo, banner })
 }
