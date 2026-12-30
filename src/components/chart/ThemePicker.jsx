@@ -8,7 +8,8 @@ import StudyColors from './StudyColors'
 const SHOWN = ['up', 'down', 'cyan', 'violet', 'gold']
 
 /**
- * The candles and every indicator recoloured at once, and the candles alone.
+ * Every indicator recoloured at once, and the candles on their own. Only the
+ * colour-blind theme brings candles of its own.
  *
  * A theme takes the place of colours the reader chose one at a time, or a tap
  * would leave half the chart as it was. So the tap can be taken back.

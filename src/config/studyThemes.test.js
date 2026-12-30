@@ -73,6 +73,19 @@ describe('indicator themes', () => {
   })
 })
 
+describe('candles', () => {
+  it('stay green and red in every theme but the colour-blind one', () => {
+    for (const { id } of THEMES) {
+      const [up, down] = id === 'clear' ? ['#2f9bff', '#ff8a1f'] : ['#00ff9d', '#f43f5e']
+      expect(studyColors('candles', { theme: id }), id).toMatchObject({ up, down })
+    }
+  })
+  it('take the reader’s own colours in any theme', () => {
+    const settings = normalizeChartSettings({ theme: 'ice', colors: { candles: { up: '#ffffff' } } })
+    expect(studyColors('candles', settings)).toMatchObject({ up: '#ffffff', down: '#f43f5e' })
+  })
+})
+
 describe('the reader’s own colours', () => {
   it('go over the theme, one part at a time', () => {
     const settings = normalizeChartSettings({ theme: 'ice', colors: { macd: { signal: '#ABCDEF' }, ema20: { line: '#123456' } } })
