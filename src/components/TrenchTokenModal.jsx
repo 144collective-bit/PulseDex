@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import TrenchTokenLogo from './TrenchTokenLogo'
 import RollingFigure from './RollingFigure'
+import TokenBanner from './TokenBanner'
 import Glow from './pools/Glow'
 import TokenInsights from './TokenInsights'
 import {
@@ -27,7 +28,7 @@ import {
   useTokenTransactions,
   useTokenDetail,
 } from '../hooks/usePumpTires'
-import { plsToUsd, ipfsImageUrl } from '../services/pumptires'
+import { plsToUsd } from '../services/pumptires'
 import { CANDLE_INTERVALS, TOKENS_FOR_SALE } from '../config/pumptires'
 import { arrivals, tradeKey } from '../utils/liveFigures'
 import '../styles/trades.css'
@@ -320,9 +321,6 @@ export default function TrenchTokenModal({
   // Long pitches open on request, so they do not push the chart away.
   const longStory = (live?.description || '').length > 200
 
-  // Same asset as the mark, reused as the hero backdrop.
-  const heroUrl = ipfsImageUrl(live?.imageCid)
-
   /*
    * A graduated token has a real PulseX pair, so it can use DexScreener's own
    * chart - the same embed the screener tab uses. A token still on the curve
@@ -389,24 +387,10 @@ export default function TrenchTokenModal({
       aria-modal={isPage ? undefined : 'true'}
       aria-label={`${live.name} detail`}
     >
-        {/*
-          Hero. The launchpad publishes no banner artwork - there is no cover,
-          header or background field anywhere in its payload - so the backdrop
-          is derived from the token's own mark: the same image, blown up,
-          blurred and dimmed behind a gradient. It is per-token and real rather
-          than a stock texture, and swaps for a true banner the day the API
-          carries one.
-        */}
-        <div className="tm-hero">
-          {live.imageCid && (
-            <div
-              className="tm-hero-art"
-              style={{ backgroundImage: `url(${heroUrl})` }}
-              aria-hidden="true"
-            />
-          )}
-          <div className="tm-hero-veil" aria-hidden="true" />
-        </div>
+        {/* A project's own banner when it has uploaded one; otherwise only the
+            glow, never artwork made up on its behalf. */}
+        <div className="tm-hero" aria-hidden="true" />
+        <TokenBanner token={live} />
 
         {/* ---------------- Header ---------------- */}
         <header className="tm-head">

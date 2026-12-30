@@ -12,7 +12,8 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 (lowest risk). Chosen: **big hero showcase**, with "Alive" motion.
 
 **Design**
-- Hero: logo in a turning light ring over a drifting blur of its own artwork;
+- Hero: the project's own DexScreener banner, shown whole with the logo over
+  its foot; tokens without one get a plain glow. Logo in a turning light ring;
   symbol, badges, links, then a large price whose digits roll and which flashes
   green or red when it moves.
 - Glass stat tiles that rise in one after another, figures rolling into place.

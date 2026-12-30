@@ -54,13 +54,6 @@
   background: radial-gradient(50% 90% at 50% 0%, rgba(0, 229, 255, 0.2), transparent), radial-gradient(40% 80% at 78% 10%, rgba(167, 139, 250, 0.24), transparent);
 }
 #root .trench-modal.is-page .tm-hero { height: 460px; }
-.trench-modal .tm-hero-art { opacity: 0.6; animation: th-drift 26s ease-in-out infinite alternate; }
-.trench-modal .tm-hero-veil { background: linear-gradient(180deg, rgba(11, 15, 24, 0.35), rgba(11, 15, 24, 0.8) 85%); }
-@keyframes th-drift {
-  from { transform: scale(1.15) translate(-5%, -3%) rotate(-4deg); }
-  to { transform: scale(1.35) translate(5%, 4%) rotate(6deg); }
-}
-
 #root .trench-modal .tm-head {
   display: flex;
   flex-direction: column;
@@ -71,6 +64,25 @@
   text-align: center;
 }
 #root .trench-modal.is-page .tm-head { gap: 18px; padding-top: 52px; }
+
+/* A real banner is shown whole at its own 3:1, up to --banner-h; wider than
+   that, a blur of it carries on to the edges. The logo straddles its foot. */
+.trench-modal { --banner-h: 260px; }
+.trench-modal.is-page { --banner-h: 380px; }
+.tm-banner { position: absolute; inset: 0 0 auto; aspect-ratio: 3; max-height: var(--banner-h); width: 100%; overflow: hidden; opacity: 0; }
+.tm-banner.is-ready { opacity: 1; animation: th-banner 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes th-banner { from { opacity: 0; scale: 1.04; } }
+.tm-banner img { position: relative; display: block; width: min(100%, var(--banner-h) * 3); height: 100%; margin-inline: auto; object-fit: cover; }
+@media (min-width: 1240px) {
+  .tm-banner img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+}
+.tm-banner-fill { position: absolute; inset: -40px; background: center / cover; filter: blur(28px) brightness(0.6); }
+.tm-banner::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: linear-gradient(90deg, transparent, #00e5ff 30%, #a78bfa 70%, transparent); }
+#root .trench-modal .tm-head { transition: padding-top 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+/* Percentages here are of the panel's width, so this is the banner's height. */
+#root .trench-modal .tm-banner.is-ready + .tm-head { padding-top: calc(min(33.333%, var(--banner-h)) - 58px); }
+.trench-modal .tm-banner.is-ready + .tm-head .tm-head-logo { background: #0b101b; }
+.trench-modal .tm-banner.is-ready ~ .tm-close, .trench-modal .tm-banner.is-ready + .tm-head .tm-close { color: #fff; background: rgba(11, 16, 27, 0.82); }
 
 .trench-modal .tm-head-logo { position: relative; padding: 6px; box-shadow: none; }
 #root .tm-head-logo > .tm-halo {
@@ -254,6 +266,12 @@
   .trench-modal.is-page .tm-chart-embed { height: 400px; }
   .trench-modal :is(.tm-address, .tm-profile-btn) { min-height: 40px; }
   .trench-modal .tm-social { width: 40px; height: 40px; }
+}
+
+/* A phone's banner is short, so the logo steps back from it. */
+@media (max-width: 768px) {
+  #root .trench-modal .tm-banner.is-ready + .tm-head { padding-top: calc(33.333% - 36px); }
+  .tm-banner.is-ready + .tm-head :is(.token-logo-img, .token-logo-fallback) { width: 88px !important; height: 88px !important; min-width: 0 !important; min-height: 0 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
