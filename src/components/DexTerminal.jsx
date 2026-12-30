@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { ArrowLeftRight, Droplets, ChevronDown } from 'lucide-react'
 import SwapPanel from './dex/SwapPanel'
 import PoolsPanel from './dex/PoolsPanel'
-import PoolSelect from './dex/PoolSelect'
+import PoolPage from './pools/PoolPage'
 import TokenAnalytics from './dex/TokenAnalytics'
 import RouteBar from './dex/RouteBar'
 import TradingChart from './TradingChart'
 import TokenLogo from './TokenLogo'
 import { useSubjectPair } from '../hooks/useSubjectPair'
 import { usePairRoute } from '../hooks/usePairRoute'
-import { CURATED_TOKENS, DEFAULT_FROM, DEFAULT_TO, NATIVE_PLS } from '../config/dex'
+import { CURATED_TOKENS, DEFAULT_FROM, DEFAULT_TO, NATIVE_PLS, WPLS } from '../config/dex'
 import '../styles/dex.css'
 
 const findToken = (address) => CURATED_TOKENS.find((t) => t.address === address)
@@ -147,7 +147,7 @@ export default function DexTerminal({ pairs = [], isLoadingPairs, onSelectPair }
               type="button"
               className={`dex-subject ${picking ? 'is-open' : ''}`}
               onClick={() => setPicking((v) => !v)}
-              aria-haspopup="listbox"
+              aria-haspopup="dialog"
               aria-expanded={picking}
               aria-label={`Change pool — currently ${
                 pair ? `${pair.baseToken?.symbol}/${pair.quoteToken?.symbol}` : subject.symbol
@@ -183,15 +183,17 @@ export default function DexTerminal({ pairs = [], isLoadingPairs, onSelectPair }
               <ChevronDown size={16} className="dex-subject-caret" />
             </button>
 
-            <PoolSelect
-              open={picking}
-              onClose={() => setPicking(false)}
-              pools={route}
-              activeAddress={pair?.pairAddress}
-              onSelect={selectPool}
-              fromSymbol={counter.symbol}
-              toSymbol={subject.symbol}
-            />
+            {picking && (
+              <PoolPage
+                token={{ ...subject, address: subject.isNative ? WPLS : subject.address }}
+                title={`Choose a ${counter.symbol}/${subject.symbol} pool`}
+                known={allPools}
+                fixed
+                current={pair?.pairAddress}
+                onSelect={selectPool}
+                onClose={() => setPicking(false)}
+              />
+            )}
             </div>
 
             {/* Warns about whatever is actually plotted, since the selected

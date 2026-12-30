@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import {
+  ArrowLeftRight,
   Copy,
   Check,
   ExternalLink,
@@ -9,16 +10,17 @@ import {
   Bell,
   MoreVertical,
   X,
-  Flame,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Layers,
-  ArrowRight,
 } from 'lucide-react'
 import TokenLogo from './TokenLogo'
 import SwapPanel from './dex/SwapPanel'
 import VenueLinks from './dex/VenueLinks'
-import { useEscapeKey } from '../hooks/useEscapeKey'
+import { holdsToken } from '../utils/poolCompare'
+import Glow from './pools/Glow'
+import PoolPage from './pools/PoolPage'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
 import { formatCryptoPrice, safeExternalUrl } from '../utils/formatters'
@@ -28,7 +30,10 @@ import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
 import '../styles/chart-pro.css'
+import '../styles/token-panel.css'
 
+
+const HOW_SPLIT = 'Worked out from the total volume and the number of buys and sells'
 
 export default function TokenDetails({
   pair,
@@ -46,24 +51,17 @@ export default function TokenDetails({
   const alertMenu = useDismissable()
   const { alerts } = usePriceAlerts(pair?.pairAddress)
   const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
-  const [showOtherPoolsModal, setShowOtherPoolsModal] = useState(false)
-  useEscapeKey(showOtherPoolsModal, () => setShowOtherPoolsModal(false))
+  const [choosingPool, setChoosingPool] = useState(null) // 'all' or 'ratio'
+  // A pool may list the token second. Choosing one must not change whose pools these are.
+  const [chosen, setChosen] = useState(null)
+  const poolsOf = chosen && chosen.pool === pair?.pairAddress ? chosen.token : pair?.baseToken
 
-  // Find all other liquidity pools matching the current base token
+  // By address, not symbol: a copy of a coin is not another pool of it.
   const otherPools = useMemo(() => {
     if (!pair || !allPairs || !allPairs.length) return []
-    const baseAddr = pair.baseToken?.address?.toLowerCase()
-    const baseSym = (pair.baseToken?.symbol || '').toUpperCase()
-    const currentPairAddr = pair.pairAddress?.toLowerCase()
-
-    return allPairs.filter((p) => {
-      if (p.pairAddress?.toLowerCase() === currentPairAddr) return false
-      const matchBaseAddr = baseAddr && p.baseToken?.address?.toLowerCase() === baseAddr
-      const matchQuoteAddr = baseAddr && p.quoteToken?.address?.toLowerCase() === baseAddr
-      const matchSym = baseSym && (p.baseToken?.symbol?.toUpperCase() === baseSym || p.quoteToken?.symbol?.toUpperCase() === baseSym)
-      return matchBaseAddr || matchQuoteAddr || matchSym
-    })
-  }, [pair, allPairs])
+    const current = pair.pairAddress?.toLowerCase()
+    return allPairs.filter((p) => p.pairAddress?.toLowerCase() !== current && holdsToken(p, poolsOf?.address))
+  }, [pair, allPairs, poolsOf?.address])
 
   if (!pair) {
     return (
@@ -143,24 +141,17 @@ export default function TokenDetails({
   const activeKey = tfKeyMap[timeframe] || 'h24'
 
   // Dynamic TXNS & Volume based on selected timeframe
-  const currentTxns = pair.txns?.[activeKey] || {
-    buys: Math.round((pair.txns?.h24?.buys || 2898) * (activeKey === 'm5' ? 0.03 : activeKey === 'h1' ? 0.15 : activeKey === 'h6' ? 0.45 : 1)),
-    sells: Math.round((pair.txns?.h24?.sells || 1219) * (activeKey === 'm5' ? 0.03 : activeKey === 'h1' ? 0.15 : activeKey === 'h6' ? 0.45 : 1)),
-  }
+  // What the listing leaves out is nothing traded, never a stand-in figure.
+  const currentTxns = pair.txns?.[activeKey] || { buys: 0, sells: 0 }
   const totalTxnsCount = (currentTxns.buys || 0) + (currentTxns.sells || 0)
   const buyTxnPercent = totalTxnsCount > 0 ? (currentTxns.buys / totalTxnsCount) * 100 : 50
 
-  const totalVolume = Number(pair.volume?.[activeKey] || (pair.volume?.h24 || 340000) * (activeKey === 'm5' ? 0.02 : activeKey === 'h1' ? 0.12 : activeKey === 'h6' ? 0.4 : 1))
+  const totalVolume = Number(pair.volume?.[activeKey] || 0)
   const buyRatio = totalTxnsCount > 0 ? currentTxns.buys / totalTxnsCount : 0.5
+  // The listing gives one volume for both sides. This shares it out by trade count.
   const buyVolume = totalVolume * buyRatio
   const sellVolume = totalVolume * (1 - buyRatio)
   const buyVolPercent = totalVolume > 0 ? (buyVolume / totalVolume) * 100 : 50
-
-  // Estimated traders / makers
-  const totalTraders = Math.max(1, Math.round(totalTxnsCount * 0.45))
-  const buyersCount = Math.round(totalTraders * buyRatio)
-  const sellersCount = Math.max(1, totalTraders - buyersCount)
-  const buyersPercent = totalTraders > 0 ? (buyersCount / totalTraders) * 100 : 50
 
   // Social Links extraction
   const websites = pair.info?.websites || []
@@ -173,7 +164,7 @@ export default function TokenDetails({
 
 
   return (
-    <div className="dex-sidebar-card">
+    <div className="dex-sidebar-card tp-card">
       {/* Top Header Row with Logo, Name & Actions */}
       <div className="dex-header-bar">
         <div className="dex-header-left">
@@ -223,10 +214,6 @@ export default function TokenDetails({
           </button>
           <span className="dex-slash">/</span>
           <span className="dex-quote-sym">{quote.symbol}</span>
-          <span className="dex-rank-badge">
-            <Flame size={13} className="dex-flame-icon" />
-            <span>#1</span>
-          </span>
         </div>
 
         {/* Chain & DEX Breadcrumbs + Other Pools Button */}
@@ -243,27 +230,18 @@ export default function TokenDetails({
           </div>
         </div>
 
-        {/* Other Pools Selector Button */}
-        {otherPools.length > 0 && (
-          <div className="dex-other-pools-trigger-wrap mt-2">
-            <button
-              type="button"
-              className="dex-other-pools-btn"
-              onClick={() => setShowOtherPoolsModal(true)}
-              title={`View ${otherPools.length} other liquidity pools for ${base.symbol}`}
-            >
-              <div className="flex items-center gap-1.5">
-                <Layers size={13} className="text-pulse-purple" />
-                <span className="font-bold text-white text-xs">Other Pools</span>
-                <span className="badge badge-purple text-[10px] font-mono">+{otherPools.length}</span>
-              </div>
-              <div className="flex items-center gap-1 text-[11px] text-pulse-cyan font-medium">
-                <span>Switch Pool</span>
-                <ChevronDown size={13} />
-              </div>
-            </button>
-          </div>
-        )}
+        <div className="tp-ways">
+          <button type="button" className="pp-open" aria-haspopup="dialog" onClick={() => setChoosingPool('all')}>
+            <Glow />
+            <Layers size={15} aria-hidden="true" />
+            <span>Choose pool</span>
+            <em>{otherPools.length > 0 ? `${otherPools.length + 1} pools` : 'See all'}</em>
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
+          <button type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
+            <ArrowLeftRight size={15} aria-hidden="true" /> Ratio
+          </button>
+        </div>
 
         {/* Social / Info Buttons */}
         <div className="dex-social-links-row">
@@ -332,13 +310,13 @@ export default function TokenDetails({
       {/* 2-Column Price Grid */}
       <div className="dex-price-cards-grid">
         <div className="dex-metric-card">
-          <span className="dex-card-label">PRICE USD</span>
+          <span className="dex-card-label">Price in dollars</span>
           <span className="dex-card-value font-mono">
             {formatUsdPrice(pair.priceUsd)}
           </span>
         </div>
         <div className="dex-metric-card">
-          <span className="dex-card-label">PRICE</span>
+          <span className="dex-card-label">Price in {quote.symbol}</span>
           <span className="dex-card-value font-mono">
             {formatNativePrice(pair.priceNative, quote.symbol)}
           </span>
@@ -348,21 +326,21 @@ export default function TokenDetails({
       {/* 3-Column Metrics Grid (Liquidity, FDV, MktCap) */}
       <div className="dex-trio-metrics-grid">
         <div className="dex-metric-card">
-          <span className="dex-card-label">LIQUIDITY</span>
+          <span className="dex-card-label">Liquidity</span>
           <span className="dex-card-value font-mono">
-            {formatCompact(pair.liquidity?.usd || 828000)}
+            {pair.liquidity?.usd ? formatCompact(pair.liquidity.usd) : '—'}
           </span>
         </div>
         <div className="dex-metric-card">
           <span className="dex-card-label has-dashed-border">FDV</span>
           <span className="dex-card-value font-mono">
-            {formatCompact(pair.fdv || 204700000)}
+            {pair.fdv ? formatCompact(pair.fdv) : '—'}
           </span>
         </div>
         <div className="dex-metric-card">
-          <span className="dex-card-label has-dashed-border">MKT CAP</span>
+          <span className="dex-card-label has-dashed-border">Market cap</span>
           <span className="dex-card-value font-mono">
-            {formatCompact(pair.marketCap || pair.fdv || 202800000)}
+            {pair.marketCap || pair.fdv ? formatCompact(pair.marketCap || pair.fdv) : '—'}
           </span>
         </div>
       </div>
@@ -387,12 +365,12 @@ export default function TokenDetails({
         })}
       </div>
 
-      {/* Activity Breakdown (TXNS, VOLUME, TRADERS) */}
+      {/* Activity Breakdown (TXNS, VOLUME) */}
       <div className="dex-activity-section">
         {/* Row 1: TXNS */}
         <div className="dex-activity-row">
           <div className="dex-act-main-col">
-            <span className="dex-act-label">TXNS</span>
+            <span className="dex-act-label">Trades</span>
             <span className="dex-act-main-num font-mono">
               {totalTxnsCount.toLocaleString()}
             </span>
@@ -400,13 +378,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUYS</span>
+                <span className="dex-act-label">Buys</span>
                 <span className="dex-act-sub-num font-mono">
                   {(currentTxns.buys || 0).toLocaleString()}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELLS</span>
+                <span className="dex-act-label">Sells</span>
                 <span className="dex-act-sub-num font-mono">
                   {(currentTxns.sells || 0).toLocaleString()}
                 </span>
@@ -429,7 +407,7 @@ export default function TokenDetails({
         {/* Row 2: VOLUME */}
         <div className="dex-activity-row">
           <div className="dex-act-main-col">
-            <span className="dex-act-label">VOLUME</span>
+            <span className="dex-act-label">Volume</span>
             <span className="dex-act-main-num font-mono">
               {formatCompact(totalVolume)}
             </span>
@@ -437,13 +415,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUY VOL</span>
+                <span className="dex-act-label" title={HOW_SPLIT}>Estimated bought</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(buyVolume)}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELL VOL</span>
+                <span className="dex-act-label" title={HOW_SPLIT}>Estimated sold</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(sellVolume)}
                 </span>
@@ -463,42 +441,6 @@ export default function TokenDetails({
           </div>
         </div>
 
-        {/* Row 3: TRADERS */}
-        <div className="dex-activity-row">
-          <div className="dex-act-main-col">
-            <span className="dex-act-label has-dashed-border">TRADERS</span>
-            <span className="dex-act-main-num font-mono">
-              {totalTraders.toLocaleString()}
-            </span>
-          </div>
-          <div className="dex-act-split-col">
-            <div className="dex-act-split-header">
-              <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUYERS</span>
-                <span className="dex-act-sub-num font-mono">
-                  {buyersCount.toLocaleString()}
-                </span>
-              </div>
-              <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELLERS</span>
-                <span className="dex-act-sub-num font-mono">
-                  {sellersCount.toLocaleString()}
-                </span>
-              </div>
-            </div>
-            {/* Split Progress Bar */}
-            <div className="dex-dual-progress-bar">
-              <div
-                className="dex-progress-segment dex-progress-buy"
-                style={{ width: `${buyersPercent}%` }}
-              ></div>
-              <div
-                className="dex-progress-segment dex-progress-sell"
-                style={{ width: `${100 - buyersPercent}%` }}
-              ></div>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Action Buttons: Watchlist + Alerts */}
@@ -564,94 +506,19 @@ export default function TokenDetails({
           link lands on real liquidity rather than an empty pair. */}
       <VenueLinks pairs={[pair, ...otherPools]} />
 
-      {/* Other Pools Modal for the Right-Side Token Info Panel */}
-      {showOtherPoolsModal && (
-        <div className="modal-backdrop" onClick={() => setShowOtherPoolsModal(false)}>
-          <div className="modal-card glass-panel max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between pb-3 border-b border-subtle">
-              <div className="flex items-center gap-2.5">
-                <TokenLogo
-                  symbol={base.symbol}
-                  address={base.address}
-                  customUrl={pair.info?.imageUrl}
-                  size={28}
-                />
-                <div>
-                  <h3 className="text-white font-bold text-base flex items-center gap-2">
-                    <span>{base.symbol} Liquidity Pools</span>
-                    <span className="badge badge-purple text-xs">{otherPools.length + 1} Total</span>
-                  </h3>
-                  <span className="text-xs text-muted font-mono">Select any pool to switch charts & order data</span>
-                </div>
-              </div>
-              <button
-                className="wallet-modal-close-btn"
-                onClick={() => setShowOtherPoolsModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="my-4 flex flex-col gap-2.5 max-h-[380px] overflow-y-auto pr-1 font-mono">
-              {/* Current Active Pool */}
-              <div className="flex items-center justify-between p-3 rounded-xl bg-pulse-green/10 border border-pulse-green/30">
-                <div className="flex items-center gap-2.5">
-                  <TokenLogo symbol={quote.symbol} address={quote.address} size={22} />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white text-xs">{base.symbol} / {quote.symbol}</span>
-                      <span className="badge badge-green text-[10px]">CURRENT POOL</span>
-                    </div>
-                    <span className="text-[11px] text-muted">{pair.dexId || 'PulseX'} • {pair.pairAddress?.slice(0, 6)}...{pair.pairAddress?.slice(-4)}</span>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="font-bold text-white text-xs">{formatUsdPrice(pair.priceUsd)}</div>
-                  <div className="text-[11px] text-pulse-green">Liq: {formatCompact(pair.liquidity?.usd)}</div>
-                </div>
-              </div>
-
-              {/* Other Available Pools */}
-              {otherPools.map((p, idx) => (
-                <div
-                  key={p.pairAddress || idx}
-                  className="flex items-center justify-between p-3 rounded-xl bg-white/[0.02] border border-subtle hover:border-pulse-cyan/40 hover:bg-pulse-cyan/5 transition-all cursor-pointer"
-                  onClick={() => {
-                    if (onSelectPair) onSelectPair(p)
-                    setShowOtherPoolsModal(false)
-                    triggerSound('click')
-                  }}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <TokenLogo symbol={p.quoteToken?.symbol} address={p.quoteToken?.address} size={22} />
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-white text-xs">{p.baseToken?.symbol} / {p.quoteToken?.symbol}</span>
-                        <span className="badge badge-pulse text-[10px]">{p.dexId || 'PulseX'}</span>
-                      </div>
-                      <span className="text-[11px] text-muted">{p.pairAddress?.slice(0, 6)}...{p.pairAddress?.slice(-4)}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-right">
-                    <div>
-                      <div className="font-bold text-white text-xs">{formatUsdPrice(p.priceUsd)}</div>
-                      <div className="text-[11px] text-pulse-cyan">Liq: {formatCompact(p.liquidity?.usd)}</div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="btn-secondary btn-xs flex items-center gap-1 font-sans"
-                    >
-                      <span>Switch</span>
-                      <ArrowRight size={10} />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {choosingPool && (
+        <PoolPage
+          token={{ ...poolsOf, logo: poolsOf === pair.baseToken ? pair.info?.imageUrl : undefined }}
+          known={[pair, ...otherPools]}
+          current={pair.pairAddress}
+          startRatio={choosingPool === 'ratio' ? (poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base) : undefined}
+          onSelect={(p, of) => {
+            triggerSound('click')
+            setChosen({ pool: p.pairAddress, token: of })
+            onSelectPair?.(p)
+          }}
+          onClose={() => setChoosingPool(null)}
+        />
       )}
     </div>
   )
