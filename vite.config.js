@@ -35,7 +35,7 @@ function vercelApiDev() {
          * is the worst place for a difference to live.
          */
         try {
-          const mod = await server.ssrLoadModule('./api/[...path].js')
+          const mod = await server.ssrLoadModule('./api/router.js')
 
           if (req.method === 'POST' || req.method === 'PUT') {
             const chunks = []

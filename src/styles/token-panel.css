@@ -51,6 +51,8 @@
 @media (max-width: 820px) {
   .tp-card .dex-social-pill { min-height: 40px; }
 }
+/* Nothing counted is not half and half. */
+.tp-card .dex-dual-progress-bar.is-empty { opacity: 0.22; filter: grayscale(1); }
 @media (max-width: 420px) {
   /* A long title may not make the whole panel wider than the phone. */
   .tp-card, .tp-card > * { min-width: 0; }
