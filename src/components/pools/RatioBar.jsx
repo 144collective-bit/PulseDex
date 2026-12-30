@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ChevronDown, Star } from 'lucide-react'
+import { ArrowLeftRight, Bell, ChevronDown, Star } from 'lucide-react'
 import TokenLogo from '../TokenLogo'
 import { MOST_SAVED } from '../../utils/ratioFavourites'
 import { plainSymbol, ratioText } from './format'
@@ -17,7 +17,7 @@ function Slot({ token, label, onClick }) {
 }
 
 /** The two tokens whose shared pools are listed, and what one is in the other. */
-export default function RatioBar({ a, b, rate, loading, saved, canSave, full, onSave, onPick, onSwap }) {
+export default function RatioBar({ a, b, rate, loading, saved, canSave, full, alertsOpen, alertsWaiting, onAlerts, onSave, onPick, onSwap }) {
   const [first, second] = [plainSymbol(a), plainSymbol(b)]
   return (
     <div className="pp-ratio">
@@ -39,6 +39,18 @@ export default function RatioBar({ a, b, rate, loading, saved, canSave, full, on
           `No pool trades ${first} and ${second} directly.`
         )}
       </p>
+      {b && (
+        <button
+          type="button"
+          className="pp-save is-alerts"
+          aria-expanded={alertsOpen}
+          aria-controls="ratio-alerts"
+          aria-label={alertsWaiting ? `Ratio alerts, ${alertsWaiting} waiting` : 'Ratio alerts'}
+          onClick={onAlerts}
+        >
+          <Bell size={17} aria-hidden="true" /> <span>Alert</span>{alertsWaiting > 0 && <em aria-hidden="true">{alertsWaiting}</em>}
+        </button>
+      )}
       {b && (
         <button
           type="button"

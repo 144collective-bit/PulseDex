@@ -27,6 +27,41 @@ export function isHit(alert, price) {
   return alert.direction === 'up' ? price >= alert.price : price <= alert.price
 }
 
+/**
+ * An alert on what one token is worth in another.
+ *
+ * `price` is so many `b` for one `a`, whichever way round the page shows it
+ * later. `pairAddress` is the pool that decides.
+ */
+export function createRatioAlert({ pairAddress, a, b, price, now, repeat = false }) {
+  const side = ({ address, symbol }) => ({ address: address.toLowerCase(), symbol })
+  return {
+    ...createAlert({ pairAddress, symbol: `${a.symbol}/${b.symbol}`, price, now }),
+    kind: 'ratio',
+    a: side(a),
+    b: side(b),
+    repeat,
+    // Whether it is waiting. After going off it rests until the ratio is back.
+    armed: true,
+    lastAt: null,
+  }
+}
+
+/** How far back past its level a ratio goes before the same alert may go off again. */
+const REARM = 0.003
+
+/** What a fresh ratio does to an alert: 'hit', 'arm', or null for nothing. */
+export function ratioStep(alert, rate) {
+  if (alert.kind !== 'ratio' || alert.hitAt || !(rate > 0)) return null
+  const up = alert.direction === 'up'
+  if (alert.armed) return (up ? rate >= alert.price : rate <= alert.price) ? 'hit' : null
+  return (up ? rate < alert.price * (1 - REARM) : rate > alert.price * (1 + REARM)) ? 'arm' : null
+}
+
+export const sameRatioAlert = (x, y) =>
+  x.kind === 'ratio' && y.kind === 'ratio' && x.a.address === y.a.address && x.b.address === y.b.address &&
+  x.price === y.price && x.direction === y.direction
+
 /** The settings each study is worked out from, and what they may be. */
 const whole = (n) => Number.isInteger(n) && n >= 1 && n <= 500
 const factor = (n) => Number.isFinite(n) && n > 0 && n <= 50
@@ -75,9 +110,11 @@ export function describeStudyAlert({ kind, params, interval, direction, level })
   return `MACD crosses ${direction} on ${on}`
 }
 
+export const isStudyAlert = (a) => Object.hasOwn(FIGURES, a.kind)
+
 /** Whether two study alerts are waiting for the same thing. */
 export const sameStudyAlert = (a, b) =>
-  a.kind !== 'price' &&
+  isStudyAlert(a) &&
   a.kind === b.kind &&
   a.pairAddress === b.pairAddress &&
   describeStudyAlert(a) === describeStudyAlert(b) &&
@@ -123,12 +160,14 @@ export function studyCrossing(alert, candles, now = Date.now() / 1000) {
 /** An alert once it has gone off, `on` the candle that did it. */
 export function settle(alert, on, now = Date.now()) {
   if (!alert.repeat) return { ...alert, hitAt: now }
+  if (alert.kind === 'ratio') return { ...alert, armed: false, lastAt: Math.floor(now / 1000) }
   return { ...alert, since: on + INTERVAL_SECONDS[alert.interval], lastAt: on }
 }
 
 /** Once or every time. Asking for more from one that is done sets it again, from now. */
 export function setRepeat(alert, repeat, now = Date.now()) {
   if (!repeat || !alert.hitAt) return { ...alert, repeat }
+  if (alert.kind === 'ratio') return { ...alert, repeat, hitAt: null, armed: false }
   return { ...alert, repeat, hitAt: null, since: Math.floor(now / 1000) }
 }
 
@@ -149,6 +188,29 @@ function normalizeStudy(a) {
   }
 }
 
+function normalizeRatio(a) {
+  const side = (t) =>
+    /^0x[0-9a-f]{40}$/.test(t?.address || '') && typeof t.symbol === 'string' && { address: t.address, symbol: t.symbol.slice(0, 40) }
+  const [first, second] = [side(a.a), side(a.b)]
+  if (!first || !second || first.address === second.address || a.pairAddress.length !== 42) return null
+  if (!Number.isFinite(a.price) || a.price <= 0) return null
+  return {
+    kind: 'ratio',
+    a: first,
+    b: second,
+    price: a.price,
+    repeat: Boolean(a.repeat),
+    armed: a.armed !== false,
+    lastAt: Number.isFinite(a.lastAt) ? a.lastAt : null,
+  }
+}
+
+function aboutOf(a) {
+  if (a.kind === 'ratio') return normalizeRatio(a)
+  if (Object.hasOwn(FIGURES, a.kind ?? '')) return normalizeStudy(a)
+  return Number.isFinite(a.price) && a.price > 0 && { kind: 'price', price: a.price }
+}
+
 export function normalizeAlerts(raw) {
   if (!Array.isArray(raw)) return []
   return raw
@@ -159,9 +221,7 @@ export function normalizeAlerts(raw) {
         (a.direction === 'up' || a.direction === 'down')
     )
     .map((a) => {
-      const about = Object.hasOwn(FIGURES, a.kind ?? '')
-        ? normalizeStudy(a)
-        : Number.isFinite(a.price) && a.price > 0 && { kind: 'price', price: a.price }
+      const about = aboutOf(a)
       return (
         about && {
           id: a.id,

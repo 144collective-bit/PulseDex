@@ -49,8 +49,13 @@ async function dayAgo(head) {
   return number
 }
 
-/** @returns {Promise<Map<string, {rate: number, change: number | null}>>} by ratioKey */
-export async function readRatioPrices(ratios) {
+/**
+ * Each ratio's price, in the order asked, null where there is none.
+ *
+ * @param {boolean} withDay  Also how each has moved in a day.
+ * @returns {Promise<Array<{rate: number, change: number | null} | null>>}
+ */
+export async function readRatios(ratios, withDay = true) {
   const contracts = ratios.flatMap((r) => pricesOf(r.pool))
   const [now, decimals, before] = await Promise.all([
     publicClient.multicall({ allowFailure: true, contracts }),
@@ -59,15 +64,14 @@ export async function readRatioPrices(ratios) {
       contracts: ratios.flatMap((r) => [r.a, r.b].map((t) => ({ address: t.address, abi: erc20, functionName: 'decimals' }))),
     }),
     // Not every node keeps yesterday. Without it there is a ratio and no change.
-    publicClient.getBlock()
+    withDay ? publicClient.getBlock()
       .then(dayAgo)
       .then((blockNumber) => publicClient.multicall({ allowFailure: true, contracts, blockNumber }))
-      .catch(() => []),
+      .catch(() => []) : [],
   ])
 
-  const out = new Map()
-  ratios.forEach((r, i) => {
-    const priced = ratioFrom({
+  return ratios.map((r, i) =>
+    ratioFrom({
       a: r.a.address,
       b: r.b.address,
       decimalsA: value(decimals[i * 2]),
@@ -75,8 +79,13 @@ export async function readRatioPrices(ratios) {
       now: rawPrice(now.slice(i * 3, i * 3 + 3)),
       before: rawPrice(before.slice(i * 3, i * 3 + 3)),
     })
-    if (priced) out.set(ratioKey(r.a, r.b), priced)
-  })
+  )
+}
+
+/** The same, to look up by `ratioKey`. */
+async function readRatioPrices(ratios) {
+  const prices = await readRatios(ratios)
+  const out = new Map(ratios.map((r, i) => [ratioKey(r.a, r.b), prices[i]]).filter(([, price]) => price))
   // Every pool silent at once is the node, not the pools.
   if (!out.size) throw new Error('The ratios could not be read')
   return out

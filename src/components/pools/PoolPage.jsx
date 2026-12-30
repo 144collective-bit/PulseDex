@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Layers, Scale, Search, X } from 'lucide-react'
+import { usePriceAlerts } from '../../hooks/usePriceAlerts'
 import { useRatioFavourites } from '../../hooks/useRatioFavourites'
 import { useTokenPools } from '../../hooks/useTokenPools'
 import { formatCryptoPrice } from '../../utils/formatters'
@@ -11,6 +12,7 @@ import Glow from './Glow'
 import PoolCompare from './PoolCompare'
 import PoolDetails from './PoolDetails'
 import { Exchange, PoolMark } from './PoolMark'
+import RatioAlerts from './RatioAlerts'
 import RatioBar from './RatioBar'
 import RatioFavourites from './RatioFavourites'
 import SwitchMoment from './SwitchMoment'
@@ -63,6 +65,9 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
   const { ratios, toggle: toggleSaved, reprice, full } = useRatioFavourites()
   const thisRatio = other ? ratioKey(subject, other) : null
   const pricedBy = other && !loading ? pricingPool(pools) : null
+  const { alerts: everyAlert, add: addAlert, remove: removeAlert, repeat: repeatAlert, reprice: repriceAlerts } = usePriceAlerts()
+  const ratioAlerts = useMemo(() => everyAlert.filter((a) => a.kind === 'ratio'), [everyAlert])
+  const [alerting, setAlerting] = useState(false)
   const [text, setText] = useState('')
   const [exchange, setExchange] = useState('')
   const [hideTiny, setHideTiny] = useState(true)
@@ -99,8 +104,10 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
   }, [arriving])
 
   useEffect(() => {
-    if (pricedBy) reprice(pairOf.a, pairOf.b, pricedBy)
-  }, [pricedBy, reprice, pairOf])
+    if (!pricedBy) return
+    reprice(pairOf.a, pairOf.b, pricedBy)
+    repriceAlerts(pairOf.a, pairOf.b, pricedBy)
+  }, [pricedBy, reprice, repriceAlerts, pairOf])
 
   const usd = Math.min(Number(size) || 0, 1e9)
   const asked = { side, usd }
@@ -210,8 +217,24 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
                     saved={ratios.some((r) => ratioKey(r.a, r.b) === thisRatio)}
                     canSave={Boolean(pricedBy)}
                     full={full}
+                    alertsOpen={alerting}
+                    alertsWaiting={ratioAlerts.filter((x) => !x.hitAt && ratioKey(x.a, x.b) === thisRatio).length}
+                    onAlerts={() => setAlerting(!alerting)}
                     onSave={() => toggleSaved({ a: pairOf.a, b: pairOf.b, pool: pricedBy })}
                     a={pairOf.a} b={pairOf.b} rate={pools[0]?.rate} loading={loading} onPick={setPicking} onSwap={() => setTokens({ a: pairOf.b, b: pairOf.a })} />
+                )}
+                {other && alerting && (
+                  <RatioAlerts
+                    key={`${subject.address}-${other.address}`}
+                    a={subject}
+                    b={other}
+                    pool={pricedBy}
+                    rate={byId(pricedBy)?.rate}
+                    alerts={ratioAlerts}
+                    onAdd={addAlert}
+                    onRemove={removeAlert}
+                    onRepeat={repeatAlert}
+                  />
                 )}
                 {(pools.length > 0 || !ratio) && (
                   <>
