@@ -1,5 +1,5 @@
-import { formatCryptoPrice, formatPercent } from './formatters'
-import { axisDate, cardStamp, chartPrice, drawableUrl, intervalName } from './shareCard'
+import { formatCryptoPrice, formatPercent } from './formatters.js'
+import { axisDate, cardStamp, chartPrice, drawableUrl, intervalName } from './shareCard.js'
 
 /** The share image: 16:9, as X and Telegram show it, at twice the size. */
 export const CARD = { width: 1200, height: 675, scale: 2 }
@@ -89,14 +89,14 @@ function write(ctx, text, x, y, { weight = 500, size = 16, color = TEXT, align =
   return ctx.measureText(text).width
 }
 
-function drawBackdrop(ctx, banner) {
-  const { width, height, scale } = CARD
+function drawBackdrop(ctx, banner, width, newCanvas) {
+  const { height, scale } = CARD
   ctx.fillStyle = INK
   ctx.fillRect(0, 0, width, height)
   ctx.globalAlpha = 0.24
   glow(ctx, 60, 700, 620, 0.68, '0, 229, 255')
   ctx.globalAlpha = 0.4
-  glow(ctx, 1176, -40, 760, 0.6, '139, 92, 246')
+  glow(ctx, width - 24, -40, 760, 0.6, '139, 92, 246')
   ctx.globalAlpha = 1
 
   if (!banner) {
@@ -109,9 +109,7 @@ function drawBackdrop(ctx, banner) {
 
   // Faded out on a sheet of its own, so what is under it is left alone.
   const deep = 330
-  const sheet = document.createElement('canvas')
-  sheet.width = width * scale
-  sheet.height = deep * scale
+  const sheet = newCanvas(width * scale, deep * scale)
   const art = sheet.getContext('2d')
   art.scale(scale, scale)
   const by = Math.max(width / banner.width, deep / banner.height)
@@ -129,32 +127,37 @@ function drawBackdrop(ctx, banner) {
   ctx.drawImage(sheet, 0, 0, width, deep)
 }
 
-function drawFrame(ctx) {
-  ctx.strokeStyle = gradient(ctx, [14, 14, 1186, 661], [
+function drawFrame(ctx, width) {
+  ctx.strokeStyle = gradient(ctx, [14, 14, width - 14, 661], [
     [0, CYAN], [0.32, 'rgba(0, 229, 255, 0.14)'], [0.66, 'rgba(139, 92, 246, 0.18)'], [1, VIOLET],
   ])
   ctx.lineWidth = 1.5
   ctx.beginPath()
-  ctx.roundRect(14.75, 14.75, CARD.width - 29.5, CARD.height - 29.5, 26)
+  ctx.roundRect(14.75, 14.75, width - 29.5, CARD.height - 29.5, 26)
   ctx.stroke()
 }
 
-function drawBrand(ctx, wordmark, at) {
-  const by = 54 / 685
+/** The mark, at `by` of the size it is drawn at in its file. */
+function drawMark(ctx, left, top, by) {
   ctx.save()
   ctx.beginPath()
-  MARK.forEach(([x, y]) => ctx.lineTo(EDGE + (x - 170) * by, 39 + (y - 235) * by))
+  MARK.forEach(([x, y]) => ctx.lineTo(left + (x - 170) * by, top + (y - 235) * by))
   ctx.strokeStyle = '#fff'
   ctx.lineWidth = 42 * by
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
   ctx.shadowColor = 'rgba(0, 229, 255, 0.9)'
-  ctx.shadowBlur = 18
+  ctx.shadowBlur = 228 * by
   ctx.stroke()
   ctx.restore()
+}
 
-  // The wordmark alone, without the address and rules beneath it.
-  if (wordmark) ctx.drawImage(wordmark, 0, 50, 1000, 100, 114, 48, 226, 22.6)
+/** The wordmark alone, without the address and rules beneath it. */
+const drawWordmark = (ctx, wordmark, x, y, wide) => ctx.drawImage(wordmark, 0, 50, 1000, 100, x, y, wide, wide / 10)
+
+function drawBrand(ctx, wordmark, at) {
+  drawMark(ctx, EDGE, 39, 54 / 685)
+  if (wordmark) drawWordmark(ctx, wordmark, 114, 48, 226)
   else write(ctx, 'PULSEDEX', 114, 68, { weight: 800, size: 26 })
   write(ctx, cardStamp(at), RIGHT, 65, { weight: 600, size: 15, color: SOFT, align: 'right' })
 }
@@ -361,15 +364,14 @@ function drawStats(ctx, { stats, buys, sells }) {
 }
 
 /**
- * Draw the image for a token, as it stands.
+ * Paint a token's image, as it stands, onto any canvas.
  *
+ * @param {CanvasRenderingContext2D} ctx  Already scaled.
  * @param {object} card
  * @param {string} card.symbol
  * @param {string} [card.name]
  * @param {number} card.priceUsd
  * @param {number|null} card.change24h
- * @param {string[]} card.logos     Where its logo might be, best first.
- * @param {string|null} card.banner
  * @param {object[]} card.candles   From cardCandles, with an optional volume.
  * @param {boolean} card.missing    The candles could not be fetched.
  * @param {'USD'|'PLS'} card.unit   What the candles are priced in.
@@ -377,7 +379,48 @@ function drawStats(ctx, { stats, buys, sells }) {
  * @param {[string, string][]} card.stats
  * @param {number} [card.buys]      Over 24 hours, with sells.
  * @param {number} [card.sells]
- * @returns {Promise<Blob>} A PNG.
+ * @param {{wordmark, logo, banner}} art  Loaded pictures, or null for each.
+ * @param {(w: number, h: number) => HTMLCanvasElement} newCanvas
+ * @param {number} [width]  Wider than the card leaves room on either side.
+ */
+export function paintShareCard(ctx, card, { wordmark, logo, banner }, newCanvas, width = CARD.width) {
+  drawBackdrop(ctx, banner, width, newCanvas)
+  drawFrame(ctx, width)
+  ctx.translate((width - CARD.width) / 2, 0)
+  drawBrand(ctx, wordmark, Date.now())
+  drawIdentity(ctx, card, logo)
+  drawChart(ctx, card)
+  drawStats(ctx, card)
+  if (card.candles.length) {
+    const priced = card.unit === 'PLS' ? ', priced in PLS' : ''
+    write(ctx, `${intervalName(card.seconds)}${priced}`, EDGE, 638, { size: 16, color: SOFT })
+  }
+  write(ctx, 'pulsedex.net', RIGHT, 638, { weight: 700, size: 16, align: 'right' })
+}
+
+/** The picture for a link to the site itself. See scripts/build-link-image.mjs. */
+export function paintSiteCard(ctx, wordmark, newCanvas, width) {
+  drawBackdrop(ctx, null, width, newCanvas)
+  drawFrame(ctx, width)
+  drawMark(ctx, width / 2 - 98, 128, 0.29)
+  drawWordmark(ctx, wordmark, (width - 760) / 2, 352, 760)
+  write(ctx, 'Live charts, trades and portfolios for PulseChain', width / 2, 500, { size: 30, color: '#b3c3da', align: 'center' })
+  write(ctx, 'pulsedex.net', width / 2, 610, { weight: 700, size: 24, align: 'center' })
+}
+
+function browserCanvas(width, height) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  return canvas
+}
+
+/**
+ * The image as a PNG, in the browser.
+ *
+ * @param {object} card  As above, with `logos`, where its logo might be, best
+ *                       first, and `banner`, an address or null.
+ * @returns {Promise<Blob>}
  */
 export async function drawShareCard(card) {
   const words = `${card.symbol}${card.name || ''}0123456789₀₁₂₃₄₅₆₇₈₉$`
@@ -389,23 +432,10 @@ export async function drawShareCard(card) {
     ...[500, 600, 700, 800].map((weight) => document.fonts.load(font(weight, 20), words).catch(() => null)),
   ])
 
-  const canvas = document.createElement('canvas')
-  canvas.width = CARD.width * CARD.scale
-  canvas.height = CARD.height * CARD.scale
+  const canvas = browserCanvas(CARD.width * CARD.scale, CARD.height * CARD.scale)
   const ctx = canvas.getContext('2d')
   ctx.scale(CARD.scale, CARD.scale)
-
-  drawBackdrop(ctx, banner)
-  drawFrame(ctx)
-  drawBrand(ctx, wordmark, Date.now())
-  drawIdentity(ctx, card, logo)
-  drawChart(ctx, card)
-  drawStats(ctx, card)
-  if (card.candles.length) {
-    const priced = card.unit === 'PLS' ? ', priced in PLS' : ''
-    write(ctx, `${intervalName(card.seconds)}${priced}`, EDGE, 638, { size: 16, color: SOFT })
-  }
-  write(ctx, 'pulsedex.net', RIGHT, 638, { weight: 700, size: 16, align: 'right' })
+  paintShareCard(ctx, card, { wordmark, logo, banner }, browserCanvas)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not save the image'))), 'image/png')

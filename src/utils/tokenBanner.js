@@ -1,4 +1,4 @@
-import { poolsOf } from './tokenMarket'
+import { poolsOf } from './tokenMarket.js'
 
 /** Only the host DexScreener serves uploaded artwork from. */
 function bannerUrl(value) {

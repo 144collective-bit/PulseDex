@@ -1,4 +1,4 @@
-import { formatCryptoPrice } from './formatters'
+import { formatCryptoPrice, formatUsd } from './formatters.js'
 
 /** The words, figures and sources behind a share image. Drawn by drawShareCard. */
 
@@ -7,9 +7,12 @@ export const MOST_BARS = 64
 
 const DEX_ART = /^https:\/\/cdn\.dexscreener\.com\/cms\/images\/([A-Za-z0-9_-]{8,80})(?:\?|$)/
 
+/** The id of a picture DexScreener holds, or null. */
+export const dexArtId = (url) => DEX_ART.exec(url || '')?.[1] ?? null
+
 /** DexScreener's artwork by way of our own origin; anything else as it is. */
 export function drawableUrl(url, size) {
-  const id = DEX_ART.exec(url || '')?.[1]
+  const id = dexArtId(url)
   return id ? `/api/art?id=${id}&size=${size}` : url
 }
 
@@ -18,6 +21,36 @@ export function cardCandles(candles) {
   return (candles || [])
     .filter((c) => c.time > 0 && [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0))
     .slice(-MOST_BARS)
+}
+
+/** A graduated token shows someone else's chart, so there is no choice to keep. */
+export const GRADUATED_SECONDS = 14_400
+
+/**
+ * Everything a launchpad token's image says, for the popup and for the picture
+ * a link to it unfurls into. Candles stay in PLS, as on the page.
+ */
+export function launchpadCard({ token, priceUsd, marketCap, market, holders, seconds, candles }) {
+  return {
+    symbol: token.symbol,
+    name: token.name,
+    priceUsd,
+    change24h: market?.changes.find(([label]) => label === '24h')?.[1] ?? null,
+    candles: cardCandles(candles).map((c) => ({ ...c, volume: c.buyVolume + c.sellVolume })),
+    missing: !candles,
+    unit: 'PLS',
+    seconds,
+    stats: [
+      ['Market cap', formatUsd(marketCap)],
+      ...(market
+        ? [['24h volume', formatUsd(market.volume24h)], ['Liquidity', formatUsd(market.liquidity)]]
+        : [['Total volume', formatUsd(token.volumeUsd)]]),
+      ...(holders ? [['Holders', holders.toLocaleString('en-US')]] : []),
+      ...(token.isLaunched ? [] : [['Bonding curve', `${(token.bondingProgress || 0).toFixed(1)}%`]]),
+    ],
+    buys: market?.buys,
+    sells: market?.sells,
+  }
 }
 
 /** "5 minute chart", from a candle's length in seconds. */
