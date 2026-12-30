@@ -18,7 +18,7 @@ function LeavingBubble({ url, anchor, onClose }) {
   const back = useRef(null)
   const title = useId()
   const [skip, setSkip] = useState(false)
-  const { host, rest } = addressOf(url)
+  const { scheme, host, rest } = addressOf(url)
 
   useLayoutEffect(() => {
     const el = dialog.current
@@ -71,7 +71,8 @@ function LeavingBubble({ url, anchor, onClose }) {
           <ShieldAlert size={16} aria-hidden="true" />
           You're leaving PulseDEX
         </p>
-        <p className="leaving-address"><b>{host}</b>{rest}</p>
+        <p className="leaving-address">{scheme}<b>{host}</b>{rest}</p>
+        {scheme && <p className="leaving-note">This link is not encrypted, so others on your network could change what you see.</p>}
         <p className="leaving-note">
           Added by the token's team, not checked by us. Never share your seed phrase, and read before you sign.
         </p>

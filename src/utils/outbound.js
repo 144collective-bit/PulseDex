@@ -3,19 +3,25 @@
 const STORE = 'pulsedex_trusted_links'
 const MOST_KEPT = 300
 
-/** Where a link really goes: the host, as the browser reads it, and the rest. */
+/**
+ * Where a link really goes: the host, as the browser reads it, and the rest.
+ *
+ * An unusual port is part of the host, since another one is another site.
+ * `scheme` is only there when the link is not encrypted.
+ */
 export function addressOf(url) {
-  const { hostname, pathname, search, hash } = new URL(url)
+  const { protocol, host, pathname, search, hash } = new URL(url)
   return {
-    host: hostname.replace(/^www\./, ''),
+    scheme: protocol === 'http:' ? 'http://' : '',
+    host: host.replace(/^www\./, ''),
     rest: `${pathname.replace(/\/+$/, '')}${search}${hash}`,
   }
 }
 
-/** The whole address: one Telegram group says nothing about the next. */
+/** The whole address: one Telegram group says nothing about the next, nor https about http. */
 const keyOf = (url) => {
-  const { host, rest } = addressOf(url)
-  return host + rest
+  const { scheme, host, rest } = addressOf(url)
+  return scheme + host + rest
 }
 
 function readTrusted() {
