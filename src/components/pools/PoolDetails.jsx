@@ -4,9 +4,9 @@ import { AlertTriangle, ArrowLeft, Check, Copy, ExternalLink, Scale } from 'luci
 import { getDatedCandles } from '../../services/geckoterminal'
 import { explorerAddressUrl } from '../../utils/explorer'
 import { formatAddress, formatCryptoPrice } from '../../utils/formatters'
-import { warningsFor } from '../../utils/poolCompare'
+import { ratioLine, warningsFor } from '../../utils/poolCompare'
 import Sparkline from '../Sparkline'
-import { ageText, amount, dollars, feeText, percent, sizeText, strain } from './format'
+import { ageText, amount, dollars, feeText, percent, plainSymbol, ratioText, sizeText, strain } from './format'
 import { Exchange, PoolMark } from './PoolMark'
 
 const RANGES = [
@@ -16,11 +16,17 @@ const RANGES = [
 /** Fewer trades than this is not a trend, and should not be drawn as one. */
 const MIN_POINTS = 8
 
-function PoolChart({ pool }) {
+function PoolChart({ pool, ratio }) {
   const [range, setRange] = useState(RANGES[0])
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['poolPreview', pool.id, pool.token.address, range.id],
-    queryFn: () => getDatedCandles(pool.pair.pairAddress, range.interval, { tokenAddress: pool.token.address }),
+    queryKey: ['poolPreview', pool.id, pool.token.address, range.id, ratio],
+    queryFn: async () => {
+      const priced = (token) => getDatedCandles(pool.pair.pairAddress, range.interval, { tokenAddress: token.address })
+      if (!ratio) return priced(pool.token)
+      // Both coins as this one pool prices them, so what is left is its ratio.
+      const [top, bottom] = await Promise.all([priced(pool.token), priced(pool.other)])
+      return { candles: ratioLine(top.candles, bottom.candles), at: Math.min(top.at, bottom.at) }
+    },
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: 1,
@@ -41,6 +47,8 @@ function PoolChart({ pool }) {
       old: data.at / 1000 - last > range.seconds,
     }
   }, [data, range])
+
+  const show = ratio ? ratioText : formatCryptoPrice
 
   return (
     <div className="pp-chart">
@@ -67,7 +75,7 @@ function PoolChart({ pool }) {
             values={line.values}
             positions={line.positions}
             tone={line.change < 0 ? 'down' : 'up'}
-            label={`Price over ${range.label}: ${percent(line.change)}`}
+            label={`${ratio ? 'Ratio' : 'Price'} over ${range.label}: ${percent(line.change)}`}
           />
         ) : (
           <p>
@@ -77,8 +85,8 @@ function PoolChart({ pool }) {
       </div>
       {line && (
         <div className="pp-chart-foot">
-          <span>Low {formatCryptoPrice(line.low)}</span>
-          <span>High {formatCryptoPrice(line.high)}</span>
+          <span>Low {show(line.low)}</span>
+          <span>High {show(line.high)}</span>
         </div>
       )}
     </div>
@@ -110,7 +118,7 @@ function Address({ pool }) {
 }
 
 /** Everything about one pool, before it is switched to. */
-export default function PoolDetails({ pool, trade, asked, measuring, isCurrent, comparing, canCompare, onCompare, onSelect, onBack }) {
+export default function PoolDetails({ pool, trade, asked, measuring, isCurrent, ratio = false, comparing, canCompare, onCompare, onSelect, onBack }) {
   const warnings = warningsFor(pool)
   const total = pool.buys + pool.sells
   const { side, usd } = asked
@@ -127,7 +135,7 @@ export default function PoolDetails({ pool, trade, asked, measuring, isCurrent, 
             <h3>{pool.token.symbol}/{pool.other.symbol}</h3>
             <Exchange pool={pool} />
           </div>
-          <b>{formatCryptoPrice(pool.price)}</b>
+          <b>{ratio ? ratioText(pool.rate) : formatCryptoPrice(pool.price)}{ratio && <small>{plainSymbol(pool.other)} for 1 {plainSymbol(pool.token)}</small>}</b>
         </header>
         {pool.ambiguous && <p className="pp-note">Paired with {pool.other.name}, {formatAddress(pool.other.address)}.</p>}
 
@@ -146,7 +154,7 @@ export default function PoolDetails({ pool, trade, asked, measuring, isCurrent, 
           </ul>
         )}
 
-        <PoolChart key={pool.id} pool={pool} />
+        <PoolChart key={`${pool.id}${ratio}`} pool={pool} ratio={ratio} />
 
         {!pool.step && (
           <div className="pp-trade">

@@ -45,6 +45,31 @@ export function mergePools(fresh, known) {
 export const holdsToken = (pair, address) =>
   Boolean(address) && [pair?.baseToken, pair?.quoteToken].some((t) => lower(t?.address) === lower(address))
 
+export const holdsBoth = (pair, a, b) => lower(a) !== lower(b) && holdsToken(pair, a) && holdsToken(pair, b)
+
+/** The coins a token shares pools with, the most money first. */
+export function partnersOf(pairs, address, most = 8) {
+  const byAddress = new Map()
+  for (const p of (pairs || []).filter((p) => holdsToken(p, address))) {
+    const other = lower(p.baseToken.address) === lower(address) ? p.quoteToken : p.baseToken
+    const id = lower(other.address)
+    const seen = byAddress.get(id) || { ...other, liquidityUsd: 0 }
+    byAddress.set(id, { ...seen, liquidityUsd: seen.liquidityUsd + number(p.liquidity?.usd) })
+  }
+  return [...byAddress.values()].sort((a, b) => b.liquidityUsd - a.liquidityUsd).slice(0, most)
+}
+
+/** One line divided by another, at the moments both have. */
+export function ratioLine(top, bottom) {
+  const under = new Map((bottom || []).filter((c) => c.close > 0).map((c) => [c.time, c.close]))
+  return (top || [])
+    .filter((c) => c.close > 0 && under.has(c.time))
+    .map((c) => {
+      const close = c.close / under.get(c.time)
+      return { time: c.time, close, high: close, low: close, volume: c.volume }
+    })
+}
+
 export function describePools(pairs, tokenAddress) {
   const pools = (pairs || []).filter((p) => p?.pairAddress && p.baseToken && p.quoteToken).map((pair) => {
     // A step of a longer route holds neither side of what is being compared.

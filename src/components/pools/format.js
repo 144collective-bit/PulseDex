@@ -1,5 +1,8 @@
-import { formatCompactCount, formatTimeAgo, formatUsd } from '../../utils/formatters'
+import { WPLS } from '../../config/dex'
+import { formatCompactCount, formatCryptoPrice, formatTimeAgo, formatUsd } from '../../utils/formatters'
 
+/** Pools hold wrapped PLS. To a reader it is PLS. */
+export const plainSymbol = (t) => (t?.address?.toLowerCase() === WPLS.toLowerCase() ? 'PLS' : t?.symbol)
 /** Below a dollar the exact figure says nothing that "under $1" does not. */
 export const dollars = (v) => (v > 0 && v < 1 ? 'Under $1' : formatUsd(v, 1))
 /** A size someone typed: $500, not $500.00. */
@@ -10,6 +13,8 @@ export const percent = (v, digits = 2) => {
   return `${n > 0 ? '+' : ''}${n.toFixed(Math.abs(n) >= 100 ? 0 : digits)}%`
 }
 export const feeText = (fee) => (fee === null || fee === undefined ? 'Not known' : `${+(fee * 100).toFixed(4)}%`)
+/** So many of one coin for one of another, written like a price without the dollar. */
+export const ratioText = (v) => (v > 0 ? formatCryptoPrice(v).replace('$', '') : '—')
 export const amount = (v) => formatCompactCount(v, 2)
 
 const UNITS = { s: 'second', m: 'minute', h: 'hour', d: 'day', mo: 'month' }

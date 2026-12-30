@@ -1,11 +1,11 @@
 import { ArrowLeft, X } from 'lucide-react'
 import { formatCryptoPrice } from '../../utils/formatters'
 import { warningsFor } from '../../utils/poolCompare'
-import { ageText, amount, dollars, feeText, percent, sizeText } from './format'
+import { ageText, amount, dollars, feeText, percent, plainSymbol, ratioText, sizeText } from './format'
 import { Exchange, PoolMark } from './PoolMark'
 
 /** Pools side by side, the best of each row marked where one is better. */
-export default function PoolCompare({ pools, trades, asked, isCurrent, onRemove, onSelect, onBack }) {
+export default function PoolCompare({ pools, trades, asked, isCurrent, ratio, onRemove, onSelect, onBack }) {
   const { side, usd } = asked
   const symbol = pools[0]?.token.symbol
   const trade = (p) => trades.get(p.id)
@@ -20,6 +20,7 @@ export default function PoolCompare({ pools, trades, asked, isCurrent, onRemove,
     },
     { name: 'That moves the price', show: (p) => (trade(p)?.filled ? percent(trade(p).move) : missing(p)), best: (p) => (trade(p)?.filled ? -Math.abs(trade(p).move) : null) },
     { name: 'Pool fee', show: (p) => feeText(trade(p)?.fee ?? p.fee), best: (p) => { const f = trade(p)?.fee ?? p.fee; return f === null ? null : -f } },
+    ...(ratio ? [{ name: `1 ${plainSymbol(pools[0]?.token)} is worth`, show: (p) => `${ratioText(p.rate)} ${plainSymbol(p.other)}` }] : []),
     { name: 'Price now', show: (p) => formatCryptoPrice(p.price) },
     { name: 'Liquidity', show: (p) => dollars(p.liquidity), best: (p) => p.liquidity },
     { name: '24h volume', show: (p) => dollars(p.volume), best: (p) => p.volume },

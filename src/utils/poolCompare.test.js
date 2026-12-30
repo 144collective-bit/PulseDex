@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classicPool, depthTo, tradeThrough } from './liquidityDepth'
-import { arrangePools, describePools, mergePools, pickPools, tryTrade, warningsFor } from './poolCompare'
+import { arrangePools, describePools, holdsBoth, mergePools, partnersOf, pickPools, ratioLine, tryTrade, warningsFor } from './poolCompare'
 
 const T = `0x${'a'.repeat(40)}`
 const token = { address: T, symbol: 'TKN', name: 'Token' }
@@ -107,5 +107,28 @@ describe('choosing between them', () => {
     expect(arrangePools(pools, { hideTiny: true, current: pools[2].pair.pairAddress }).hidden).toBe(0)
     expect(arrangePools(pools, { text: 'wpls 9MM' }).shown).toHaveLength(1)
     expect(arrangePools(pools, { exchange: 'PulseX' }).shown).toHaveLength(2)
+  })
+})
+
+describe('ratios', () => {
+  const token = (address, symbol) => ({ address, symbol })
+  const [A, B, C] = [token('0xAa', 'AAA'), token('0xBb', 'BBB'), token('0xCc', 'CCC')]
+  const pair = (id, baseToken, quoteToken, usd) => ({ pairAddress: id, baseToken, quoteToken, liquidity: { usd } })
+
+  it('knows a pool of the two whichever way round it is listed', () => {
+    expect(holdsBoth(pair('1', A, B), '0xaa', '0xBB')).toBe(true)
+    expect(holdsBoth(pair('1', B, A), '0xaa', '0xBB')).toBe(true)
+    expect(holdsBoth(pair('1', A, C), '0xaa', '0xBB')).toBe(false)
+    expect(holdsBoth(pair('1', A, B), '0xaa', '0xAA')).toBe(false)
+  })
+
+  it('lists what a token trades against, the most money first', () => {
+    const got = partnersOf([pair('1', A, B, 10), pair('2', C, A, 50), pair('3', B, A, 20), pair('4', B, C, 999)], '0xaa')
+    expect(got.map((p) => [p.symbol, p.liquidityUsd])).toEqual([['CCC', 50], ['BBB', 30]])
+  })
+
+  it('divides two lines only at the moments both have', () => {
+    const c = (time, close) => ({ time, close, volume: 1 })
+    expect(ratioLine([c(1, 10), c(2, 12), c(3, 9)], [c(1, 5), c(3, 3), c(4, 1)]).map((p) => [p.time, p.close])).toEqual([[1, 2], [3, 3]])
   })
 })

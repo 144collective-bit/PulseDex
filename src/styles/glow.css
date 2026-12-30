@@ -1,0 +1,44 @@
+/* A light travelling round an edge. The outer layer is a ring cut from the
+   box; the inner one turns behind it, so only a transform ever changes. */
+.glow {
+  --glow-a: #00e5ff;
+  --glow-b: #a78bfa;
+  position: absolute;
+  inset: -1px;
+  z-index: 3;
+  padding: 1.5px;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glow > i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(150%, 340px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    color-mix(in srgb, var(--glow-a) 26%, transparent) 0 8%,
+    var(--glow-a) 20%,
+    #fff 24%,
+    var(--glow-b) 29%,
+    color-mix(in srgb, var(--glow-b) 26%, transparent) 42% 58%,
+    var(--glow-b) 70%,
+    #fff 74%,
+    var(--glow-a) 79%,
+    color-mix(in srgb, var(--glow-a) 26%, transparent) 92%
+  );
+  animation: glow-turn 7s linear infinite;
+}
+.glow.is-green { --glow-a: #00ff9d; --glow-b: #00e5ff; }
+.glow.is-edge { --glow-b: #c26bff; inset: 0; padding: 2px; z-index: 5; }
+.glow.is-edge > i { animation-duration: 11s; }
+@keyframes glow-turn { to { rotate: 1turn; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .glow > i { animation: none; }
+}

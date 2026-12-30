@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { depthCandidates, fetchTokenPairs, readDepths } from '../services/poolDepth'
-import { describePools, holdsToken, mergePools } from '../utils/poolCompare'
+import { fetchRatioPairs } from '../services/ratioPools'
+import { describePools, holdsBoth, holdsToken, mergePools } from '../utils/poolCompare'
 
 /** More than the liquidity map reads: here every row wants its own answer. */
 const MOST_READ = 30
@@ -11,11 +12,14 @@ const MOST_READ = 30
  *
  * `known` is what the app already has, so the page opens with something on it.
  * With `fixed` those are the only pools wanted, and nothing more is looked up.
+ * With `partner`, only the pools it shares with that token: its address, and
+ * both symbols to search by.
  */
-export function useTokenPools(address, known, fixed = false) {
+export function useTokenPools(address, known, fixed = false, partner = null) {
+  const { address: other, names } = partner || {}
   const listing = useQuery({
-    queryKey: ['tokenPools', address?.toLowerCase()],
-    queryFn: () => fetchTokenPairs(address),
+    queryKey: other ? ['ratioPools', address?.toLowerCase(), other.toLowerCase()] : ['tokenPools', address?.toLowerCase()],
+    queryFn: () => (other ? fetchRatioPairs(address, other, names) : fetchTokenPairs(address)),
     enabled: Boolean(address) && !fixed,
     staleTime: 20_000,
     refetchInterval: 30_000,
@@ -23,8 +27,8 @@ export function useTokenPools(address, known, fixed = false) {
   })
 
   const pairs = useMemo(
-    () => (fixed ? known || [] : mergePools(listing.data, (known || []).filter((p) => holdsToken(p, address)))),
-    [fixed, known, listing.data, address]
+    () => (fixed ? known || [] : mergePools(listing.data, (known || []).filter((p) => (other ? holdsBoth(p, address, other) : holdsToken(p, address))))),
+    [fixed, known, listing.data, address, other]
   )
   const described = useMemo(() => describePools(pairs, address), [pairs, address])
 

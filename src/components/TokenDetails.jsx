@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import {
+  ArrowLeftRight,
   Copy,
   Check,
   ExternalLink,
@@ -19,6 +20,7 @@ import TokenLogo from './TokenLogo'
 import SwapPanel from './dex/SwapPanel'
 import VenueLinks from './dex/VenueLinks'
 import { holdsToken } from '../utils/poolCompare'
+import Glow from './pools/Glow'
 import PoolPage from './pools/PoolPage'
 import { NATIVE_PLS_PLACEHOLDER as NATIVE_PLS_ADDRESS } from '../config/dex'
 import { useUserProfile } from '../context/UserProfileContext'
@@ -29,6 +31,7 @@ import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
 import '../styles/chart-pro.css'
+import '../styles/token-panel.css'
 
 
 export default function TokenDetails({
@@ -47,7 +50,7 @@ export default function TokenDetails({
   const alertMenu = useDismissable()
   const { alerts } = usePriceAlerts(pair?.pairAddress)
   const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
-  const [choosingPool, setChoosingPool] = useState(false)
+  const [choosingPool, setChoosingPool] = useState(null) // 'all' or 'ratio'
   // A pool may list the token second. Choosing one must not change whose pools these are.
   const [chosen, setChosen] = useState(null)
   const poolsOf = chosen && chosen.pool === pair?.pairAddress ? chosen.token : pair?.baseToken
@@ -165,7 +168,7 @@ export default function TokenDetails({
 
 
   return (
-    <div className="dex-sidebar-card">
+    <div className="dex-sidebar-card tp-card">
       {/* Top Header Row with Logo, Name & Actions */}
       <div className="dex-header-bar">
         <div className="dex-header-left">
@@ -235,12 +238,18 @@ export default function TokenDetails({
           </div>
         </div>
 
-        <button type="button" className="pp-open" aria-haspopup="dialog" onClick={() => setChoosingPool(true)}>
-          <Layers size={15} aria-hidden="true" />
-          <span>Choose pool</span>
-          <em>{otherPools.length > 0 ? `${otherPools.length + 1} pools` : 'See all'}</em>
-          <ChevronRight size={15} aria-hidden="true" />
-        </button>
+        <div className="tp-ways">
+          <button type="button" className="pp-open" aria-haspopup="dialog" onClick={() => setChoosingPool('all')}>
+            <Glow />
+            <Layers size={15} aria-hidden="true" />
+            <span>Choose pool</span>
+            <em>{otherPools.length > 0 ? `${otherPools.length + 1} pools` : 'See all'}</em>
+            <ChevronRight size={15} aria-hidden="true" />
+          </button>
+          <button type="button" className="tp-ratio" aria-haspopup="dialog" title="Pick two tokens and see every pool that trades them" onClick={() => setChoosingPool('ratio')}>
+            <ArrowLeftRight size={15} aria-hidden="true" /> Ratio
+          </button>
+        </div>
 
         {/* Social / Info Buttons */}
         <div className="dex-social-links-row">
@@ -309,13 +318,13 @@ export default function TokenDetails({
       {/* 2-Column Price Grid */}
       <div className="dex-price-cards-grid">
         <div className="dex-metric-card">
-          <span className="dex-card-label">PRICE USD</span>
+          <span className="dex-card-label">Price in dollars</span>
           <span className="dex-card-value font-mono">
             {formatUsdPrice(pair.priceUsd)}
           </span>
         </div>
         <div className="dex-metric-card">
-          <span className="dex-card-label">PRICE</span>
+          <span className="dex-card-label">Price in {quote.symbol}</span>
           <span className="dex-card-value font-mono">
             {formatNativePrice(pair.priceNative, quote.symbol)}
           </span>
@@ -325,7 +334,7 @@ export default function TokenDetails({
       {/* 3-Column Metrics Grid (Liquidity, FDV, MktCap) */}
       <div className="dex-trio-metrics-grid">
         <div className="dex-metric-card">
-          <span className="dex-card-label">LIQUIDITY</span>
+          <span className="dex-card-label">Liquidity</span>
           <span className="dex-card-value font-mono">
             {pair.liquidity?.usd ? formatCompact(pair.liquidity.usd) : '—'}
           </span>
@@ -337,7 +346,7 @@ export default function TokenDetails({
           </span>
         </div>
         <div className="dex-metric-card">
-          <span className="dex-card-label has-dashed-border">MKT CAP</span>
+          <span className="dex-card-label has-dashed-border">Market cap</span>
           <span className="dex-card-value font-mono">
             {pair.marketCap || pair.fdv ? formatCompact(pair.marketCap || pair.fdv) : '—'}
           </span>
@@ -369,7 +378,7 @@ export default function TokenDetails({
         {/* Row 1: TXNS */}
         <div className="dex-activity-row">
           <div className="dex-act-main-col">
-            <span className="dex-act-label">TXNS</span>
+            <span className="dex-act-label">Trades</span>
             <span className="dex-act-main-num font-mono">
               {totalTxnsCount.toLocaleString()}
             </span>
@@ -377,13 +386,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUYS</span>
+                <span className="dex-act-label">Buys</span>
                 <span className="dex-act-sub-num font-mono">
                   {(currentTxns.buys || 0).toLocaleString()}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELLS</span>
+                <span className="dex-act-label">Sells</span>
                 <span className="dex-act-sub-num font-mono">
                   {(currentTxns.sells || 0).toLocaleString()}
                 </span>
@@ -406,7 +415,7 @@ export default function TokenDetails({
         {/* Row 2: VOLUME */}
         <div className="dex-activity-row">
           <div className="dex-act-main-col">
-            <span className="dex-act-label">VOLUME</span>
+            <span className="dex-act-label">Volume</span>
             <span className="dex-act-main-num font-mono">
               {formatCompact(totalVolume)}
             </span>
@@ -414,13 +423,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUY VOL</span>
+                <span className="dex-act-label">Bought</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(buyVolume)}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELL VOL</span>
+                <span className="dex-act-label">Sold</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(sellVolume)}
                 </span>
@@ -443,7 +452,7 @@ export default function TokenDetails({
         {/* Row 3: TRADERS */}
         <div className="dex-activity-row">
           <div className="dex-act-main-col">
-            <span className="dex-act-label has-dashed-border">TRADERS</span>
+            <span className="dex-act-label has-dashed-border">Traders</span>
             <span className="dex-act-main-num font-mono">
               {totalTraders.toLocaleString()}
             </span>
@@ -451,13 +460,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">BUYERS</span>
+                <span className="dex-act-label">Buyers</span>
                 <span className="dex-act-sub-num font-mono">
                   {buyersCount.toLocaleString()}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">SELLERS</span>
+                <span className="dex-act-label">Sellers</span>
                 <span className="dex-act-sub-num font-mono">
                   {sellersCount.toLocaleString()}
                 </span>
@@ -546,12 +555,13 @@ export default function TokenDetails({
           token={{ ...poolsOf, logo: poolsOf === pair.baseToken ? pair.info?.imageUrl : undefined }}
           known={[pair, ...otherPools]}
           current={pair.pairAddress}
-          onSelect={(p) => {
+          startRatio={choosingPool === 'ratio' ? (poolsOf === pair.baseToken || poolsOf?.address?.toLowerCase() === base.address?.toLowerCase() ? quote : base) : undefined}
+          onSelect={(p, of) => {
             triggerSound('click')
-            setChosen({ pool: p.pairAddress, token: poolsOf })
+            setChosen({ pool: p.pairAddress, token: of })
             onSelectPair?.(p)
           }}
-          onClose={() => setChoosingPool(false)}
+          onClose={() => setChoosingPool(null)}
         />
       )}
     </div>
