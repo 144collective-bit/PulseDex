@@ -10,7 +10,6 @@ import {
   Bell,
   MoreVertical,
   X,
-  Flame,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -33,6 +32,8 @@ import '../styles/dex.css'
 import '../styles/chart-pro.css'
 import '../styles/token-panel.css'
 
+
+const HOW_SPLIT = 'Worked out from the total volume and the number of buys and sells'
 
 export default function TokenDetails({
   pair,
@@ -147,15 +148,10 @@ export default function TokenDetails({
 
   const totalVolume = Number(pair.volume?.[activeKey] || 0)
   const buyRatio = totalTxnsCount > 0 ? currentTxns.buys / totalTxnsCount : 0.5
+  // The listing gives one volume for both sides. This shares it out by trade count.
   const buyVolume = totalVolume * buyRatio
   const sellVolume = totalVolume * (1 - buyRatio)
   const buyVolPercent = totalVolume > 0 ? (buyVolume / totalVolume) * 100 : 50
-
-  // Estimated traders / makers
-  const totalTraders = Math.round(totalTxnsCount * 0.45)
-  const buyersCount = Math.round(totalTraders * buyRatio)
-  const sellersCount = totalTraders - buyersCount
-  const buyersPercent = totalTraders > 0 ? (buyersCount / totalTraders) * 100 : 50
 
   // Social Links extraction
   const websites = pair.info?.websites || []
@@ -218,10 +214,6 @@ export default function TokenDetails({
           </button>
           <span className="dex-slash">/</span>
           <span className="dex-quote-sym">{quote.symbol}</span>
-          <span className="dex-rank-badge">
-            <Flame size={13} className="dex-flame-icon" />
-            <span>#1</span>
-          </span>
         </div>
 
         {/* Chain & DEX Breadcrumbs + Other Pools Button */}
@@ -373,7 +365,7 @@ export default function TokenDetails({
         })}
       </div>
 
-      {/* Activity Breakdown (TXNS, VOLUME, TRADERS) */}
+      {/* Activity Breakdown (TXNS, VOLUME) */}
       <div className="dex-activity-section">
         {/* Row 1: TXNS */}
         <div className="dex-activity-row">
@@ -423,13 +415,13 @@ export default function TokenDetails({
           <div className="dex-act-split-col">
             <div className="dex-act-split-header">
               <div className="dex-act-subgroup">
-                <span className="dex-act-label">Bought</span>
+                <span className="dex-act-label" title={HOW_SPLIT}>Estimated bought</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(buyVolume)}
                 </span>
               </div>
               <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">Sold</span>
+                <span className="dex-act-label" title={HOW_SPLIT}>Estimated sold</span>
                 <span className="dex-act-sub-num font-mono">
                   {formatCompact(sellVolume)}
                 </span>
@@ -449,42 +441,6 @@ export default function TokenDetails({
           </div>
         </div>
 
-        {/* Row 3: TRADERS */}
-        <div className="dex-activity-row">
-          <div className="dex-act-main-col">
-            <span className="dex-act-label has-dashed-border">Traders</span>
-            <span className="dex-act-main-num font-mono">
-              {totalTraders.toLocaleString()}
-            </span>
-          </div>
-          <div className="dex-act-split-col">
-            <div className="dex-act-split-header">
-              <div className="dex-act-subgroup">
-                <span className="dex-act-label">Buyers</span>
-                <span className="dex-act-sub-num font-mono">
-                  {buyersCount.toLocaleString()}
-                </span>
-              </div>
-              <div className="dex-act-subgroup text-right">
-                <span className="dex-act-label">Sellers</span>
-                <span className="dex-act-sub-num font-mono">
-                  {sellersCount.toLocaleString()}
-                </span>
-              </div>
-            </div>
-            {/* Split Progress Bar */}
-            <div className="dex-dual-progress-bar">
-              <div
-                className="dex-progress-segment dex-progress-buy"
-                style={{ width: `${buyersPercent}%` }}
-              ></div>
-              <div
-                className="dex-progress-segment dex-progress-sell"
-                style={{ width: `${100 - buyersPercent}%` }}
-              ></div>
-            </div>
-          </div>
-        </div>
       </div>
 
       {/* Action Buttons: Watchlist + Alerts */}
