@@ -14,6 +14,7 @@ import postsReport from './_routes/posts/report.js'
 import profile from './_routes/profile.js'
 import profileAvatar from './_routes/profile/avatar.js'
 import profileBanner from './_routes/profile/banner.js'
+import traders from './_routes/traders.js'
 import { FEATURES } from '../src/config/features.js'
 import { isRouteOff } from '../src/utils/socialGate.js'
 
@@ -74,6 +75,7 @@ const ROUTES = {
   profile,
   'profile/avatar': profileAvatar,
   'profile/banner': profileBanner,
+  traders,
 }
 
 /**

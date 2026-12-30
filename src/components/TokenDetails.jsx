@@ -26,6 +26,7 @@ import { useUserProfile } from '../context/UserProfileContext'
 import { formatCryptoPrice, safeExternalUrl } from '../utils/formatters'
 import { useDismissable } from '../hooks/useDismissable'
 import { usePriceAlerts } from '../hooks/usePriceAlerts'
+import { tradersIn, useTraders } from '../services/traders'
 import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
@@ -34,6 +35,8 @@ import '../styles/token-panel.css'
 
 
 const HOW_SPLIT = 'Worked out from the total volume and the number of buys and sells'
+const HOW_COUNTED = 'Different wallets that traded in this pool, counted on the blockchain. One that bought and sold is in both sides.'
+const NO_COUNT = 'The wallets could not be counted just now'
 
 export default function TokenDetails({
   pair,
@@ -49,6 +52,7 @@ export default function TokenDetails({
   const [timeframe, setTimeframe] = useState('24H') // '5M', '1H', '6H', '24H'
   const [showMoreSocials, setShowMoreSocials] = useState(false)
   const alertMenu = useDismissable()
+  const traderCounts = useTraders(pair?.pairAddress)
   const { alerts } = usePriceAlerts(pair?.pairAddress)
   const alertsWaiting = pair ? alerts.filter((a) => !a.hitAt).length : 0
   const [choosingPool, setChoosingPool] = useState(null) // 'all' or 'ratio'
@@ -152,6 +156,13 @@ export default function TokenDetails({
   const buyVolume = totalVolume * buyRatio
   const sellVolume = totalVolume * (1 - buyRatio)
   const buyVolPercent = totalVolume > 0 ? (buyVolume / totalVolume) * 100 : 50
+
+  // Wallets that signed a trade here, counted from the chain. No count is a dash.
+  const traders = tradersIn(traderCounts.data, activeKey, base.address)
+  const traderSides = traders ? traders.buyers + traders.sellers : 0
+  const buyersPercent = traderSides > 0 ? (traders.buyers / traderSides) * 100 : 50
+  const counting = traderCounts.isPending
+  const walletCount = (n) => (traders ? n.toLocaleString() : counting ? '…' : '—')
 
   // Social Links extraction
   const websites = pair.info?.websites || []
@@ -441,6 +452,33 @@ export default function TokenDetails({
           </div>
         </div>
 
+        {/* Row 3: TRADERS */}
+        {traderCounts.countable && (
+          <div className="dex-activity-row" aria-busy={counting}>
+            <div className="dex-act-main-col">
+              <span className="dex-act-label" title={HOW_COUNTED}>Traders</span>
+              <span className="dex-act-main-num font-mono" title={traders || counting ? undefined : NO_COUNT}>
+                {walletCount(traders?.wallets)}
+              </span>
+            </div>
+            <div className="dex-act-split-col">
+              <div className="dex-act-split-header">
+                <div className="dex-act-subgroup">
+                  <span className="dex-act-label" title={HOW_COUNTED}>Buyers</span>
+                  <span className="dex-act-sub-num font-mono">{walletCount(traders?.buyers)}</span>
+                </div>
+                <div className="dex-act-subgroup text-right">
+                  <span className="dex-act-label" title={HOW_COUNTED}>Sellers</span>
+                  <span className="dex-act-sub-num font-mono">{walletCount(traders?.sellers)}</span>
+                </div>
+              </div>
+              <div className={`dex-dual-progress-bar${traderSides ? '' : ' is-empty'}`}>
+                <div className="dex-progress-segment dex-progress-buy" style={{ width: `${buyersPercent}%` }}></div>
+                <div className="dex-progress-segment dex-progress-sell" style={{ width: `${100 - buyersPercent}%` }}></div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Action Buttons: Watchlist + Alerts */}
