@@ -324,14 +324,17 @@ export function deduplicatePairs(pairs) {
     if (!baseAddr && !baseSym) return
 
     const isCanonicalToken = ['WPLS', 'PLS', 'PLSX', 'HEX', 'INC', 'DAI', 'USDC', 'USDT', 'WETH', 'WBTC', 'HDRN'].includes(baseSym)
-    const tokenKey = isCanonicalToken ? baseSym : baseAddr
+    const tokenKey = isCanonicalToken ? baseSym : baseAddr || baseSym
 
     const isPulseX = (p.dexId || '').toLowerCase().includes('pulsex')
     const currentLiq = Number(p.liquidity?.usd || 0)
     const currentVol = Number(p.volume?.h24 || 0)
 
-    // Calculate pool score (favor PulseX official AMM and deep liquidity)
-    const score = (isPulseX ? 100000000 : 0) + currentLiq + (currentVol * 0.5)
+    // Calculate pool score (favor PulseX official AMM and deep liquidity).
+    // Copies of the core tokens are in the feed under the same names, so for
+    // those the real contract comes before any amount of depth.
+    const isReal = isCanonicalToken && getCorePulseRank(p) < 999
+    const score = (isReal ? 1e15 : 0) + (isPulseX ? 100000000 : 0) + currentLiq + (currentVol * 0.5)
 
     if (!uniqueTokens.has(tokenKey)) {
       uniqueTokens.set(tokenKey, { pair: p, score })

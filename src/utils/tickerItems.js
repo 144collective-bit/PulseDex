@@ -1,4 +1,4 @@
-import { isStablecoin } from '../services/dexscreener'
+import { deduplicatePairs, isStablecoin } from '../services/dexscreener'
 
 /**
  * What the trending bar shows, and what it calls each entry.
@@ -23,16 +23,6 @@ import { isStablecoin } from '../services/dexscreener'
 /** Entries in the bar. Fourteen fits the marquee without repeating too soon. */
 export const TICKER_LIMIT = 14
 
-/**
- * The pool a token is represented by is the caller's decision, not ours.
- *
- * `getTopPulsePairs` sorts by core rank and then by market score - volume,
- * liquidity, market cap and transaction count. Every pool of one token shares
- * a core rank, so within a token that sort is purely market score, and the
- * first one seen is already the deepest and most traded of them. Re-scoring
- * here would let the bar disagree with the sidebar and the board about which
- * pool is a token's real market, for no gain.
- */
 function tokenKey(pair) {
   const address = pair?.baseToken?.address?.toLowerCase().trim() || ''
   if (address) return address
@@ -63,7 +53,11 @@ function needsQuote(pair, symbol, symbolCounts) {
 }
 
 /**
- * One entry per token, highest-ranked pool each, capped at `limit`.
+ * One entry per token, in the feed's order, capped at `limit`.
+ *
+ * The pool is the one `deduplicatePairs` picks, as in the Pairs list, so the
+ * two show the same price. The first pool in the feed is not it: that order is
+ * by market score, and it once priced INC from a pool holding $58.
  *
  * Returns view models rather than pairs so the component stays a renderer:
  * `pair` is carried through for the click handler, the logo and the numbers.
@@ -71,17 +65,7 @@ function needsQuote(pair, symbol, symbolCounts) {
 export function selectTickerItems(pairs, limit = TICKER_LIMIT) {
   if (!Array.isArray(pairs) || limit <= 0) return []
 
-  const seen = new Map()
-  for (const pair of pairs) {
-    const key = tokenKey(pair)
-    // Nothing identifies this token, so it cannot be deduplicated against
-    // anything and would render as a bare "TOKEN". Drop it.
-    if (!key || seen.has(key)) continue
-    seen.set(key, pair)
-    if (seen.size >= limit) break
-  }
-
-  const selected = Array.from(seen.values())
+  const selected = deduplicatePairs(pairs).slice(0, limit)
 
   // Counted over the fourteen that actually appear: a clash further down the
   // feed is not a clash the reader can see.
