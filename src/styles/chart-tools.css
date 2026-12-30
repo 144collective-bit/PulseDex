@@ -37,13 +37,13 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  color: var(--pulse-green, #00ff9d);
+  color: var(--rising, #00ff9d);
   background: #fff;
   box-shadow: 0 0 0 2px currentColor, 0 0 12px 2px currentColor;
   opacity: 0;
   pointer-events: none;
 }
-.chart-live.is-down { color: #f43f5e; }
+.chart-live.is-down { color: var(--falling, #f43f5e); }
 .chart-live::after {
   content: '';
   position: absolute;

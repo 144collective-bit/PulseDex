@@ -23,39 +23,34 @@ import { DOWN, UP, createStudyPrimitive, rgb } from './studyPaint'
  * refresh, and rebuilding them for that would lose the reader's zoom.
  */
 
-const ACCENT = '#00e5ff'
-
-/** Which series constructor and options each chart type needs. */
+/** Which series constructor each chart type needs, and what never changes about it. */
 function priceSeriesSpec(type, priceFormat) {
   switch (type) {
     case 'bars':
-      return [BarSeries, { upColor: UP, downColor: DOWN, thinBars: false, priceFormat }]
+      return [BarSeries, { thinBars: false, priceFormat }]
     case 'line':
-      return [LineSeries, { color: ACCENT, lineWidth: 2, priceFormat }]
+      return [LineSeries, { lineWidth: 2, priceFormat }]
     case 'area':
-      return [
-        AreaSeries,
-        {
-          lineColor: ACCENT,
-          lineWidth: 2,
-          topColor: 'rgba(0,229,255,0.34)',
-          bottomColor: 'rgba(167,139,250,0.02)',
-          priceFormat,
-        },
-      ]
+      return [AreaSeries, { lineWidth: 2, priceFormat }]
     default:
-      return [
-        CandlestickSeries,
-        {
-          upColor: UP,
-          downColor: DOWN,
-          // No border: at this bar width a 1px border eats most of the body.
-          borderVisible: false,
-          wickUpColor: 'rgba(0,255,157,0.8)',
-          wickDownColor: 'rgba(244,63,94,0.8)',
-          priceFormat,
-        },
-      ]
+      // No border: at this bar width a 1px border eats most of the body.
+      return [CandlestickSeries, { borderVisible: false, priceFormat }]
+  }
+}
+
+const shade = (hex, strength) => `rgba(${rgb(hex)},${strength})`
+
+/** The price's own colours, which can change without the series being made again. */
+function priceLook(type, { up, down, line }) {
+  switch (type) {
+    case 'bars':
+      return { upColor: up, downColor: down }
+    case 'line':
+      return { color: line }
+    case 'area':
+      return { lineColor: line, topColor: shade(line, 0.34), bottomColor: shade(line, 0.02) }
+    default:
+      return { upColor: up, downColor: down, wickUpColor: shade(up, 0.8), wickDownColor: shade(down, 0.8) }
   }
 }
 
@@ -240,8 +235,6 @@ export function removeStudies(chart, { price, overlays, panes }) {
   chart.removeSeries(price)
 }
 
-const shade = (hex, strength) => `rgba(${rgb(hex)},${strength})`
-
 /**
  * MACD bars in four shades: which side of zero, and whether still going.
  *
@@ -368,6 +361,7 @@ const PAINT = {
  * Returns the figures each study has per bar, for the readouts.
  */
 export function feedStudies({ price, overlays, panes }, candles, settings, interval) {
+  price.applyOptions(priceLook(settings.type, studyColors('candles', settings)))
   price.setData(priceData(settings.type, candles))
 
   // Fewer candles than were asked for is a pool shown from its first trade.

@@ -15,8 +15,8 @@ import { FONT, glass } from './drawingPaint'
 import { priceView } from './drawingPrimitive'
 import { rgb } from './studyPaint'
 
-const GREEN = '0,255,157'
-const RED = '244,63,94'
+/** For words, which need to be paler than what they are about. */
+const pale = (hex) => `rgb(${rgb(hex).split(',').map((v) => Math.round(255 - (255 - v) * 0.64)).join(',')})`
 
 /** Moves worth putting a figure on, as a share of the price. */
 const STEPS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2]
@@ -90,7 +90,7 @@ function paintProfileLevels(ctx, { busiest, high, low }, colors, yAt, { width, h
   }
 }
 
-function paintDepth(ctx, depth, view, { width, height }) {
+function paintDepth(ctx, depth, sides, view, { width, height }) {
   const { segments, price } = depth
   const top = view.coordinateToPrice(0)
   const bottom = view.coordinateToPrice(height)
@@ -107,7 +107,7 @@ function paintDepth(ctx, depth, view, { width, height }) {
     if (y1 === null || y2 === null) continue
     const w = Math.max(1, (b.usd / peak) * full)
     const fade = ctx.createLinearGradient(width - w, 0, width, 0)
-    const c = b.side === 'support' ? GREEN : RED
+    const c = rgb(b.side === 'support' ? sides.up : sides.down)
     fade.addColorStop(0, `rgba(${c},0.12)`)
     fade.addColorStop(1, `rgba(${c},0.42)`)
     ctx.fillStyle = fade
@@ -133,13 +133,13 @@ function paintDepth(ctx, depth, view, { width, height }) {
       ctx.beginPath()
       ctx.roundRect(width - w - 14, y - 8, w + 10, 16, 4)
       ctx.fill()
-      ctx.fillStyle = sign > 0 ? '#ff8fa3' : '#5dffc0'
+      ctx.fillStyle = pale(sign > 0 ? sides.down : sides.up)
       ctx.fillText(text, width - 9, y + 0.5)
     }
   }
 }
 
-function paintTrades(ctx, marks, candles, xAt, yAt, { width, height }) {
+function paintTrades(ctx, marks, sides, candles, xAt, yAt, { width, height }) {
   const peak = Math.max(...marks.map((m) => m.usd))
   const labelled = new Set([...marks].sort((a, b) => b.usd - a.usd).slice(0, 5))
   ctx.font = `600 10px ${FONT}`
@@ -155,7 +155,8 @@ function paintTrades(ctx, marks, candles, xAt, yAt, { width, height }) {
     // By area, so twice the money looks like twice the mark.
     const r = 3 + Math.sqrt(m.usd / peak) * 7
     const y = Math.max(r + 2, Math.min(height - r - 2, edge + (buy ? r + 5 : -r - 5)))
-    const c = buy ? GREEN : RED
+    const side = buy ? sides.up : sides.down
+    const c = rgb(side)
     ctx.beginPath()
     ctx.arc(x, y, r, 0, Math.PI * 2)
     ctx.fillStyle = `rgba(${c},0.32)`
@@ -164,7 +165,7 @@ function paintTrades(ctx, marks, candles, xAt, yAt, { width, height }) {
     ctx.strokeStyle = `rgb(${c})`
     ctx.stroke()
     if (labelled.has(m)) {
-      ctx.fillStyle = buy ? '#5dffc0' : '#ff8fa3'
+      ctx.fillStyle = pale(side)
       ctx.fillText(m.usd >= 1000 ? formatUsd(m.usd, 1) : `$${Math.round(m.usd)}`, x, y + (buy ? r + 8 : -r - 8))
     }
   }
@@ -248,12 +249,12 @@ export function createLayersPrimitive(stateRef) {
   const behind = paintWith((ctx, state, { yAt, range, size }) => {
     const profile = profileOf(state, range)
     if (profile) paintProfile(ctx, profile, state.profileColors, yAt, size.width)
-    if (state.depth) paintDepth(ctx, state.depth, priceView(series, state.scale), size)
+    if (state.depth) paintDepth(ctx, state.depth, state.sides, priceView(series, state.scale), size)
   })
   const above = paintWith((ctx, state, { xAt, yAt, range, size }) => {
     const profile = profileOf(state, range)
     if (profile) paintProfileLevels(ctx, profile, state.profileColors, yAt, size)
-    if (state.marks?.length) paintTrades(ctx, state.marks, state.candles, xAt, yAt, size)
+    if (state.marks?.length) paintTrades(ctx, state.marks, state.sides, state.candles, xAt, yAt, size)
   })
 
   const shading = {

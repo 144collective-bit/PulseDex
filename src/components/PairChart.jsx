@@ -513,6 +513,7 @@ export default function PairChart({
   const onCandles = studies.filter((s) => s.pane === 0)
   const folded = settings.folded && onCandles.length >= FOLD_FROM
   const session = vwapAnchor(interval, settings.params.vwap.anchor)
+  const candleColors = studyColors('candles', settings)
   const legend = legendForCandle(active, {
     quote: usingOnchain ? quoteSymbol : null,
     format: asCap ? (v) => `$${formatCap(v)}` : null,
@@ -725,6 +726,7 @@ export default function PairChart({
       format,
       profile: settings.profile && !settings.hidden.includes('profile') ? settings.params.profile : null,
       profileColors: studyColors('profile', settings),
+      sides: studyColors('candles', settings),
       shaded: settings.type === 'candles',
       depth: segments?.length && lastPrice ? { segments, price: lastPrice } : null,
       marks: trades?.marks,
@@ -1029,7 +1031,7 @@ export default function PairChart({
           onRedo={draw.redo}
         />
 
-        <div className="pair-chart-stage">
+        <div className="pair-chart-stage" style={{ '--rising': candleColors.up, '--falling': candleColors.down }}>
         <div ref={containerRef} className="pair-chart-canvas" />
 
         {/* The latest price, beating. */}

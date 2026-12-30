@@ -1,5 +1,5 @@
 /**
- * What colours the indicators come in.
+ * What colours the candles and the indicators come in.
  *
  * A study's parts are painted by role rather than by colour, and a theme says
  * what each role looks like. Within any one study the parts have to be told
@@ -55,6 +55,8 @@ const SIDES = [ink('up', 'Uptrend', 'up'), ink('down', 'Downtrend', 'down')]
 
 /** The parts of each study that take a colour. `up` and `down` are its two sides. */
 export const STUDY_INKS = {
+  // Not a study, but coloured like one. The trades and liquidity drawn round them follow.
+  candles: [ink('up', 'Rising', 'up'), ink('down', 'Falling', 'down'), ink('line', 'Line and area charts', 'cyan')],
   ema: [line(null)],
   sma: [line(null)],
   bollinger: [ink('line', 'Bands', 'ice'), ink('middle', 'Middle', 'amber')],

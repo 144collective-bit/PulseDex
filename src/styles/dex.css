@@ -2178,8 +2178,8 @@
   font-weight: 700;
 }
 
-.pair-chart-legend .pcl-change.is-up { color: var(--pulse-green, #00ff9d); }
-.pair-chart-legend .pcl-change.is-down { color: var(--pulse-red, #f43f5e); }
+.pair-chart-legend .pcl-change.is-up { color: var(--rising, #00ff9d); }
+.pair-chart-legend .pcl-change.is-down { color: var(--falling, #f43f5e); }
 
 .pair-chart-legend .pcl-vol {
   color: var(--text-secondary, #94a3b8);

@@ -360,7 +360,7 @@ export function IndicatorMenu({ settings, onUpdate, onToggleMa, onTogglePane, on
       wide
     >
       <div className="cmp-studies">
-      <ThemePicker settings={settings} onUpdate={onUpdate} />
+      <ThemePicker settings={settings} onUpdate={onUpdate} onSetColor={onSetColor} />
       <p className="cmp-group">On the candles</p>
       {OVERLAYS.map((o) => row(o, settings[o.id], () => onUpdate({ [o.id]: !settings[o.id] })))}
       <p className="cmp-group">Exponential average</p>

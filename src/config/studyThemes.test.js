@@ -35,19 +35,20 @@ function apart(a, b, eye = 'usual') {
 }
 const pairs = (list) => list.flatMap((a, i) => list.slice(i + 1).map((b) => [a, b]))
 const studies = [...OVERLAYS, ...PANES].map((s) => s.id)
+const painted = ['candles', ...studies]
 
 describe('indicator themes', () => {
   it('have a colour for every part of every study', () => {
-    expect(Object.keys(STUDY_INKS).sort()).toEqual([...studies, 'ema', 'sma'].sort())
+    expect(Object.keys(STUDY_INKS).sort()).toEqual([...studies, 'candles', 'ema', 'sma'].sort())
     for (const theme of THEMES) {
-      for (const id of [...studies, 'ema20', 'sma200', 'ema37']) {
+      for (const id of [...painted, 'ema20', 'sma200', 'ema37']) {
         for (const c of Object.values(studyColors(id, { theme: theme.id }))) expect(c).toMatch(/^#[0-9a-f]{6}$/)
       }
     }
   })
   it('can all be seen on the chart', () => {
     for (const theme of THEMES) {
-      for (const id of [...studies, ...EMA_PERIODS.map((e) => `ema${e.period}`), ...SMA_PERIODS.map((e) => `sma${e.period}`)]) {
+      for (const id of [...painted, ...EMA_PERIODS.map((e) => `ema${e.period}`), ...SMA_PERIODS.map((e) => `sma${e.period}`)]) {
         for (const c of Object.values(studyColors(id, { theme: theme.id }))) {
           expect((light(c) + 0.05) / (light(BACKGROUND) + 0.05), `${theme.name} ${id} ${c}`).toBeGreaterThan(4.5)
         }
@@ -56,7 +57,7 @@ describe('indicator themes', () => {
   })
   it('keep the parts of a study apart', () => {
     for (const theme of THEMES) {
-      for (const id of studies) {
+      for (const id of painted) {
         for (const [a, b] of pairs(Object.values(studyColors(id, { theme: theme.id })))) {
           expect(apart(a, b), `${theme.name} ${id} ${a} ${b}`).toBeGreaterThan(10)
         }
@@ -64,7 +65,7 @@ describe('indicator themes', () => {
     }
   })
   it('keep them apart for colour-blind readers in the theme made for them', () => {
-    for (const id of studies) {
+    for (const id of painted) {
       for (const [a, b] of pairs(Object.values(studyColors(id, { theme: 'clear' })))) {
         for (const eye of ['protan', 'deutan']) expect(apart(a, b, eye), `${id} ${a} ${b} ${eye}`).toBeGreaterThan(8)
       }
@@ -89,5 +90,6 @@ describe('the reader’s own colours', () => {
   it('start out as they always were', () => {
     expect(studyColors('ema50', DEFAULT_CHART_SETTINGS).line).toBe('#a78bfa')
     expect(studyColors('supertrend', DEFAULT_CHART_SETTINGS)).toEqual({ up: '#00ff9d', down: '#f43f5e' })
+    expect(studyColors('candles', DEFAULT_CHART_SETTINGS)).toEqual({ up: '#00ff9d', down: '#f43f5e', line: '#00e5ff' })
   })
 })

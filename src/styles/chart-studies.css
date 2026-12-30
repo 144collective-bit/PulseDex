@@ -300,3 +300,30 @@
   .study-themes button { min-height: 52px; }
   .study-themes-note button { min-height: 32px; padding: 0 8px; }
 }
+
+.study-candles {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: calc(100% - 8px);
+  min-height: 32px;
+  margin: 5px 4px 0;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.045);
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.study-candles:hover { color: var(--text-primary); }
+.study-candles:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 1px; }
+.study-candles span { flex: 1; }
+.study-candles i { width: 8px; height: 16px; border-radius: 2px; }
+.study-candles svg { margin-left: 5px; }
+.study-candles[aria-expanded='true'] svg { rotate: 180deg; }
+.cmp-studies .study-candles + .study-colors { margin: 4px 10px 6px; }
+.study-candles + .study-colors .study-colors-title { display: none; }
+@media (max-width: 768px) { .study-candles { min-height: 42px; } }
