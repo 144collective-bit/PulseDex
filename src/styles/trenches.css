@@ -1445,8 +1445,8 @@
 /* ==========================================================================
    TOKEN DETAIL - upgraded
 
-   Treated as a product surface rather than a popup: a hero derived from the
-   token's own mark, framed panels around the price and the chart, and trade
+   Treated as a product surface rather than a popup: a hero for the
+   token, framed panels around the price and the chart, and trade
    rows at a size you can actually read while a feed is moving.
    ========================================================================== */
 
@@ -1462,24 +1462,6 @@
   flex-shrink: 0;
   overflow: hidden;
   background: linear-gradient(135deg, rgba(0, 229, 255, 0.1), rgba(217, 70, 239, 0.08));
-}
-
-.tm-hero-art {
-  position: absolute;
-  inset: -30%;
-  background-size: cover;
-  background-position: center;
-  /* Heavy blur because this is a small square logo stretched to a wide banner;
-     it reads as colour and movement, never as a legible image. */
-  filter: blur(38px) saturate(150%);
-  transform: scale(1.15);
-  opacity: 0.75;
-}
-
-.tm-hero-veil {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(11, 15, 24, 0.25) 0%, rgba(11, 15, 24, 0.92) 88%);
 }
 
 /* --- Header -------------------------------------------------------------- */
@@ -1518,24 +1500,6 @@
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--tr-hairline);
   border-radius: var(--radius-full);
-}
-
-.tm-social {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--tr-hairline);
-  border-radius: var(--radius-full);
-  transition: all 0.15s ease;
-}
-
-.tm-social:hover {
-  color: var(--pulse-cyan);
-  border-color: rgba(0, 229, 255, 0.35);
 }
 
 /* The headline price gets a frame of its own. */

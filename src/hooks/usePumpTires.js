@@ -54,6 +54,21 @@ export function useTokenDetail(address) {
   })
 }
 
+/**
+ * A graduated token's DexScreener listings: its market, links and banner. One
+ * still on the curve has no pool to be listed under, so it is not asked about.
+ */
+export function useTokenPairs(token) {
+  const address = token?.address
+  return useQuery({
+    queryKey: ['dexscreener', 'pairs', address],
+    queryFn: () => getPairsByTokens([address]),
+    enabled: Boolean(address && token.isLaunched),
+    refetchInterval: POLL_TOKENS,
+    staleTime: 15000,
+  })
+}
+
 /** OHLC candles for the detail chart. `interval` is in seconds. */
 export function useTokenCandles(address, interval = 300) {
   return useQuery({

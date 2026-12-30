@@ -1,6 +1,9 @@
-import { ArrowLeft, Loader2, SearchX, ExternalLink } from 'lucide-react'
+import { useEffect } from 'react'
+import { ArrowLeft, SearchX, ExternalLink } from 'lucide-react'
 import TrenchTokenModal from './TrenchTokenModal'
+import Glow from './pools/Glow'
 import { useTokenDetail } from '../hooks/usePumpTires'
+import { useTrenchWatchlist } from '../hooks/useTrenchWatchlist'
 
 /**
  * Full-page view of a token, reached at /token/<address>.
@@ -12,6 +15,18 @@ import { useTokenDetail } from '../hooks/usePumpTires'
  */
 export default function TokenPage({ address, plsPrice, onBack }) {
   const { data: token, isLoading, isError } = useTokenDetail(address)
+  const { isWatched, toggle } = useTrenchWatchlist()
+
+  // So a tab, a bookmark or a shared link says which token it is.
+  const title = token ? `${token.symbol} · ${token.name} | PulseDEX` : null
+  useEffect(() => {
+    if (!title) return undefined
+    const before = document.title
+    document.title = title
+    return () => {
+      document.title = before
+    }
+  }, [title])
 
   return (
     <div className="token-page">
@@ -21,8 +36,8 @@ export default function TokenPage({ address, plsPrice, onBack }) {
       </button>
 
       {isLoading && !token && (
-        <div className="token-page-state">
-          <Loader2 size={18} className="tch-spin" />
+        <div className="token-page-loading" role="status">
+          <span className="token-page-loading-mark"><Glow /></span>
           <span>Loading token…</span>
         </div>
       )}
@@ -68,8 +83,11 @@ export default function TokenPage({ address, plsPrice, onBack }) {
 
       {token && (
         <TrenchTokenModal
+          key={token.address}
           token={token}
           plsPrice={plsPrice}
+          isWatched={isWatched(token.address)}
+          onToggleWatch={toggle}
           onClose={onBack}
           variant="page"
         />
