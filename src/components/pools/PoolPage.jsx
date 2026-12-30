@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Layers, Scale, Search, X } from 'lucide-react'
+import { useRatioFavourites } from '../../hooks/useRatioFavourites'
 import { useTokenPools } from '../../hooks/useTokenPools'
 import { formatCryptoPrice } from '../../utils/formatters'
 import { arrangePools, pickPools, tryTrade, warningsFor } from '../../utils/poolCompare'
+import { pricingPool, ratioKey } from '../../utils/ratioFavourites'
 import TokenLogo from '../TokenLogo'
 import { amount, dollars, percent, plainSymbol, ratioText, sizeText, strain } from './format'
 import Glow from './Glow'
@@ -10,6 +12,7 @@ import PoolCompare from './PoolCompare'
 import PoolDetails from './PoolDetails'
 import { Exchange, PoolMark } from './PoolMark'
 import RatioBar from './RatioBar'
+import RatioFavourites from './RatioFavourites'
 import SwitchMoment from './SwitchMoment'
 import TokenPicker from './TokenPicker'
 import '../../styles/pools.css'
@@ -45,18 +48,21 @@ const inUse = (known, current, token) => {
  * @param {object[]} known   Pairs already at hand, to open with.
  * @param {boolean} fixed    Those are all of them; look no further.
  * @param {string} current   Address of the pool in use.
- * @param {object} startRatio  Open on the pools shared with this other token.
+ * @param {object} startRatio  Open on the pools two tokens share, as { a, b }.
  */
 export default function PoolPage({ token, known, fixed = false, title, current, startRatio, onSelect, onClose }) {
   const ref = useRef(null)
   // Two tokens, and the pools they share. Without it, every pool of one token.
-  const [pairOf, setPairOf] = useState(() => ({ a: token, b: startRatio || inUse(known, current, token) }))
+  const [pairOf, setPairOf] = useState(() => startRatio || { a: token, b: inUse(known, current, token) })
   const [ratio, setRatio] = useState(Boolean(startRatio))
   const [picking, setPicking] = useState(null)
   const subject = ratio ? pairOf.a : token
   const other = ratio ? pairOf.b : null
   const { pools: found, reference, loading, failed, retry, depths, measuring, unmeasured } = useTokenPools(subject.address, known, fixed, other && { address: other.address, names: `${subject.symbol} ${other.symbol}` })
   const pools = useMemo(() => (ratio && !other ? [] : found), [ratio, other, found])
+  const { ratios, toggle: toggleSaved, reprice, full } = useRatioFavourites()
+  const thisRatio = other ? ratioKey(subject, other) : null
+  const pricedBy = other && !loading ? pricingPool(pools) : null
   const [text, setText] = useState('')
   const [exchange, setExchange] = useState('')
   const [hideTiny, setHideTiny] = useState(true)
@@ -91,6 +97,10 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
     const timer = setTimeout(() => setArriving(false), 1100)
     return () => clearTimeout(timer)
   }, [arriving])
+
+  useEffect(() => {
+    if (pricedBy) reprice(pairOf.a, pairOf.b, pricedBy)
+  }, [pricedBy, reprice, pairOf])
 
   const usd = Math.min(Number(size) || 0, 1e9)
   const asked = { side, usd }
@@ -194,8 +204,14 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
                     <button type="button" aria-pressed={ratio} onClick={() => showRatio(true)}><ArrowLeftRight size={15} aria-hidden="true" /> Ratio</button>
                   </div>
                 )}
+                {ratio && <RatioFavourites ratios={ratios} current={thisRatio} onOpen={(r) => setTokens({ a: r.a, b: r.b })} />}
                 {ratio && (
-                  <RatioBar a={pairOf.a} b={pairOf.b} rate={pools[0]?.rate} loading={loading} onPick={setPicking} onSwap={() => setTokens({ a: pairOf.b, b: pairOf.a })} />
+                  <RatioBar
+                    saved={ratios.some((r) => ratioKey(r.a, r.b) === thisRatio)}
+                    canSave={Boolean(pricedBy)}
+                    full={full}
+                    onSave={() => toggleSaved({ a: pairOf.a, b: pairOf.b, pool: pricedBy })}
+                    a={pairOf.a} b={pairOf.b} rate={pools[0]?.rate} loading={loading} onPick={setPicking} onSwap={() => setTokens({ a: pairOf.b, b: pairOf.a })} />
                 )}
                 {(pools.length > 0 || !ratio) && (
                   <>
