@@ -398,16 +398,6 @@ export function paintShareCard(ctx, card, { wordmark, logo, banner }, newCanvas,
   write(ctx, 'pulsedex.net', RIGHT, 638, { weight: 700, size: 16, align: 'right' })
 }
 
-/** The picture for a link to the site itself. See scripts/build-link-image.mjs. */
-export function paintSiteCard(ctx, wordmark, newCanvas, width) {
-  drawBackdrop(ctx, null, width, newCanvas)
-  drawFrame(ctx, width)
-  drawMark(ctx, width / 2 - 98, 128, 0.29)
-  drawWordmark(ctx, wordmark, (width - 760) / 2, 352, 760)
-  write(ctx, 'Live charts, trades and portfolios for PulseChain', width / 2, 500, { size: 30, color: '#b3c3da', align: 'center' })
-  write(ctx, 'pulsedex.net', width / 2, 610, { weight: 700, size: 24, align: 'center' })
-}
-
 function browserCanvas(width, height) {
   const canvas = document.createElement('canvas')
   canvas.width = width
