@@ -474,23 +474,25 @@ export default function TrenchTokenModal({
 
           <SocialLinks links={links} />
 
-          <div className="tm-price-block">
-            <RollingFigure className="tm-price" text={formatCryptoPrice(priceUsd)} value={priceUsd} />
-            <div className="tm-price-foot">
-              <span className="tm-price-pls">{formatPlsAxis(price)} PLS</span>
-              {!market && changeWindows.map((w) => (
-                <ChangeChip key={w.label} label={w.label} value={w.value} />
-              ))}
+          <div className="tm-deal">
+            <div className="tm-price-block">
+              <RollingFigure className="tm-price" text={formatCryptoPrice(priceUsd)} value={priceUsd} />
+              <div className="tm-price-foot">
+                <span className="tm-price-pls">{formatPlsAxis(price)} PLS</span>
+                {!market && changeWindows.map((w) => (
+                  <ChangeChip key={w.label} label={w.label} value={w.value} />
+                ))}
+              </div>
             </div>
-          </div>
 
-          <TokenActions
-            token={live}
-            isWatched={isWatched}
-            onToggleWatch={onToggleWatch}
-            onShare={() => setSharing(true)}
-            onOutOfView={setActionsAway}
-          />
+            <TokenActions
+              token={live}
+              isWatched={isWatched}
+              onToggleWatch={onToggleWatch}
+              onShare={() => setSharing(true)}
+              onOutOfView={setActionsAway}
+            />
+          </div>
 
           {!isPage && (
             <button
@@ -502,18 +504,18 @@ export default function TrenchTokenModal({
               <X size={15} />
             </button>
           )}
-        </header>
 
-        {live.description && (
-          <div className="tm-description">
-            <p className={longStory && !storyOpen ? 'is-short' : ''}>{live.description}</p>
-            {longStory && (
-              <button type="button" onClick={() => setStoryOpen((v) => !v)} aria-expanded={storyOpen}>
-                {storyOpen ? 'Show less' : 'Read more'}
-              </button>
-            )}
-          </div>
-        )}
+          {live.description && (
+            <div className="tm-description">
+              <p className={longStory && !storyOpen ? 'is-short' : ''}>{live.description}</p>
+              {longStory && (
+                <button type="button" onClick={() => setStoryOpen((v) => !v)} aria-expanded={storyOpen}>
+                  {storyOpen ? 'Show less' : 'Read more'}
+                </button>
+              )}
+            </div>
+          )}
+        </header>
 
         {/* Where the current print sits between its all-time low and high. The
             curve only publishes a 5-minute change, so for most tokens this is
