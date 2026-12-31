@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
-import { Flame, Search, X } from 'lucide-react'
+import { ArrowDown, Flame, Search, X } from 'lucide-react'
 import TrenchColumn from './TrenchColumn'
 import TrenchTicker from './TrenchTicker'
 import TrenchActivityFeed from './TrenchActivityFeed'
@@ -21,6 +21,7 @@ import { formatUsd, formatCompactCount } from '../utils/formatters'
 import { applyBoardView } from '../utils/trenchBoard'
 import { assessTokens } from '../utils/trenchQuality'
 import { advanceSeen, countUnseen } from '../utils/unseen'
+import DeskMount from './desk/DeskMount'
 import '../styles/trenches.css'
 // After trenches.css, so the rules it deliberately restates win.
 import '../styles/trenches-controls.css'
@@ -48,13 +49,14 @@ const SWIPE_DISTANCE = 56
  *
  * Three columns (new / closest to graduating / graduated) plus a merged trade
  * tape and a DEX mover panel for tokens that have already migrated to PulseX.
- * All of it is read-only public data — no wallet or signing involved.
+ * The board is read-only public data. Trading lives in the desk below it.
  *
  * The previous curated link directory lives on in EcosystemDirectory.jsx and is
  * restored by setting FEATURES.trenchesLive to false.
  */
-export default function TrenchesView({ onOpenTokenPage }) {
+export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal }) {
   const [search, setSearch] = useState('')
+  const [phoneDesk, setPhoneDesk] = useState(false)
 
   /*
    * The header is desktop-only.
@@ -234,8 +236,28 @@ export default function TrenchesView({ onOpenTokenPage }) {
     return <EcosystemDirectory />
   }
 
+  /*
+   * Wide screens have the desk under the board. A phone's list keeps loading as
+   * it scrolls, so nothing under it is ever reached: there the button swaps one
+   * for the other instead.
+   */
+  const onPhoneDesk = narrow && phoneDesk
+  const toDesk = () => {
+    if (!narrow) return document.getElementById('trading-desk')?.scrollIntoView({ block: 'start' })
+    setPhoneDesk(!phoneDesk)
+    window.scrollTo(0, 0)
+  }
+  const jump = (
+    <button type="button" className="desk-jump" onClick={toDesk}>
+      {onPhoneDesk ? 'Back to the board' : 'Trading desk'}
+      {!narrow && <ArrowDown size={13} aria-hidden="true" />}
+    </button>
+  )
+
   return (
-    <div className="trenches-live-page">
+    <>
+    {narrow && jump}
+    <div className="trenches-live-page" hidden={onPhoneDesk}>
       {/* Header: identity, launchpad totals, search. Desktop only - see above. */}
       {!narrow && (
       <header className="trenches-live-head">
@@ -245,6 +267,7 @@ export default function TrenchesView({ onOpenTokenPage }) {
             <span>THE TRENCHES</span>
             <span className="trenches-live-tag">LIVE</span>
           </div>
+          {jump}
           <p className="tlh-sub">
             Bonding-curve launches on PulseChain, straight from the pump.tires feed.
           </p>
@@ -394,5 +417,7 @@ export default function TrenchesView({ onOpenTokenPage }) {
         />
       )}
     </div>
+    {(!narrow || phoneDesk) && <DeskMount onConnect={onOpenWalletModal} />}
+    </>
   )
 }

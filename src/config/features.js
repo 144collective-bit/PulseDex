@@ -76,6 +76,15 @@ export const FEATURES = {
    *  so this is off - two independent reasons nothing here can move funds. */
   dexSwapLive: false,
 
+  /** Signing trades on the Trenches trading desk.
+   *
+   *  Off until a real buy and a real sell have gone through it from a wallet.
+   *  Every trade it builds has been simulated against the live contracts, and
+   *  that is not the same thing. While it is off the desk still shows live
+   *  coins and quotes; `?desk=test` opens trading in one browser tab, which is
+   *  how that first trade gets made. */
+  deskTrading: false,
+
   /** The social section: chat rooms, the feed, posts, follows, notifications
    *  and the public /u/ profile pages.
    *
@@ -114,3 +123,21 @@ export const VISIBLE_TABS = [
 ]
 
 export const isTabVisible = (tab) => VISIBLE_TABS.includes(tab)
+
+/**
+ * Whether this tab was opened with `?desk=test`. Read once as the app starts,
+ * because the router rewrites the address soon after, and kept for the tab.
+ */
+function readDeskTest() {
+  try {
+    if (new URLSearchParams(window.location.search).get('desk') === 'test') {
+      window.sessionStorage.setItem('pulsedex:desk-test', '1')
+    }
+    return window.sessionStorage.getItem('pulsedex:desk-test') === '1'
+  } catch {
+    return false
+  }
+}
+
+export const DESK_TEST = readDeskTest()
+export const DESK_OPEN = FEATURES.deskTrading || DESK_TEST

@@ -539,7 +539,7 @@ function MainApp() {
         )}
 
         {activeTab === 'trenches' && (
-          <TrenchesView onSelectPairForChart={handleSelectPair} onOpenTokenPage={openToken} />
+          <TrenchesView onOpenTokenPage={openToken} onOpenWalletModal={() => setShowWalletModal(true)} />
         )}
 
         {FEATURES.social && activeTab === 'social' && (
