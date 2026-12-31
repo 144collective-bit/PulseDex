@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, brandAt, brandStops, drawnCloses, largeLogo, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, chartLogo, drawnCloses, largeLogo, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -127,5 +127,17 @@ describe('largeLogo', () => {
   it('leaves any other token its own', () => {
     expect(largeLogo({ id: 'pls', logoUrl: 'https://cdn.example/pls.png' })).toBe('https://cdn.example/pls.png')
     expect(largeLogo({ id: 'new' })).toBeUndefined()
+  })
+})
+
+describe('chartLogo', () => {
+  it('knows a core token by its contract, in any case', () => {
+    expect(chartLogo('0x2B591E99AFE9F32EAA6214F7B7629768C40EEB39')).toBe('/tokens/large/hex.webp')
+    expect(chartLogo('0xA1077a294dDE1B09bB078844df40758a5D0f9a27', 'https://cdn.example/pls.png')).toBe('https://cdn.example/pls.png')
+  })
+
+  it('gives any other token none, whatever picture it brings', () => {
+    expect(chartLogo('0x1111111111111111111111111111111111111111', 'https://cdn.example/hex.png')).toBeUndefined()
+    expect(chartLogo(undefined)).toBeUndefined()
   })
 })
