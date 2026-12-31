@@ -21,27 +21,35 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.2.1",
-    "@supabase/supabase-js": "^2.116.0",
-    "@tanstack/react-query": "^5.103.0",
-    "@walletconnect/ethereum-provider": "^2.25.0",
+    "@supabase/supabase-js": "^2.121.0",
+    "@tanstack/react-query": "^5.108.9",
+    "@walletconnect/ethereum-provider": "^2.26.2",
     "image-size": "^2.4.0",
-    "jose": "^6.2.12",
-    "lightweight-charts": "^5.2.1",
-    "lucide-react": "^1.46.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "react-grid-layout": "^2.2.4",
-    "viem": "^2.56.5",
-    "wagmi": "^3.7.7"
+    "jose": "^6.3.1",
+    "lightweight-charts": "^5.4.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-grid-layout": "^2.4.0",
+    "viem": "^2.58.15",
+    "wagmi": "^3.7.12"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.1",
-    "@vitest/coverage-v8": "^5.0.1",
-    "oxlint": "^1.83.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.99.0",
     "playwright-core": "1.63.0",
-    "vite": "^8.3.0",
-    "vitest": "^5.0.1"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "axios": "^1.22.0",
+    "es-toolkit": "^1.53.1",
+    "semver": "^7.8.6",
+    "viem": {
+      "ws": "^8.23.4"
+    }
   }
 }
