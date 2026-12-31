@@ -59,3 +59,9 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 3. Restructure `TrenchTokenModal.jsx`; import the styles it needs.
 4. `styles/token-hero.css`.
 5. Check desktop, phone, popup and reduced motion; lint, tests, build.
+
+## Logo behind the chart (added 31 December)
+
+The six core tokens have their logo faint behind the candles on their pair
+pages, as on Home's boxes but fainter. It is matched by contract, never by
+name, so a copycat token gets none. The header bar is unchanged.

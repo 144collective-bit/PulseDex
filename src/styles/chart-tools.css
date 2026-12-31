@@ -28,6 +28,21 @@
     linear-gradient(180deg, #0a101b, #06090f);
 }
 
+/* A core token's logo, faint behind the candles: a watermark, never a rival.
+   Clear of the price scale, and gone before the volume below. */
+.chart-emblem {
+  position: absolute;
+  top: 26px;
+  right: 86px;
+  width: min(61cqw, 440px);
+  height: min(68%, 440px);
+  background: center top / contain no-repeat;
+  opacity: 0.09;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 35%, transparent 96%);
+  mask: linear-gradient(#000 35%, transparent 96%);
+}
+
 /* The latest price. Its place is set from the chart's own scales. */
 .chart-live {
   position: absolute;

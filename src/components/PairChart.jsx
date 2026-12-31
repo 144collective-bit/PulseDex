@@ -34,6 +34,7 @@ import { createLayersPrimitive } from './chart/layersPrimitive'
 import { buildStudies, feedStudies, hideStudies, readStudies, removeStudies, sidesOf } from './chart/studies'
 import { vwapAnchor } from '../utils/indicators'
 import { studyState } from '../utils/studyState'
+import { chartLogo } from '../utils/homeMarket'
 import '../styles/chart-pro.css'
 import '../styles/chart-tools.css'
 import '../styles/chart-studies.css'
@@ -86,6 +87,7 @@ export default function PairChart({
   // On a phone, what the header would have held: see PhoneActions.
   phoneActions = null,
 }) {
+  const emblem = chartLogo(tokenAddress, pair?.info?.imageUrl)
   const containerRef = useRef(null)
   const readoutRef = useRef(null)
   const barRef = useRef(null)
@@ -1032,6 +1034,7 @@ export default function PairChart({
         />
 
         <div className="pair-chart-stage" style={{ '--rising': candleColors.up, '--falling': candleColors.down }}>
+        {emblem && <span className="chart-emblem" style={{ backgroundImage: `url("${emblem}")` }} aria-hidden="true" />}
         <div ref={containerRef} className="pair-chart-canvas" />
 
         {/* The latest price, beating. */}
