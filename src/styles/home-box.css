@@ -103,9 +103,30 @@ html:has(.hb[open]) { overflow: hidden; }
 .is-market .hb-main { grid-template-rows: 1fr; }
 .hb-block { min-width: 0; padding: 14px 16px 12px; background: rgba(4, 8, 16, 0.5); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05); }
 .hb-block.is-hero {
+  position: relative;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
+/* The token's logo behind its chart, as on its share image: clear at the top
+   right, gone before it can crowd the line. */
+.hb-emblem {
+  position: absolute;
+  top: -56px;
+  right: 24px;
+  width: 440px;
+  height: 440px;
+  object-fit: contain;
+  opacity: 0.22;
+  pointer-events: none;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), #000 42%, #000 66%, rgba(0, 0, 0, 0.5) 88%), linear-gradient(#000 38%, rgba(0, 0, 0, 0.4) 60%, transparent 92%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), #000 42%, #000 66%, rgba(0, 0, 0, 0.5) 88%), linear-gradient(#000 38%, rgba(0, 0, 0, 0.4) 60%, transparent 92%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  animation: hb-fade 0.7s 0.25s backwards;
+}
+.hb-block.is-hero > :not(.hb-emblem) { position: relative; }
 .hb-block-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; margin-bottom: 10px; }
 .hb-block-head h3 { margin: 0; font: 700 16px var(--font-sans); color: var(--text-primary); }
 .hb-segments { position: relative; display: grid; grid-template-columns: repeat(var(--count), 50px); padding: 3px; background: rgba(10, 17, 30, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; }
@@ -252,6 +273,7 @@ section.hb-rail { display: flex; flex-direction: column; }
   .hb-readings { justify-content: space-between; gap: 6px 14px; padding: 0 4px; }
   .hb-readings dd { font-size: 16px; }
   .hb-chart { height: 260px; }
+  .hb-emblem { top: -14px; right: -12px; width: 264px; height: 264px; }
   .hb-moves { gap: 7px; }
   .hb-move { padding: 10px 9px 12px; }
   .hb-move strong { font-size: 16px; }
