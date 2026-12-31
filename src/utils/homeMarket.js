@@ -137,18 +137,19 @@ export function aggregateSeries(loaded, hours = 24) {
 const MIN_POINTS = 8
 
 /**
- * A token's closes over the 24 hours before `now` (ms), or null when they say
- * too little to draw.
+ * A token's closes and the days they span, or null when they say too little to
+ * draw.
  *
  * A pool can quote a price all day and trade none of it; a line from that says
- * a market moved when nothing changed hands. Summed over the day, since one
- * quiet hour inside an active day is ordinary.
+ * a market moved when nothing changed hands. Summed over the whole line, since
+ * one quiet hour inside an active day is ordinary.
+ *
+ * @param {number} [from]  Leave out anything up to this time, in seconds.
  */
-export function dayCloses(candles, now) {
-  const from = now / 1000 - 24 * 3600
-  const day = (candles || []).filter((c) => c.time > from && Number.isFinite(c.close) && c.close > 0)
-  if (day.length < MIN_POINTS || !day.some((c) => c.volume > 0)) return null
-  return day.map((c) => c.close)
+export function drawnCloses(candles, from = 0) {
+  const kept = (candles || []).filter((c) => c.time > from && Number.isFinite(c.close) && c.close > 0)
+  if (kept.length < MIN_POINTS || !kept.some((c) => c.volume > 0)) return null
+  return { values: kept.map((c) => c.close), days: Math.max(1, Math.round((kept.at(-1).time - kept[0].time) / 86_400)) }
 }
 
 /** How many hours each bar of volume covers, by how far back it goes. */

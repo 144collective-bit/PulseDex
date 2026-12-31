@@ -79,7 +79,7 @@ export default function CoreAssetCard({ asset, glow = false, onOpenChart, onOpen
 
       <header className="cc-head">
         {/*
-          The last 24 hours, behind the identity block.
+          The recent weeks, behind the identity block.
 
           Placed here rather than under the price: the header is the one band
           of the card with empty space on its right, so the line gets a run of

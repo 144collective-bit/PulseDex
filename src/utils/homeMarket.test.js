@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, brandAt, brandStops, dayCloses, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, drawnCloses, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -63,13 +63,14 @@ describe('home history', () => {
     }
   })
 
-  it('draws only the last 24 hours, and only what traded', () => {
-    const now = 100 * HOUR * 1000
+  it('draws only what is recent enough, and only what traded', () => {
     const candles = (volume) => Array.from({ length: 100 }, (_, i) => ({ time: (i + 1) * HOUR, close: i + 1, volume }))
-    expect(dayCloses(candles(5), now)).toEqual(Array.from({ length: 24 }, (_, i) => i + 77))
-    expect(dayCloses(candles(0), now)).toBe(null)
-    expect(dayCloses(candles(5).slice(-5), now)).toBe(null)
-    expect(dayCloses(undefined, now)).toBe(null)
+    expect(drawnCloses(candles(5), 76 * HOUR)).toEqual({ values: Array.from({ length: 24 }, (_, i) => i + 77), days: 1 })
+    expect(drawnCloses(candles(5))).toMatchObject({ days: 4 })
+    expect(drawnCloses(candles(5)).values).toHaveLength(100)
+    expect(drawnCloses(candles(0))).toBe(null)
+    expect(drawnCloses(candles(5).slice(-5))).toBe(null)
+    expect(drawnCloses(undefined)).toBe(null)
   })
 
   it('adds volume up into whole bars, leaving out one cut short', () => {

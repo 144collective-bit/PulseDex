@@ -1,13 +1,14 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getPoolCandles } from '../services/geckoterminal'
-import { brandStops, dayCloses } from '../utils/homeMarket'
+import { brandStops, drawnCloses } from '../utils/homeMarket'
 import PulseLine from './home/PulseLine'
 import Sparkline from './Sparkline'
 
 /**
- * A core token's last 24 hours: a faint line behind its card's heading, or in
- * the Glow style a band of its own in the token's brand colours.
+ * A core token's price: every hour fetched, about 41 days, as a faint line
+ * behind its card's heading. In the Glow style, the last 24 hours in a band of
+ * their own, in the token's brand colours.
  *
  * The token's address matters more than it looks: the series comes back in the
  * pool's own orientation, and for a token that sits on the quote side that is
@@ -36,11 +37,11 @@ export default function TokenSparkline({ asset, glow }) {
     refetchOnWindowFocus: false,
     retry: 1,
   })
-  const values = useMemo(() => dayCloses(candles, dataUpdatedAt), [candles, dataUpdatedAt])
+  const line = useMemo(() => drawnCloses(candles, glow ? dataUpdatedAt / 1000 - 86_400 : 0), [candles, dataUpdatedAt, glow])
 
-  const label = `${symbol} price, last 24 hours`
+  const label = `${symbol} price, last ${glow || line?.days === 1 ? '24 hours' : `${line?.days} days`}`
 
-  if (!glow) return <Sparkline values={values} variant="backdrop" label={label} />
-  if (values) return <PulseLine values={values} stops={brandStops(id)} label={label} />
+  if (!glow) return <Sparkline values={line?.values} variant="backdrop" label={label} />
+  if (line) return <PulseLine values={line.values} stops={brandStops(id)} label={label} />
   return <p className="cc-no-line">{isPending && pairAddress ? '' : 'No 24 hour chart right now'}</p>
 }

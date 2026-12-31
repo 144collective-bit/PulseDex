@@ -38,4 +38,4 @@ The first glowing version changed the feel of the site too much, so it became a 
 - **Boxes** are plain dark panels in both. Glow draws the token's line in its brand colours with a faint light.
 - **Share images** keep the full neon: they are made to stand out in a feed.
 - **The switch** is in profile settings, and in the header on Home for people who are not signed in. It is kept for the device (`src/hooks/useHomeStyle.js`).
-- In both styles the 24 hour line covers 24 hours, and is left out when a token barely traded.
+- **Card lines:** Classic draws every hour fetched, about 41 days, and its label says how many. Glow draws the last 24 hours. Either is left out when the token barely traded in that time.
