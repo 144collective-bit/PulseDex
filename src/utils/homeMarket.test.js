@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, brandAt, brandStops, chartLogo, drawnCloses, largeLogo, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, chartLogo, coreBanner, drawnCloses, largeLogo, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { CORE_ASSETS } from '../config/coreAssets'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -139,5 +140,18 @@ describe('chartLogo', () => {
   it('gives any other token none, whatever picture it brings', () => {
     expect(chartLogo('0x1111111111111111111111111111111111111111', 'https://cdn.example/hex.png')).toBeUndefined()
     expect(chartLogo(undefined)).toBeUndefined()
+  })
+})
+
+describe('coreBanner', () => {
+  it('has a picture that ships for each core token without its own', () => {
+    const drawn = CORE_ASSETS.map((asset) => coreBanner(asset.address)).filter(Boolean)
+    expect(drawn).toHaveLength(5)
+    expect(drawn.every((path) => existsSync(`public${path}`))).toBe(true)
+  })
+
+  it('gives any other token none', () => {
+    expect(coreBanner('0x1111111111111111111111111111111111111111')).toBe(null)
+    expect(coreBanner(undefined)).toBe(null)
   })
 })

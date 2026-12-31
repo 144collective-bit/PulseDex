@@ -72,3 +72,7 @@ A project's own DexScreener banner sits as a 76px strip on one plate with the
 pair and exchange, edged in the site's cyan and violet. It is matched by
 contract, since copycats upload banners too. Its room is held while it loads.
 With none, or one that fails, the panel is as it was.
+
+PLS, PLSX, HEX, eHEX and INC have uploaded none, so they wear ones we drew, in
+`public/tokens/banners`: name on the left, logo on the right, in the token's
+colours. A project's own banner always comes first.

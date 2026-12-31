@@ -34,6 +34,7 @@ import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
 import '../styles/chart-pro.css'
 import { tokenBanner } from '../utils/tokenBanner'
+import { coreBanner } from '../utils/homeMarket'
 import '../styles/token-panel.css'
 
 
@@ -179,7 +180,7 @@ export default function TokenDetails({
 
   // By address, for the same reason. Its room is held while it loads, so
   // nothing below moves, and given back if it cannot be had.
-  const bannerUrl = tokenBanner([pair, ...allPairs], base.address)
+  const bannerUrl = tokenBanner([pair, ...allPairs], base.address) || coreBanner(base.address)
   const banner = art.failed === bannerUrl ? null : bannerUrl
 
   return (
