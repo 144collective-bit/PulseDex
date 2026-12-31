@@ -33,6 +33,7 @@ import FloatingMenu from './FloatingMenu'
 import PriceAlertPanel from './PriceAlertPanel'
 import '../styles/dex.css'
 import '../styles/chart-pro.css'
+import { tokenBanner } from '../utils/tokenBanner'
 import '../styles/token-panel.css'
 
 
@@ -54,6 +55,7 @@ export default function TokenDetails({
   const [copiedToken, setCopiedToken] = useState(false)
   const [timeframe, setTimeframe] = useState('24H') // '5M', '1H', '6H', '24H'
   const [showMoreSocials, setShowMoreSocials] = useState(false)
+  const [art, setArt] = useState({}) // the banner that has loaded, or failed to
   const alertMenu = useDismissable()
   const traderCounts = useTraders(pair?.pairAddress)
   const { alerts } = usePriceAlerts(pair?.pairAddress)
@@ -175,6 +177,11 @@ export default function TokenDetails({
   // would send people to somebody else's group.
   const links = tokenLinks({ address: base.address }, [pair])
 
+  // By address, for the same reason. Its room is held while it loads, so
+  // nothing below moves, and given back if it cannot be had.
+  const bannerUrl = tokenBanner([pair, ...allPairs], base.address)
+  const banner = art.failed === bannerUrl ? null : bannerUrl
+
   return (
     <div className="dex-sidebar-card tp-card">
       {/* Top Header Row with Logo, Name & Actions */}
@@ -211,6 +218,17 @@ export default function TokenDetails({
 
       {/* Main Token Subheader */}
       <div className="dex-token-intro">
+        <div className={`tp-plate ${banner ? 'has-art' : ''}`}>
+        {banner && (
+          <img
+            key={banner}
+            className={`tp-art ${art.ready === banner ? 'is-ready' : ''}`}
+            src={banner}
+            alt=""
+            onLoad={() => setArt({ ready: banner })}
+            onError={() => setArt({ failed: banner })}
+          />
+        )}
         <div className="dex-pair-headline">
           <span className="dex-base-sym">{base.symbol}</span>
           <button
@@ -240,6 +258,7 @@ export default function TokenDetails({
             <span>{pair.dexId ? (pair.dexId.charAt(0).toUpperCase() + pair.dexId.slice(1)) : 'PulseX'}</span>
             <span className="dex-version-chip">{pair.labels?.[0] || 'V1'}</span>
           </div>
+        </div>
         </div>
 
         <div className="tp-ways">

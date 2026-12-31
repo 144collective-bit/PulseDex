@@ -65,3 +65,10 @@ showcase (most dramatic, chart sits lower), or the current order restyled
 The six core tokens have their logo faint behind the candles on their pair
 pages, as on Home's boxes but fainter. It is matched by contract, never by
 name, so a copycat token gets none. The header bar is unchanged.
+
+## Banner in Token Info (added 31 December)
+
+A project's own DexScreener banner sits as a 76px strip on one plate with the
+pair and exchange, edged in the site's cyan and violet. It is matched by
+contract, since copycats upload banners too. Its room is held while it loads.
+With none, or one that fails, the panel is as it was.

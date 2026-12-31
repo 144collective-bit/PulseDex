@@ -17,6 +17,41 @@
 .tp-card .dex-logo-avatar { width: 38px; height: 38px; border: 2px solid transparent; background: linear-gradient(#080b11, #080b11) padding-box, conic-gradient(#00e5ff, #a78bfa, #00ff9d, #00e5ff) border-box; box-shadow: 0 0 18px rgba(0, 229, 255, 0.28); }
 .tp-card .dex-header-token-name { font-size: 18px; letter-spacing: 0; }
 
+/* A project's own banner, slim, on one plate with the pair it belongs to: a
+   hairline of the brand's light round it and a finer one between the two.
+   Without a banner the plate is not there, and the rows stand as they were. */
+.tp-plate { display: contents; }
+.tp-plate.has-art {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  width: 100%;
+  padding: 0 12px 9px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, #0c1322, #0b111d) padding-box,
+    linear-gradient(120deg, rgba(0, 229, 255, 0.5), rgba(148, 163, 184, 0.14) 38% 62%, rgba(167, 139, 250, 0.5)) border-box;
+  box-shadow: 0 0 24px rgba(0, 229, 255, 0.07);
+}
+.tp-art { flex: none; width: calc(100% + 24px); height: 76px; margin: 0 -12px 5px; object-fit: cover; opacity: 0; transition: opacity 0.5s; }
+.tp-art.is-ready { opacity: 0.92; }
+.tp-plate.has-art::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 77px;
+  background: linear-gradient(90deg, transparent, rgba(0, 229, 255, 0.75) 28%, rgba(167, 139, 250, 0.75) 72%, transparent) bottom / 100% 1px no-repeat, linear-gradient(transparent 62%, rgba(11, 17, 29, 0.6));
+  pointer-events: none;
+}
+#root .tp-plate.has-art :is(.dex-pair-headline, .dex-breadcrumbs-row) { min-width: 0; margin: 0; }
+#root .tp-plate.has-art .dex-pair-headline { font-size: 15px; }
+#root .tp-plate.has-art .dex-breadcrumbs-row { font-size: 11.5px; }
+
 .tp-ways { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; margin-top: 8px; }
 .tp-ways .pp-open { margin: 0; min-height: 46px; }
 .tp-ratio { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 15px; font: inherit; font-size: 13px; font-weight: 650; color: var(--text-primary); background: linear-gradient(#15142a, #15142a) padding-box, linear-gradient(120deg, rgba(167, 139, 250, 0.75), rgba(0, 229, 255, 0.4)) border-box; border: 1px solid transparent; border-radius: 12px; cursor: pointer; transition: box-shadow 0.2s; }
