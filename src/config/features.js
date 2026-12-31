@@ -85,6 +85,14 @@ export const FEATURES = {
    *  how that first trade gets made. */
   deskTrading: false,
 
+  /** Launching a coin on pump.tires from the /launch page.
+   *
+   *  Off until one real launch has gone through it. Off closes the server too:
+   *  api/_routes/launches.js then only listens to the wallets in
+   *  ADMIN_ADDRESSES, so `?launch=test` shows the button to anybody but only a
+   *  moderator can use it. */
+  launchpad: false,
+
   /** The social section: chat rooms, the feed, posts, follows, notifications
    *  and the public /u/ profile pages.
    *
@@ -125,19 +133,21 @@ export const VISIBLE_TABS = [
 export const isTabVisible = (tab) => VISIBLE_TABS.includes(tab)
 
 /**
- * Whether this tab was opened with `?desk=test`. Read once as the app starts,
- * because the router rewrites the address soon after, and kept for the tab.
+ * Whether this tab was opened with `?desk=test` or `?launch=test`. Read once as
+ * the app starts, because the router rewrites the address soon after, and kept
+ * for the tab.
  */
-function readDeskTest() {
+function readTest(name) {
+  const key = `pulsedex:${name}-test`
   try {
-    if (new URLSearchParams(window.location.search).get('desk') === 'test') {
-      window.sessionStorage.setItem('pulsedex:desk-test', '1')
-    }
-    return window.sessionStorage.getItem('pulsedex:desk-test') === '1'
+    if (new URLSearchParams(window.location.search).get(name) === 'test') window.sessionStorage.setItem(key, '1')
+    return window.sessionStorage.getItem(key) === '1'
   } catch {
     return false
   }
 }
 
-export const DESK_TEST = readDeskTest()
+export const DESK_TEST = readTest('desk')
 export const DESK_OPEN = FEATURES.deskTrading || DESK_TEST
+export const LAUNCH_TEST = readTest('launch')
+export const LAUNCH_OPEN = FEATURES.launchpad || LAUNCH_TEST

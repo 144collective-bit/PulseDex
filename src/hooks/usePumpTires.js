@@ -9,6 +9,7 @@ import {
   getGlobalActivity,
 } from '../services/pumptires'
 import { getPairsByTokens } from '../services/dexscreener'
+import { loadLaunches, withLaunch } from '../services/launchBook'
 import { POLL_TOKENS, POLL_ACTIVITY, POLL_PRICE } from '../config/pumptires'
 
 /**
@@ -35,7 +36,10 @@ export function usePlsPrice() {
 export function useTokenColumn(filter, search) {
   return useInfiniteQuery({
     queryKey: ['pumptires', 'column', filter, search || ''],
-    queryFn: ({ pageParam }) => getTokenList(filter, { cursor: pageParam, search }),
+    queryFn: async ({ pageParam }) => {
+      const [page, { hidden }] = await Promise.all([getTokenList(filter, { cursor: pageParam, search }), loadLaunches()])
+      return hidden.size ? { ...page, tokens: page.tokens.filter((t) => !hidden.has(t.address.toLowerCase())) } : page
+    },
     initialPageParam: undefined,
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
     refetchInterval: POLL_TOKENS,
@@ -47,7 +51,10 @@ export function useTokenColumn(filter, search) {
 export function useTokenDetail(address) {
   return useQuery({
     queryKey: ['pumptires', 'token', address],
-    queryFn: () => getTokenData(address),
+    queryFn: async () => {
+      const [token, book] = await Promise.all([getTokenData(address), loadLaunches()])
+      return withLaunch(token, book)
+    },
     enabled: Boolean(address),
     refetchInterval: POLL_TOKENS,
     staleTime: 15000,
@@ -132,7 +139,8 @@ export function useGraduatedMovers(limit = 30) {
   return useQuery({
     queryKey: ['pumptires', 'movers', limit],
     queryFn: async () => {
-      const { tokens } = await getTokenList('launch_timestamp', { limit })
+      const [page, { hidden }] = await Promise.all([getTokenList('launch_timestamp', { limit }), loadLaunches()])
+      const tokens = page.tokens.filter((t) => !hidden.has(t.address.toLowerCase()))
       const graduated = tokens.filter((t) => t.isLaunched && t.pairAddress)
       if (!graduated.length) return []
 

@@ -7,6 +7,7 @@ import candles from './_routes/candles.js'
 import follows from './_routes/follows.js'
 import notifications from './_routes/notifications.js'
 import health from './_routes/health.js'
+import launches from './_routes/launches.js'
 import libertyCoins from './_routes/liberty-coins.js'
 import chatBlock from './_routes/chat/block.js'
 import chatMessages from './_routes/chat/messages.js'
@@ -71,6 +72,7 @@ const ROUTES = {
   candles,
   follows,
   health,
+  launches,
   'liberty-coins': libertyCoins,
   'chat/block': chatBlock,
   'chat/messages': chatMessages,

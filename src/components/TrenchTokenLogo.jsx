@@ -6,6 +6,7 @@ import {
   avatarAccent,
 } from '../utils/tokenImage'
 import { safeExternalUrl } from '../utils/formatters'
+import { useLaunchBook } from '../services/launchBook'
 
 /**
  * Token avatar for the trenches board.
@@ -40,6 +41,9 @@ export default function TrenchTokenLogo({
   ipfsCandidates(cid).forEach((url) => {
     if (!candidates.includes(url)) candidates.push(url)
   })
+  // One launched here has its picture with us, and none on pump.tires.
+  const own = useLaunchBook().byAddress.get(address?.toLowerCase())?.imageUrl
+  if (own && !candidates.length) candidates.push(own)
   const dexImage = safeExternalUrl(fallbackUrl)
   if (dexImage && !candidates.includes(dexImage)) candidates.push(dexImage)
 

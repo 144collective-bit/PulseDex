@@ -1,3 +1,4 @@
+import { rateLimit } from '../_lib/guard.js'
 import { dexArtUrl, fetchPicture } from '../_lib/pictures.js'
 
 /**
@@ -14,6 +15,12 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
+  }
+
+  const limited = rateLimit(req, { key: 'art', limit: 120, windowMs: 60_000 })
+  if (!limited.ok) {
+    res.setHeader('Retry-After', String(limited.retryAfter))
+    return res.status(429).json({ error: 'Too many requests' })
   }
 
   const query = new URL(req.url, 'http://localhost').searchParams

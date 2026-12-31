@@ -1,0 +1,41 @@
+/* The launch page. Panels, chips and the button come from desk.css. */
+.launch-page { max-width: 1040px; margin: 0 auto; padding: 18px 14px 40px; }
+.launch-page header { margin: 14px 0 18px; }
+.launch-page h1 { margin: 0; font-size: 26px; }
+.launch-page header p { margin: 4px 0 0; color: var(--text-secondary); }
+.launch-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 12px; align-items: start; }
+/* The panels carry the desk's named places, which do not exist here. */
+.launch-grid > section { grid-area: auto; }
+.launch-form { display: grid; gap: 14px; }
+.launch-top { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; }
+.launch-top > div { display: grid; gap: 14px; align-content: start; }
+.launch-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.launch-picture { position: relative; display: grid; place-content: center; justify-items: center; gap: 8px; width: 148px; height: 148px; border: 1px dashed var(--lvl-line-lit); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-secondary); font-size: 12px; overflow: hidden; cursor: pointer; }
+.launch-picture:hover { border-color: var(--pulse-cyan); color: var(--text-primary); }
+.launch-picture.has-picture { border-style: solid; }
+.launch-picture img { width: 148px; height: 148px; object-fit: cover; }
+.launch-picture input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.launch-picture:focus-within { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+.launch-field label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); }
+.launch-field small { font-size: 12px; opacity: 0.8; }
+.launch-field :is(input, textarea), .launch-hide input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--lvl-line); border-radius: var(--radius-sm); background: var(--bg-input); color: var(--text-primary); font: 14px var(--font-sans); outline: none; resize: vertical; }
+.launch-field :is(input, textarea):focus, .launch-hide input:focus { border-color: var(--pulse-cyan); }
+.launch-field [aria-invalid='true'] { border-color: #ff7d92; }
+.launch-page .is-bad { margin: 6px 0 0; font-size: 12px; }
+.launch-page .desk-ticket .is-bad { margin: 0; }
+.launch-promise { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.5; color: var(--text-secondary); cursor: pointer; }
+.launch-promise input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--pulse-green); }
+.launch-grid > .launch-recent { grid-column: 1 / -1; }
+.launch-recent ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; margin-top: 10px; }
+.launch-recent li { display: flex; align-items: center; gap: 6px; }
+.launch-hide { display: flex; gap: 8px; max-width: 520px; margin-top: 12px; }
+.launch-page :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .launch-page { padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .launch-grid { grid-template-columns: minmax(0, 1fr); }
+  .launch-top { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
+  .launch-picture, .launch-picture img { width: 104px; height: 104px; }
+  .launch-picture { text-align: center; }
+  .launch-field :is(input, textarea), .launch-hide input { font-size: 16px; }
+}

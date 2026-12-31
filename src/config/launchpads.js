@@ -17,12 +17,17 @@ export const BLOCK_SECONDS = 10
 
 export const PUMP_CURVE = '0x6538A83a81d855B965983161AF6a83e616D16fD5'
 export const PUMP_ABI = parseAbi([
+  'function createToken(string name, string symbol) payable returns (address)',
   'function buyTokenExactIn(address token, uint256 minTokensOut) payable',
   'function sellToken(address token, uint256 tokensIn, uint256 minPlsOut)',
   // The second word is the fee, already taken out of the first.
   'function getBuyAmountOut(address token, uint256 plsIn) view returns (uint256 out, uint256 fee)',
   'function getSellAmountOut(address token, uint256 tokensIn) view returns (uint256 out, uint256 fee)',
 ])
+
+/** Logged when a coin is launched: its token, then its creator. */
+export const PUMP_CREATED = '0xc12630d761ddbf18b9530f31d91e67493535a2b635711bcff59fded8bf381cce'
+export const PUMP_FOR_SALE = 820_000_000
 
 /** PLSX.FUN runs one contract per coin its launches are bought with. */
 export const PLSXFUN_PADS = [
