@@ -52,12 +52,13 @@ export const tidy = (text) => text.replace(/(\.\d*?)0+([A-Z%]?)$/, '$1$2').repla
  * @param {{x, y, w, h}} box
  * @param {'line'|'bars'|'candles'} kind
  * @param {boolean} withVolume  Keep the foot of the box for volume.
+ * @param {number[]} [cover]    Prices the scale has to reach besides.
  */
-export function plot(data, box, kind, withVolume = false) {
+export function plot(data, box, kind, withVolume = false, cover = []) {
   const floor = box.y + box.h
   const foot = withVolume ? floor - box.h * 0.2 : floor
-  let high = Math.max(...data.map((d) => (kind === 'candles' ? d.high : d.close)))
-  let low = kind === 'bars' ? 0 : Math.min(...data.map((d) => (kind === 'candles' ? d.low : d.close)))
+  let high = Math.max(...data.map((d) => (kind === 'candles' ? d.high : d.close)), ...cover)
+  let low = kind === 'bars' ? 0 : Math.min(...data.map((d) => (kind === 'candles' ? d.low : d.close)), ...cover)
   if (high === low) {
     const lift = Math.abs(high) * 0.02 || 1
     high += lift
@@ -191,12 +192,12 @@ function paintBars(ctx, p, [from, to], size, progress, light) {
   })
 }
 
-function paintCandles(ctx, p, size, light) {
+function paintCandles(ctx, p, size, light, [rise, drop]) {
   const { data, xOf, yOf, slot } = p
   const wide = Math.min(16 * size, Math.max(1.5, slot * 0.62))
   data.forEach((d, i) => {
     const x = xOf(i)
-    const color = d.close >= d.open ? RISE : DROP
+    const color = d.close >= d.open ? rise : drop
     const top = yOf(Math.max(d.open, d.close))
     const tall = Math.max(2 * size, Math.abs(yOf(d.open) - yOf(d.close)))
     const r = Math.min(2.5 * size, tall / 2, wide / 2)
@@ -240,8 +241,9 @@ function paintVolume(ctx, p, size, progress) {
  * @param {boolean} [how.volume]
  * @param {number} [how.light]     1 is the full neon of a share image; less is
  *   a thinner, quieter line, and 0 has no glow at all.
+ * @param {string[]} [how.sides]   A rising and a falling candle.
  */
-export function paintPulse(ctx, p, colors, { size = 1, progress = 1, volume = false, light = 1 } = {}) {
+export function paintPulse(ctx, p, colors, { size = 1, progress = 1, volume = false, light = 1, sides = [RISE, DROP] } = {}) {
   const { box, kind } = p
   ctx.save()
   if (volume) {
@@ -257,7 +259,7 @@ export function paintPulse(ctx, p, colors, { size = 1, progress = 1, volume = fa
       ctx.rect(box.x - 30, box.y - 40, 30 + box.w * progress, box.h + 80)
       ctx.clip()
     }
-    if (kind === 'candles') paintCandles(ctx, p, size, light)
+    if (kind === 'candles') paintCandles(ctx, p, size, light, sides)
     else paintLine(ctx, p, colors, size, light)
   }
   ctx.restore()

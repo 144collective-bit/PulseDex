@@ -303,7 +303,9 @@ export function drawScale(ctx, p, label, { end, clearOf = null }) {
   }
 }
 
-function drawChart(ctx, { candles, unit, missing }) {
+function drawChart(ctx, card) {
+  const { candles, unit, missing } = card
+  if (card.paintChart && candles.length > 1) return card.paintChart(ctx, card)
   if (!candles.length) {
     write(ctx, missing ? 'Price history is not available right now' : 'No price history to chart yet', CARD.width / 2, 368, { weight: 600, size: 22, color: FAINT, align: 'center' })
     return
@@ -381,6 +383,7 @@ function drawStats(ctx, { stats, buys, sells }) {
  * @param {[string, string][]} card.stats
  * @param {number} [card.buys]      Over 24 hours, with sells.
  * @param {number} [card.sells]
+ * @param {Function} [card.paintChart]  Draws the chart instead, from (ctx, card).
  * @param {[number, string][]} [card.edge]  Its frame's colours, if its own.
  * @param {{wordmark, logo, banner, emblem}} art  Loaded pictures, or null for
  *                       each. The emblem is the logo again, for the backdrop.

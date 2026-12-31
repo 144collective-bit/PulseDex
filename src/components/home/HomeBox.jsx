@@ -5,7 +5,8 @@ import DetailBox from './DetailBox'
 import MarketDetail from './MarketDetail'
 import TokenDetail from './TokenDetail'
 
-const ShareDialog = lazy(() => loadWithRetry(() => import('../share/ShareDialog')))
+const CoreShare = lazy(() => loadWithRetry(() => import('../share/CoreShare')))
+const MarketShare = lazy(() => loadWithRetry(() => import('../share/MarketShare')))
 
 /**
  * What was pressed on the Home board, in better detail.
@@ -13,6 +14,7 @@ const ShareDialog = lazy(() => loadWithRetry(() => import('../share/ShareDialog'
  * @param {string} view  A token's id, or one of METRICS, as `kind:id`.
  */
 export default function HomeBox({ view, rows, closing, onView, onDismiss, onClosed, onOpenChart }) {
+  // The stretch of time its chart was on when Share was pressed.
   const [sharing, setSharing] = useState(null)
   const [kind, id] = view.split(':')
   const asset = kind === 'token' ? rows.find((r) => r.id === id) : null
@@ -34,7 +36,9 @@ export default function HomeBox({ view, rows, closing, onView, onDismiss, onClos
       </DetailBox>
       {sharing && (
         <Suspense fallback={null}>
-          <ShareDialog {...sharing} onClose={() => setSharing(null)} />
+          {asset
+            ? <CoreShare asset={asset} from={sharing} onClose={() => setSharing(null)} />
+            : <MarketShare id={id} rows={rows} from={sharing} onClose={() => setSharing(null)} />}
         </Suspense>
       )}
     </>

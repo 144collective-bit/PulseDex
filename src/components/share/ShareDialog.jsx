@@ -13,18 +13,27 @@ const canShareImage = (file) =>
 
 const copyImage = (blob) => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
 
+/** Said while a card is up without its chart, which joins it if it comes. */
+export const RETRYING = 'The price history is slow to arrive. Still trying.'
+
 /**
  * The finished image, and the ways to send it.
  *
  * @param {object|null} card  What to draw, or null while it is still loading.
- *                            Drawn once: it is a snapshot, not a live view.
+ *                            Drawn once each: a snapshot, not a live view.
+ * @param {React.ReactNode} [options]  What can be changed about it.
+ * @param {string} [hint]     Something to know about the picture.
  * @param {string} [title]    The heading.
  * @param {string} url        The page the post should lead back to.
  */
-export default function ShareDialog({ card, url, title = 'Share this chart', onClose }) {
+export default function ShareDialog({ card, url, title = 'Share this chart', options, hint = '', onClose }) {
   const dialog = useRef(null)
-  const [image, setImage] = useState(null)
-  const [failed, setFailed] = useState(false)
+  const [made, setMade] = useState(null)
+  // The card that could not be drawn, so that choosing another tries again.
+  const [broken, setBroken] = useState(null)
+  // Until the next one is drawn the last stays in view, but cannot be sent.
+  const image = card && made?.card === card ? made : null
+  const failed = Boolean(card) && broken === card
   // What the last press did: which button, and what to say about it.
   const [done, setDone] = useState({ id: null, note: '' })
 
@@ -40,9 +49,9 @@ export default function ShareDialog({ card, url, title = 'Share this chart', onC
       .then((blob) => {
         if (!current) return
         src = URL.createObjectURL(blob)
-        setImage({ blob, src, file: new File([blob], fileName(card.symbol), { type: 'image/png' }) })
+        setMade({ card, blob, src, file: new File([blob], fileName(card.symbol), { type: 'image/png' }) })
       })
-      .catch(() => current && setFailed(true))
+      .catch(() => current && setBroken(card))
     return () => {
       current = false
       if (src) URL.revokeObjectURL(src)
@@ -116,11 +125,13 @@ export default function ShareDialog({ card, url, title = 'Share this chart', onC
           </button>
         </header>
 
+        {options && <div className="share-options">{options}</div>}
+
         <div className={`share-frame ${image ? 'is-ready' : ''}`} aria-busy={!image && !failed}>
-          {image && <img src={image.src} alt={text} width={1200} height={675} />}
-          {!image && (
+          {made && !failed && <img src={made.src} alt={text} width={1200} height={675} />}
+          {(!made || failed) && (
             <p role="status">
-              {failed ? 'The image could not be made. Close this and try again.' : 'Making your image'}
+              {failed ? 'The image could not be made. Try again in a moment.' : 'Making your image'}
             </p>
           )}
         </div>
@@ -156,7 +167,7 @@ export default function ShareDialog({ card, url, title = 'Share this chart', onC
             {mark('link', <Link2 size={17} aria-hidden="true" />)}Copy link
           </button>
         </div>
-        <p className="share-note" role="status">{done.note}</p>
+        <p className="share-note" role="status">{done.note || hint}</p>
       </div>
     </dialog>
   )

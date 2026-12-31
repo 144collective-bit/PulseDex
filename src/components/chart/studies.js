@@ -11,7 +11,7 @@ import {
   adx, atr, bollinger, cci, ema, ichimoku, macd, mfi, obv, parabolicSar, rsi, sma, smaOf, stochastic, supertrend,
   vwap, vwapAnchor, williamsR,
 } from '../../utils/indicators'
-import { formatCap, formatVolumeAxis } from '../../utils/chartFormat'
+import { formatCap, formatPrice, formatVolumeAxis } from '../../utils/chartFormat'
 import { crossings, flips, studyState } from '../../utils/studyState'
 import { DOWN, UP, createStudyPrimitive, rgb } from './studyPaint'
 
@@ -315,6 +315,51 @@ const FIGURES = {
   atr: (c, p) => [atr(c, p.length)],
 }
 
+/** Fewer candles than were asked for is a pool shown from its first trade. */
+const isWhole = (candles, interval) => interval !== '1d' && candles.length < 900
+
+const PRINT = { price: formatPrice, count: formatCap }
+
+/**
+ * Every study in sight as plain points, for a picture that has no chart to
+ * hold them. Volume is left out: a share card has its own.
+ */
+export function studyShapes(candles, settings, interval) {
+  const whole = isWhole(candles, interval)
+  const shape = (id, kind, looks, { period, spec = null, label } = {}) => {
+    const inks = studyColors(id, settings)
+    const lines = FIGURES[kind](candles, settings.params[kind], { period, interval, whole, inks })
+    return {
+      id, kind, label, inks,
+      bands: spec?.bands,
+      cloud: lines.cloud,
+      lines: looks.map((look, i) => ({
+        points: id === 'supertrend' ? breakAtFlips(lines[i]) : lines[i],
+        color: inks[look.ink],
+        width: look.lineWidth || 1.5,
+        dashed: Boolean(look.lineStyle),
+        bars: look.kind === HISTOGRAM,
+        dots: Boolean(look.pointMarkersVisible),
+        print: PRINT[look.format] || plain,
+      })),
+    }
+  }
+  const named = (id) => ({ label: studyLabel(id, settings, { short: true }) })
+  const seen = (id) => !settings.hidden.includes(id)
+  return {
+    overlays: [
+      ...['ema', 'sma'].flatMap((kind) => settings[kind].filter((period) => seen(`${kind}${period}`)).map((period) =>
+        shape(`${kind}${period}`, kind, [{ ink: 'line' }], { period, label: `${kind.toUpperCase()} ${period}` }))),
+      ...OVERLAYS.filter((o) => settings[o.id] && OVERLAY_LINES[o.id] && seen(o.id)).map((o) => shape(o.id, o.id, OVERLAY_LINES[o.id], named(o.id))),
+    ],
+    // Worked out from what the picture shows, so its settings are all it needs.
+    profile: settings.profile && seen('profile')
+      ? { ...named('profile'), ...settings.params.profile, inks: studyColors('profile', settings) } : null,
+    panes: PANES.filter((p) => p.id !== 'volume' && settings.panes[p.id] && seen(p.id))
+      .map((spec) => shape(spec.id, spec.id, PANE_LINES[spec.id], { spec, ...named(spec.id) })),
+  }
+}
+
 /** Solid again for text, where a bar's own tint is too faint to read. */
 const inkOf = (color) => color?.replace(/^(rgba\([^)]*,)[\d.]+\)$/, '$11)')
 
@@ -364,8 +409,7 @@ export function feedStudies({ price, overlays, panes }, candles, settings, inter
   price.applyOptions(priceLook(settings.type, studyColors('candles', settings)))
   price.setData(priceData(settings.type, candles))
 
-  // Fewer candles than were asked for is a pool shown from its first trade.
-  const whole = interval !== '1d' && candles.length < 900
+  const whole = isWhole(candles, interval)
   const bar = new Map(candles.map((c, i) => [c.time, i]))
   const readings = []
 
