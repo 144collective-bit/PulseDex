@@ -35,8 +35,11 @@ function Stat({ label, value, accent = false }) {
  * market figures, then the day's order flow. Each block is a separate band so
  * the eye can stop at the level it needs instead of scanning fifteen numbers of
  * equal weight.
+ *
+ * The Glow style gives the day's line a band of its own, and leaves supply,
+ * burned and trades to the box the card opens.
  */
-export default function CoreAssetCard({ asset, onOpenChart }) {
+export default function CoreAssetCard({ asset, glow = false, onOpenChart, onOpen }) {
   const [copied, setCopied] = useState(false)
 
   const change = asset.change24h
@@ -68,13 +71,15 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
   }
 
   return (
-    <article className={`core-card ${trend}`}>
+    <article className={`core-card ${trend}`} data-box={`token:${asset.id}`}>
+      {/* The whole card opens its box; the two small buttons sit above this. */}
+      <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`Open ${asset.symbol} details`} onClick={() => onOpen?.(`token:${asset.id}`)} />
       {/* Direction accent along the top edge */}
       <span className="cc-accent" aria-hidden="true" />
 
       <header className="cc-head">
         {/*
-          The last 24 hours, behind the identity block.
+          The recent weeks, behind the identity block.
 
           Placed here rather than under the price: the header is the one band
           of the card with empty space on its right, so the line gets a run of
@@ -82,15 +87,7 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
           out over the logo and symbol and reads at full strength only in the
           gap before the buttons.
         */}
-        {asset.pairAddress && (
-          <TokenSparkline
-            poolAddress={asset.pairAddress}
-            tokenAddress={asset.address}
-            interval="1h"
-            variant="backdrop"
-            label={`${asset.symbol} price, last 24 hours`}
-          />
-        )}
+        {!glow && <TokenSparkline asset={asset} />}
 
         <span className="cc-logo-wrap">
           <TokenLogo
@@ -149,6 +146,8 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
         )}
       </div>
 
+      {glow && <div className="cc-chart"><TokenSparkline asset={asset} glow /></div>}
+
       {/* How the move built up, window by window */}
       <div className="cc-momentum">
         {WINDOWS.map(({ key, label }) => {
@@ -170,18 +169,22 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
         <Stat label="Market Cap" value={asset.marketCap > 0 ? formatUsd(asset.marketCap, 1) : '—'} accent />
         <Stat label="Volume 24h" value={hasPrice ? formatUsd(asset.volume24h, 1) : '—'} />
         <Stat label="Liquidity" value={hasPrice ? formatUsd(asset.liquidityUsd, 1) : '—'} />
-        <Stat
-          label="Supply"
-          value={asset.supply === null ? '—' : formatCompactCount(asset.supply)}
-        />
-        <Stat
-          label="Burned"
-          value={asset.burned === null ? '—' : formatCompactCount(asset.burned)}
-        />
-        <Stat
-          label="Txns 24h"
-          value={flowTotal > 0 ? flowTotal.toLocaleString() : '—'}
-        />
+        {!glow && (
+          <>
+            <Stat
+              label="Supply"
+              value={asset.supply === null ? '—' : formatCompactCount(asset.supply)}
+            />
+            <Stat
+              label="Burned"
+              value={asset.burned === null ? '—' : formatCompactCount(asset.burned)}
+            />
+            <Stat
+              label="Txns 24h"
+              value={flowTotal > 0 ? flowTotal.toLocaleString() : '—'}
+            />
+          </>
+        )}
       </div>
 
       {/* Day's order flow, and how much supply has been burned */}
@@ -208,7 +211,7 @@ export default function CoreAssetCard({ asset, onOpenChart }) {
           </div>
         )}
 
-        {burnShare !== null && burnShare > 0 && (
+        {!glow && burnShare !== null && burnShare > 0 && (
           <span className="cc-burn-note">
             {burnShare < 0.01 ? '<0.01' : burnShare.toFixed(2)}% of supply burned
           </span>

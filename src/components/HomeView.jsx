@@ -1,10 +1,17 @@
+import { useMemo } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import CoreAssetCard from './CoreAssetCard'
 import { useCoreAssets } from '../hooks/useCoreAssets'
 import { useCoreAggregateSeries } from '../hooks/useCoreAggregateSeries'
+import { useHomeBox } from '../hooks/useHomeBox'
+import { useHomeStyle } from '../hooks/useHomeStyle'
 import Sparkline from './Sparkline'
+import HomeBox from './home/HomeBox'
+import PulseLine from './home/PulseLine'
 import { CORE_ASSETS } from '../config/coreAssets'
-import { formatUsd, formatPercent } from '../utils/formatters'
+import { METRICS, brandPaint, metricParts, metricTotal, tileLines } from '../utils/homeMarket'
+import { FALLING, FLOW, PULSE } from '../utils/pulseChart'
+import { metricText } from '../utils/shareCard'
 import '../styles/home.css'
 import '../styles/sparkline.css'
 
@@ -31,36 +38,46 @@ function CardSkeleton() {
   )
 }
 
+const stopsOf = (colors) => colors.map((color, i) => [i / (colors.length - 1), color])
+
+/** The Glow style's picture of a total: its day, or who holds it. */
+function TileChart({ id, label, series, parts }) {
+  if (parts) {
+    return (
+      <span className="ht-share" role="img" aria-label={parts.map(({ asset, share }) => `${asset.symbol} ${share.toFixed(1)}%`).join(', ')}>
+        {parts.map(({ asset, share }) => <i key={asset.id} style={{ flexGrow: share, background: brandPaint(asset.id) }} />)}
+      </span>
+    )
+  }
+  if (!(series?.length > 1)) return null
+  const colors = id === 'volume' ? FLOW : id === 'change' && series.at(-1) < 0 ? FALLING : PULSE
+  return <PulseLine values={series} stops={stopsOf(colors)} bars={METRICS[id].chart === 'bars'} label={`${label}, last 24 hours`} />
+}
+
 /**
  * One aggregate figure in the page header.
  *
  * Built as its own glass panel rather than a cell in a strip, so the summary
  * row belongs to the same family as the asset cards below it.
  */
-function SummaryTile({ label, value, tone = '', accent = 'cyan', live = false, series = null }) {
-  /*
-   * The line follows the figure it sits under: green while the aggregate is
-   * above where it started the day, red below. The tiles are the one place a
-   * directional tint earns its keep - unlike an asset card, they carry no
-   * change pill and no coloured badge, so the line is the only thing saying
-   * which way the day went.
-   */
-  const direction =
-    series && series.length > 1
-      ? series[series.length - 1] >= series[0]
-        ? 'up'
-        : 'down'
-      : 'accent'
-
+function SummaryTile({ id, value, tone = '', accent = METRICS[id].accent, live = false, series = null, line = null, parts = null, glow, onOpen }) {
+  const { label } = METRICS[id]
   return (
-    <div className={`home-tile accent-${accent}`}>
-      {series && (
+    <div className={`home-tile accent-${accent}`} data-box={`metric:${id}`}>
+      <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`${label} ${value}, open details`} onClick={() => onOpen(`metric:${id}`)} />
+      {glow && <TileChart id={id} label={label} series={series} parts={parts} />}
+      {/*
+        Weeks of it, tinted by the last day: green while the total is above
+        where it was 24 hours ago, red below. Unlike an asset card a tile has
+        no change pill, so the line is all that says which way the day went.
+      */}
+      {!glow && line && (
         <Sparkline
-          values={series}
-          tone={direction}
+          values={line.values}
+          tone={line.rose ? 'up' : 'down'}
           variant="tile"
           showDot={false}
-          label={`${label}, last 24 hours`}
+          label={`${label}, last ${line.days === 1 ? '24 hours' : `${line.days} days`}`}
         />
       )}
 
@@ -88,59 +105,40 @@ export default function HomeView({ onSelectPairForChart }) {
    * so it costs no extra requests. Liquidity is absent because OHLCV carries
    * no record of pool depth and no free source does.
    */
-  const aggregate = useCoreAggregateSeries(rows)
+  const [glow] = useHomeStyle()
+  const aggregate = useCoreAggregateSeries(rows, glow ? 24 : Infinity)
+  const { times, marketCap, volume, change } = aggregate
+  const lines = useMemo(() => (glow ? {} : tileLines({ times, marketCap, volume, change })), [glow, times, marketCap, volume, change])
 
-  const totalLiquidity = rows.reduce((sum, a) => sum + (a.liquidityUsd || 0), 0)
-  const totalVolume = rows.reduce((sum, a) => sum + (a.volume24h || 0), 0)
-  const totalMarketCap = rows.reduce((sum, a) => sum + (a.marketCap || 0), 0)
-
-  // Aggregate move, weighted by market cap - a plain average would let the
-  // smallest asset swing the headline as hard as PLS.
-  const weighted = rows.reduce(
-    (acc, a) => {
-      if (a.change24h === null || !(a.marketCap > 0)) return acc
-      return { sum: acc.sum + a.change24h * a.marketCap, cap: acc.cap + a.marketCap }
-    },
-    { sum: 0, cap: 0 }
-  )
-  const avgChange = weighted.cap > 0 ? weighted.sum / weighted.cap : null
-  // Six live markets cannot add up to nothing; a zero total is a missing feed.
-  const total = (sum) => (sum > 0 ? formatUsd(sum, 1) : '—')
+  const box = useHomeBox()
+  const avgChange = metricTotal(rows, 'change')
   const avgUp = avgChange !== null && avgChange >= 0
+  // Six live markets cannot add up to nothing; a zero total is a missing feed,
+  // which metricTotal answers with null and this writes as a dash.
+  const figure = (id) => metricText(id, metricTotal(rows, id), id === 'change' ? 2 : 1)
 
   const openChart = (asset) => {
     if (asset.pair) onSelectPairForChart?.(asset.pair)
   }
 
   return (
-    <div className="home-page">
+    <div className={`home-page ${glow ? 'is-glow' : ''}`}>
       <header className="home-head">
         {rows.length > 0 && (
           <div className="home-tiles">
+            <SummaryTile id="cap" value={figure('cap')} series={aggregate.marketCap} line={lines.cap} glow={glow} onOpen={box.open} />
+            <SummaryTile id="volume" value={figure('volume')} series={aggregate.volume} line={lines.volume} glow={glow} onOpen={box.open} />
+            <SummaryTile id="liquidity" value={figure('liquidity')} parts={metricParts(rows, 'liquidity')} glow={glow} onOpen={box.open} />
             <SummaryTile
-              label="Combined Cap"
-              value={total(totalMarketCap)}
-              series={aggregate.marketCap}
-              accent="cyan"
-            />
-            <SummaryTile
-              label="24h Volume"
-              value={total(totalVolume)}
-              series={aggregate.volume}
-              accent="purple"
-            />
-            <SummaryTile
-              label="Liquidity"
-              value={total(totalLiquidity)}
-              accent="blue"
-            />
-            <SummaryTile
-              label="Avg 24h"
-              value={formatPercent(avgChange, 2) || '—'}
+              id="change"
+              value={figure('change')}
               series={aggregate.change}
+              line={lines.change}
               tone={avgChange === null ? '' : avgUp ? 'is-up' : 'is-down'}
               accent={avgChange === null ? 'neutral' : avgUp ? 'green' : 'red'}
               live={isFetching}
+              glow={glow}
+              onOpen={box.open}
             />
           </div>
         )}
@@ -157,9 +155,21 @@ export default function HomeView({ onSelectPairForChart }) {
         {isLoading && !rows.length
           ? CORE_ASSETS.map((a) => <CardSkeleton key={a.id} />)
           : rows.map((asset) => (
-              <CoreAssetCard key={asset.id} asset={asset} onOpenChart={openChart} />
+              <CoreAssetCard key={asset.id} asset={asset} glow={glow} onOpenChart={openChart} onOpen={box.open} />
             ))}
       </div>
+
+      {box.view && (
+        <HomeBox
+          view={box.view}
+          rows={rows}
+          closing={box.closing}
+          onView={box.change}
+          onDismiss={box.dismiss}
+          onClosed={box.closed}
+          onOpenChart={(asset) => box.dismiss(() => openChart(asset))}
+        />
+      )}
     </div>
   )
 }

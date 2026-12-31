@@ -18,9 +18,10 @@ const copyImage = (blob) => navigator.clipboard.write([new ClipboardItem({ 'imag
  *
  * @param {object|null} card  What to draw, or null while it is still loading.
  *                            Drawn once: it is a snapshot, not a live view.
+ * @param {string} [title]    The heading.
  * @param {string} url        The page the post should lead back to.
  */
-export default function ShareDialog({ card, url, onClose }) {
+export default function ShareDialog({ card, url, title = 'Share this chart', onClose }) {
   const dialog = useRef(null)
   const [image, setImage] = useState(null)
   const [failed, setFailed] = useState(false)
@@ -98,7 +99,7 @@ export default function ShareDialog({ card, url, onClose }) {
     <dialog
       ref={dialog}
       className="share"
-      aria-label="Share this chart"
+      aria-label={title}
       onClose={onClose}
       // Escape is for this, not for the token popup underneath as well.
       onKeyDown={(e) => e.key === 'Escape' && e.stopPropagation()}
@@ -109,7 +110,7 @@ export default function ShareDialog({ card, url, onClose }) {
     >
       <div className="share-body">
         <header>
-          <h2>Share this chart</h2>
+          <h2>{title}</h2>
           <button type="button" className="share-close" onClick={() => dialog.current.close()} aria-label="Close">
             <X size={18} />
           </button>

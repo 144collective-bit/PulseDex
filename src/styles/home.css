@@ -662,3 +662,36 @@
 
 /* A price we do not have, quiet enough not to be read as one. */
 .cc-price.is-missing { color: var(--text-muted); }
+
+/* --------------------------------------------------------------------------
+   Glow style: the same dark cards with less on them, and the day as a thin
+   line in the token's own colours. Chosen in settings or the header.
+   -------------------------------------------------------------------------- */
+#root .home-page.is-glow :is(.core-card, .home-tile) { background: var(--lvl-card-bg); }
+#root .home-page.is-glow .home-tile { border-top-color: var(--lvl-line-lit); }
+.is-glow .cc-accent { display: none; }
+.is-glow .cc-stat-val.is-accent { color: var(--text-primary); }
+#root .home-page.is-glow .cc-mo { background: rgba(5, 8, 15, 0.28); }
+
+.cc-chart { height: 66px; padding: 0 18px 14px; }
+.cc-no-line { display: grid; place-items: center; height: 100%; margin: 0; font-size: 12.5px; color: var(--text-secondary); }
+.mini-pulse { display: block; width: 100%; height: 100%; overflow: visible; }
+.mini-pulse path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* Beside the figure rather than behind it, so neither gets in the other's way. */
+#root .home-tile > :is(.mini-pulse, .ht-share) { position: absolute; right: 20px; bottom: 17px; width: 40%; height: 32px; }
+.home-tile .mini-pulse rect { opacity: 0.8; }
+#root .home-tile > .ht-share { display: flex; gap: 2px; height: 5px; bottom: 24px; }
+.ht-share i { flex: 1 1 0; min-width: 2px; border-radius: 2px; }
+@media (max-width: 760px) {
+  .cc-chart { padding-inline: 14px; }
+  #root .home-tile > :is(.mini-pulse, .ht-share) { right: 14px; bottom: 13px; width: 28%; height: 22px; }
+  #root .home-tile > .ht-share { height: 5px; bottom: 20px; }
+}
+/* No room beside the figure here. */
+@media (max-width: 374px) { #root .home-tile > :is(.mini-pulse, .ht-share) { display: none; } }
+@media (max-width: 380px) {
+  .is-glow .cc-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .is-glow .cc-stat-label { font-size: 9px; letter-spacing: 0.04em; }
+  .is-glow .cc-stat-val { font-size: 16px; }
+}
