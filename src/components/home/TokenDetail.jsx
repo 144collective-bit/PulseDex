@@ -12,7 +12,6 @@ import { brandStops } from '../../utils/homeMarket'
 import { PULSE, bucket } from '../../utils/pulseChart'
 import { coreCard } from '../../utils/shareCard'
 import { venueName } from '../../utils/poolCompare'
-import { tokenBanner } from '../../utils/tokenBanner'
 import { logoCandidates } from '../../utils/tokenLogos'
 
 const DAY = 86_400
@@ -109,7 +108,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
     card: {
       ...coreCard({ asset, seconds: INTERVAL_SECONDS[span.interval], candles: inSpan, span: span.words }),
       logos: logoCandidates({ symbol: asset.symbol, address, customUrl: asset.logoUrl }),
-      banner: tokenBanner([asset.pair], address),
+      emblem: asset.logoUrl,
     },
   })
 

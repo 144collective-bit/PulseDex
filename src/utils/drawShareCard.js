@@ -126,6 +126,33 @@ export function drawBackdrop(ctx, banner, width, newCanvas) {
   ctx.drawImage(sheet, 0, 0, width, deep)
 }
 
+/** The token's logo, large behind the price, and gone before it can crowd the chart. */
+function drawEmblem(ctx, emblem, width, newCanvas) {
+  const { scale } = CARD
+  const [size, deep] = [560, 495]
+  const [x, y] = [width - 295, 215]
+  const [from, to] = [x - size / 2, x + size / 2]
+  const sheet = newCanvas(width * scale, deep * scale)
+  const art = sheet.getContext('2d')
+  art.scale(scale, scale)
+  const by = size / Math.max(emblem.width, emblem.height)
+  art.drawImage(emblem, x - (emblem.width * by) / 2, y - (emblem.height * by) / 2, emblem.width * by, emblem.height * by)
+  // Darker towards the price, and only where there is logo to darken.
+  art.globalCompositeOperation = 'source-atop'
+  art.fillStyle = gradient(art, [0, 0, width, 0], [
+    [0, 'rgba(5, 10, 21, 0.1)'], [0.56, 'rgba(5, 10, 21, 0.24)'], [0.7, 'rgba(5, 10, 21, 0.68)'], [1, 'rgba(5, 10, 21, 0.76)'],
+  ])
+  art.fillRect(0, 0, width, deep)
+  art.globalCompositeOperation = 'destination-in'
+  art.fillStyle = gradient(art, [from, 0, to, 0], [[0, 'rgba(0, 0, 0, 0.25)'], [0.35, 'rgba(0, 0, 0, 0.85)'], [1, 'rgba(0, 0, 0, 0.8)']])
+  art.fillRect(0, 0, width, deep)
+  art.fillStyle = gradient(art, [0, 0, 0, deep], [
+    [0, '#000'], [0.32, 'rgba(0, 0, 0, 0.88)'], [0.52, 'rgba(0, 0, 0, 0.36)'], [0.72, 'rgba(0, 0, 0, 0.12)'], [0.94, 'transparent'],
+  ])
+  art.fillRect(0, 0, width, deep)
+  ctx.drawImage(sheet, 0, 0, width, deep)
+}
+
 export function drawFrame(ctx, width) {
   ctx.strokeStyle = gradient(ctx, [14, 14, width - 14, 661], [
     [0, CYAN], [0.32, 'rgba(0, 229, 255, 0.14)'], [0.66, 'rgba(139, 92, 246, 0.18)'], [1, VIOLET],
@@ -350,12 +377,14 @@ function drawStats(ctx, { stats, buys, sells }) {
  * @param {[string, string][]} card.stats
  * @param {number} [card.buys]      Over 24 hours, with sells.
  * @param {number} [card.sells]
- * @param {{wordmark, logo, banner}} art  Loaded pictures, or null for each.
+ * @param {{wordmark, logo, banner, emblem}} art  Loaded pictures, or null for
+ *                       each. The emblem is the logo again, for the backdrop.
  * @param {(w: number, h: number) => HTMLCanvasElement} newCanvas
  * @param {number} [width]  Wider than the card leaves room on either side.
  */
-export function paintShareCard(ctx, card, { wordmark, logo, banner }, newCanvas, width = CARD.width) {
+export function paintShareCard(ctx, card, { wordmark, logo, banner, emblem }, newCanvas, width = CARD.width) {
   drawBackdrop(ctx, banner, width, newCanvas)
+  if (emblem) drawEmblem(ctx, emblem, width, newCanvas)
   drawFrame(ctx, width)
   ctx.translate((width - CARD.width) / 2, 0)
   drawBrand(ctx, wordmark, Date.now())
@@ -380,17 +409,19 @@ function browserCanvas(width, height) {
  * The image as a PNG, in the browser.
  *
  * @param {object} card  As above, with `logos`, where its logo might be, best
- *                       first, and `banner`, an address or null. A Home total
- *                       (from marketCard) keeps its logos on its `parts`.
+ *                       first, and `banner` and `emblem`, an address or null for
+ *                       each. A Home total (from marketCard) keeps its logos
+ *                       on its `parts`.
  * @returns {Promise<Blob>}
  */
 export async function drawShareCard(card) {
   const words = `${card.symbol}${card.name || card.text || ''}0123456789₀₁₂₃₄₅₆₇₈₉$`
   const market = card.kind === 'market'
-  const [wordmark, logo, banner, partLogos] = await Promise.all([
+  const [wordmark, logo, banner, emblem, partLogos] = await Promise.all([
     firstImage(['/PulseDex.png']),
     firstImage(card.logos || [], 'logo'),
     firstImage([card.banner], 'banner'),
+    firstImage([card.emblem], 'large'),
     Promise.all(market ? card.parts.map((part) => firstImage(part.logos || [], 'logo')) : []),
     // A canvas draws in whatever is loaded at that moment, and does not wait.
     ...[500, 600, 700, 800].map((weight) => document.fonts.load(font(weight, 20), words).catch(() => null)),
@@ -403,7 +434,7 @@ export async function drawShareCard(card) {
     const { paintMarketCard } = await import('./drawMarketCard.js')
     paintMarketCard(ctx, card, { wordmark, logos: partLogos }, browserCanvas)
   } else {
-    paintShareCard(ctx, card, { wordmark, logo, banner }, browserCanvas)
+    paintShareCard(ctx, card, { wordmark, logo, banner, emblem }, browserCanvas)
   }
 
   return new Promise((resolve, reject) => {

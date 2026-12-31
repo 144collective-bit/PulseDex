@@ -36,6 +36,9 @@ The first glowing version changed the feel of the site too much, so it became a 
 - **Classic** is the default: the board as it was before.
 - **Glow** keeps the same plain dark cards. The day's price gets its own thin line in the token's brand colours, and supply, burned and trade count are left to the box.
 - **Boxes** are plain dark panels in both. Glow draws the token's line in its brand colours with a faint light.
+- **Token share images** carry the token's logo large behind the price, faded
+  out before the chart, in place of a banner: only PRVX has one, and the six
+  should look like a set.
 - **Share images** keep the full neon: they are made to stand out in a feed.
 - **The switch** is in profile settings, and in the header on Home for people who are not signed in. It is kept for the device (`src/hooks/useHomeStyle.js`).
 - **Tile lines:** Classic draws about 41 days, faintly, tinted by the last 24 hours. Volume is a trailing 24 hour total, like its figure. Glow draws 24 hours.

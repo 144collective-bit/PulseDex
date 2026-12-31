@@ -15,6 +15,8 @@ const DEX_ART = 'https://cdn.dexscreener.com/cms/images/'
 const DEX_SIZES = {
   banner: 'width=1500&height=500',
   logo: 'width=256&height=256',
+  // A logo as a share image's backdrop, where the small one would be a blur.
+  large: 'width=800&height=800',
 }
 const DEX_ID = /^[A-Za-z0-9_-]{8,80}$/
 

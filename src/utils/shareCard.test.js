@@ -66,6 +66,12 @@ describe('/api/art', () => {
     expect(fetched.mock.calls[0][0].startsWith(`https://cdn.dexscreener.com/cms/images/${ID}?`)).toBe(true)
   })
 
+  it('has a logo large enough to fill a card', async () => {
+    const { res, fetched } = await call(`id=${ID}&size=large`)
+    expect(res.code).toBe(200)
+    expect(fetched.mock.calls[0][0]).toContain('width=800')
+  })
+
   it('goes nowhere it is told to', async () => {
     const asked = ['id=../../secret&size=logo', 'id=https://evil.io&size=logo', `id=${ID}&size=huge`, `id=${ID}&size=constructor`, '']
     for (const query of asked) {
