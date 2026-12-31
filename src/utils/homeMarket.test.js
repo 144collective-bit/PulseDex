@@ -1,5 +1,6 @@
+import { existsSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, brandAt, brandStops, drawnCloses, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, drawnCloses, largeLogo, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -111,5 +112,20 @@ describe('home share images', () => {
     expect(card.value).toBe('-5.00%')
     expect(card.parts[0]).toMatchObject({ symbol: 'B', shown: '-50.0%' })
     expect(shareText(card)).toBe('PulseChain’s core tokens: -5.00% in 24h, on PulseDEX')
+  })
+})
+
+describe('largeLogo', () => {
+  it('uses our redrawn picture where the market\'s is small, and it ships', () => {
+    for (const id of ['plsx', 'hex', 'ehex', 'inc', 'prvx']) {
+      const path = largeLogo({ id, logoUrl: 'https://cdn.example/small.png' })
+      expect(path).toBe(`/tokens/large/${id}.webp`)
+      expect(existsSync(`public${path}`)).toBe(true)
+    }
+  })
+
+  it('leaves any other token its own', () => {
+    expect(largeLogo({ id: 'pls', logoUrl: 'https://cdn.example/pls.png' })).toBe('https://cdn.example/pls.png')
+    expect(largeLogo({ id: 'new' })).toBeUndefined()
   })
 })

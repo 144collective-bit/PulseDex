@@ -39,6 +39,9 @@ The first glowing version changed the feel of the site too much, so it became a 
 - **Token share images** carry the token's logo large behind the price, faded
   out before the chart, in place of a banner: only PRVX has one, and the six
   should look like a set.
+- **The large logos** of PLSX, HEX, eHEX, INC and PRVX are our own 800px
+  redraws in `public/tokens/large`, as the market's are only 200 to 320px.
+  Small logos are untouched.
 - **A token's box** has the same large logo behind its chart, in both styles.
   The Home cards do not.
 - **A box wears its token's colours** faintly, in both styles: a hairline round
