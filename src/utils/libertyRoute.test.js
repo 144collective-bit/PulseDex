@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 
 const feed = vi.hoisted(() => ({ get: null }))
-vi.mock('../services/deskFeed.js', () => ({ getLibertyCoins: () => feed.get() }))
+vi.mock('../../api/_lib/liberty.js', () => ({ getLibertyCoins: () => feed.get() }))
 const { default: handler } = await import('../../api/_routes/liberty-coins.js')
 
 const ask = async (method = 'GET') => {

@@ -13,6 +13,8 @@ export const WPLS = '0xA1077a294dDE1B09bB078844df40758a5D0f9a27'
 export const PLSX = '0x95B303987A60C71504D99Aa1b13B4DA07b0790ab'
 export const HEX = '0x2b591e99afE9f32eAA6214f7B7629768c40Eeb39'
 
+export const BLOCK_SECONDS = 10
+
 export const PUMP_CURVE = '0x6538A83a81d855B965983161AF6a83e616D16fD5'
 export const PUMP_ABI = parseAbi([
   'function buyTokenExactIn(address token, uint256 minTokensOut) payable',
@@ -42,6 +44,8 @@ export const PAD_CREATED = '0xcdd696caabf915a69182910229d9e030e783be79e21f45024d
 /** Liberty Launch gives every token a curve contract of its own. */
 export const LIBERTY_FACTORY = '0x8e14d787bdbd70A681ba4CAab006741c17838670'
 export const LIBERTY_CREATED = '0x9a9b06b8d301322c171f13b5e7ff63898daa5816e820ec4166f67cd37e74e968'
+/** A block before Liberty's first launch, where reading its history starts. */
+export const LIBERTY_FROM = 28_249_000n
 export const LIBERTY_GOAL = 192_000_000
 export const LIBERTY_ABI = parseAbi([
   'function buyTokens(uint256 minTokensOut) payable',

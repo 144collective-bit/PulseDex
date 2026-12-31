@@ -1,5 +1,5 @@
 import { rateLimit } from '../_lib/guard.js'
-import { getLibertyCoins } from '../../src/services/deskFeed.js'
+import { getLibertyCoins } from '../_lib/liberty.js'
 
 /**
  * The Liberty Launch coins the trading desk lists.
