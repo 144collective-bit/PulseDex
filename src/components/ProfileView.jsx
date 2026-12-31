@@ -4,9 +4,10 @@ import {
   ShieldCheck, Volume2, VolumeX, Eye, EyeOff,
   Zap, CheckCircle2, Radio,
   FileText, Mail, Camera, Loader2, Trash2, Lock,
-  Link2, MessagesSquare, UserRound, ImageIcon,
+  Link2, MessagesSquare, UserRound, ImageIcon, Palette,
 } from 'lucide-react'
 import { useUserProfile } from '../context/UserProfileContext'
+import { useHomeStyle } from '../hooks/useHomeStyle'
 import { useSiweAuth } from '../context/SiweAuthContext'
 import {
   fileToAvatarDataUrl,
@@ -27,12 +28,13 @@ import { MAX_LINKS, normaliseLink } from '../utils/profileFields'
 import { hasSupabase } from '../config/supabase'
 import { FEATURES } from '../config/features'
 
-function ToggleSwitch({ checked, onChange }) {
+function ToggleSwitch({ checked, onChange, label }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       className={`profile-toggle-switch${checked ? ' active' : ''}`}
       onClick={onChange}
     >
@@ -138,6 +140,7 @@ export default function ProfileView({ onOpenPublicProfile }) {
   // reads from the local profile store; wiring it to the backend is the next
   // step, so `currentUser` is shaped from the session for now.
   const { account, isSignedIn, signIn, signOut } = useSiweAuth()
+  const [glowStyle, setGlowStyle] = useHomeStyle()
   // Memoised on the address: built inline it was a new object every render,
   // which re-ran the sync effect below on every pass.
   const currentUser = useMemo(
@@ -718,6 +721,20 @@ export default function ProfileView({ onOpenPublicProfile }) {
             </div>
           )}
 
+
+          <div className="profile-cards-grid-full">
+            <SectionCard icon={Palette} title="Appearance" subtitle="Kept on this device" noPadding>
+              <div className="profile-prefs-list">
+                <div className="profile-pref-row">
+                  <div className="profile-pref-label-col">
+                    <span className="profile-pref-title">Glow Style</span>
+                    <p className="profile-pref-desc">Simpler home cards, with charts in each token&apos;s own colours</p>
+                  </div>
+                  <ToggleSwitch label="Glow style" checked={glowStyle} onChange={() => { setGlowStyle(!glowStyle); triggerSound('toggle') }} />
+                </div>
+              </div>
+            </SectionCard>
+          </div>
 
           <div className="profile-cards-grid-full">
             <SectionCard icon={Zap} iconColor="var(--pulse-green)" title="Trading Preferences" subtitle="Global swap and DEX engine settings" noPadding>

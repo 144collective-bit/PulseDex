@@ -4,9 +4,11 @@ import { Activity, ArrowDown, ArrowUp, BadgeCheck, ChartCandlestick, Check, Copy
 import TokenLogo from '../TokenLogo'
 import RollingFigure from '../RollingFigure'
 import ChartFrame, { Readings, Segments } from './ChartFrame'
+import { useHomeStyle } from '../../hooks/useHomeStyle'
 import { getPoolCandles, INTERVAL_SECONDS } from '../../services/geckoterminal'
 import { formatCompactCount, formatCryptoPrice, formatPercent, formatUsd } from '../../utils/formatters'
 import { pairPath } from '../../utils/pairPath'
+import { brandStops } from '../../utils/homeMarket'
 import { PULSE, bucket } from '../../utils/pulseChart'
 import { coreCard } from '../../utils/shareCard'
 import { venueName } from '../../utils/poolCompare'
@@ -54,6 +56,8 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
   const [spanId, setSpanId] = useState('7d')
   const [style, setStyle] = useState('line')
   const [copied, setCopied] = useState(false)
+  const [glow] = useHomeStyle()
+  const colors = useMemo(() => (glow ? brandStops(asset.id).map(([, color]) => color) : PULSE), [glow, asset.id])
   const { pairAddress, address, change24h } = asset
   const span = SPANS.find((s) => s.id === spanId)
 
@@ -112,7 +116,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
   return (
     <>
       <header className="hb-head">
-        <span className="hb-logo"><i aria-hidden="true" /><TokenLogo symbol={asset.symbol} address={address} customUrl={asset.logoUrl} size={64} /></span>
+        <span className="hb-logo"><TokenLogo symbol={asset.symbol} address={address} customUrl={asset.logoUrl} size={64} /></span>
         <div className="hb-ident">
           <h2>{asset.symbol}{asset.verified && <BadgeCheck size={18} aria-label="Verified asset" />}</h2>
           <p>{asset.name}{asset.pair && <span className="hb-wide"> on {venueName(asset.pair)}</span>}</p>
@@ -142,7 +146,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
               kind={style}
               data={drawn}
               pending={waiting}
-              colors={PULSE}
+              colors={colors}
               format={formatCryptoPrice}
               volume
               details={details}

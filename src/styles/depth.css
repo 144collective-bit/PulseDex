@@ -97,6 +97,7 @@ body::before {
    -------------------------------------------------------------------------- */
 #root :is(
   .glass-panel,
+  .core-card,
   .dex-sidebar-card,
   .trench-panel,
   .trenches-live-head,
@@ -106,6 +107,29 @@ body::before {
   border-color: var(--lvl-line);
   border-top-color: var(--lvl-line-lit);
   box-shadow: var(--lvl-card-shadow);
+}
+
+/* Tiles keep the colour that tells them apart, now strong enough to see. */
+#root .home-tile {
+  background:
+    radial-gradient(110% 130% at 0% 0%, color-mix(in srgb, var(--tile-accent) 17%, transparent), transparent 64%),
+    var(--lvl-card-bg);
+  border-color: var(--lvl-line);
+  border-top-color: color-mix(in srgb, var(--tile-accent) 42%, var(--lvl-line));
+  box-shadow: var(--lvl-card-shadow);
+}
+
+/* Which way the asset moved, as light in the corner above the change figure. */
+#root .core-card.trend-up {
+  background:
+    radial-gradient(70% 34% at 100% 0%, rgba(0, 255, 157, 0.1), transparent 74%),
+    var(--lvl-card-bg);
+}
+
+#root .core-card.trend-down {
+  background:
+    radial-gradient(70% 34% at 100% 0%, rgba(244, 63, 94, 0.11), transparent 74%),
+    var(--lvl-card-bg);
 }
 
 /* A panel's heading is lit in its own colour. */
@@ -182,9 +206,19 @@ body::before {
 }
 
 @media (hover: hover) {
+  #root :is(.core-card, .home-tile):hover {
+    border-color: rgba(255, 255, 255, 0.15);
+    border-top-color: rgba(255, 255, 255, 0.32);
+    box-shadow: var(--lvl-raised-shadow);
+  }
+
   #root .btn-secondary:hover {
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
   }
+}
+
+@media (hover: none) {
+  #root :is(.core-card, .home-tile):hover { transform: none; }
 }
 
 #root :is(.btn-primary, .btn-secondary, .account-btn):active:not(:disabled) {

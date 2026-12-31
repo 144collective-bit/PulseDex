@@ -114,10 +114,11 @@ function blend(ctx, [x0, y0, x1, y1], stops) {
   return fill
 }
 
-function paintLine(ctx, p, [from, to], size) {
+function paintLine(ctx, p, colors, size, light) {
   const { points, box, foot, floor } = p
+  const [from, to] = [colors[0], colors.at(-1)]
   const path = smoothPath(points)
-  const across = blend(ctx, [box.x, 0, box.x + box.w, 0], [[0, from], [1, to]])
+  const across = blend(ctx, [box.x, 0, box.x + box.w, 0], colors.map((color, i) => [i / (colors.length - 1), color]))
 
   trace(ctx, path)
   ctx.lineTo(points.at(-1)[0], floor)
@@ -125,11 +126,12 @@ function paintLine(ctx, p, [from, to], size) {
   ctx.closePath()
   ctx.save()
   ctx.clip()
+  ctx.globalAlpha = light === 1 ? 1 : 0.45
   ctx.fillStyle = blend(ctx, [0, box.y, 0, floor], [[0, `${to}4d`], [0.5, `${from}1f`], [1, `${from}00`]])
   ctx.fillRect(box.x, box.y, box.w, floor - box.y)
   // Falling light: fine rays that fade before they reach the floor.
   ctx.fillStyle = blend(ctx, [0, box.y, 0, foot], [[0, `${to}38`], [1, `${from}00`]])
-  for (let x = box.x + 4 * size; x < box.x + box.w; x += 9 * size) ctx.fillRect(x, box.y, size, foot - box.y)
+  if (light === 1) for (let x = box.x + 4 * size; x < box.x + box.w; x += 9 * size) ctx.fillRect(x, box.y, size, foot - box.y)
   ctx.restore()
 
   ctx.save()
@@ -140,8 +142,8 @@ function paintLine(ctx, p, [from, to], size) {
   // Light built from many faint strokes, close enough that no edge shows
   // between them. A blur would cost far more a frame.
   trace(ctx, path)
-  for (let wide = 24; wide > 4; wide -= 1.6) {
-    ctx.globalAlpha = 0.011 + 0.045 * (1 - wide / 24) ** 1.5
+  if (light) for (let wide = 24; wide > 4; wide -= 1.6) {
+    ctx.globalAlpha = light * (0.011 + 0.045 * (1 - wide / 24) ** 1.5)
     ctx.lineWidth = wide * size
     ctx.stroke()
   }
@@ -151,11 +153,13 @@ function paintLine(ctx, p, [from, to], size) {
   ctx.lineJoin = 'round'
   trace(ctx, path)
   ctx.strokeStyle = across
-  ctx.lineWidth = 3 * size
+  ctx.lineWidth = (light === 1 ? 3 : 2) * size
   ctx.stroke()
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'
-  ctx.lineWidth = 0.9 * size
-  ctx.stroke()
+  if (light === 1) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'
+    ctx.lineWidth = 0.9 * size
+    ctx.stroke()
+  }
   ctx.restore()
 }
 
@@ -165,7 +169,7 @@ const grown = (progress, i, n) => {
   return 1 - (1 - t) ** 3
 }
 
-function paintBars(ctx, p, [from, to], size, progress) {
+function paintBars(ctx, p, [from, to], size, progress, light) {
   const { data, xOf, yOf, slot, floor, box } = p
   // A gap always shows between two bars.
   const wide = Math.min(30 * size, Math.max(1, Math.min(slot * 0.68, slot - 2 * size)))
@@ -174,19 +178,20 @@ function paintBars(ctx, p, [from, to], size, progress) {
     if (!tall) return
     const [x, y, r] = [xOf(i) - wide / 2, floor - tall, Math.min(4 * size, wide / 2, tall)]
     ctx.shadowColor = `${from}99`
-    ctx.shadowBlur = 16 * size
+    ctx.shadowBlur = 16 * size * light
     ctx.fillStyle = blend(ctx, [0, box.y, 0, floor], [[0, from], [1, `${to}59`]])
     ctx.beginPath()
     ctx.roundRect(x, y, wide, tall, [r, r, 0, 0])
     ctx.fill()
     ctx.shadowBlur = 0
+    if (light < 1) return
     // A lit cap, so each bar's height is the first thing seen of it.
     ctx.fillStyle = 'rgba(255, 255, 255, 0.75)'
     ctx.fillRect(x + r / 2, y, wide - r, Math.max(1, 1.2 * size))
   })
 }
 
-function paintCandles(ctx, p, size) {
+function paintCandles(ctx, p, size, light) {
   const { data, xOf, yOf, slot } = p
   const wide = Math.min(16 * size, Math.max(1.5, slot * 0.62))
   data.forEach((d, i) => {
@@ -196,7 +201,7 @@ function paintCandles(ctx, p, size) {
     const tall = Math.max(2 * size, Math.abs(yOf(d.open) - yOf(d.close)))
     const r = Math.min(2.5 * size, tall / 2, wide / 2)
     ctx.fillStyle = color
-    ctx.globalAlpha = 0.14
+    ctx.globalAlpha = 0.14 * light
     ctx.beginPath()
     ctx.roundRect(x - wide / 2 - 3 * size, top - 3 * size, wide + 6 * size, tall + 6 * size, r + 3 * size)
     ctx.fill()
@@ -228,26 +233,32 @@ function paintVolume(ctx, p, size, progress) {
 
 /**
  * @param {object} p           From plot.
- * @param {[string, string]} colors  Oldest to newest, or top to bottom of a bar.
+ * @param {string[]} colors  Oldest to newest, or top to bottom of a bar.
  * @param {object} [how]
  * @param {number} [how.size]      1 on screen; larger on a larger picture.
  * @param {number} [how.progress]  0 to 1: how much of it has arrived.
  * @param {boolean} [how.volume]
+ * @param {number} [how.light]     1 is the full neon of a share image; less is
+ *   a thinner, quieter line, and 0 has no glow at all.
  */
-export function paintPulse(ctx, p, colors, { size = 1, progress = 1, volume = false } = {}) {
+export function paintPulse(ctx, p, colors, { size = 1, progress = 1, volume = false, light = 1 } = {}) {
   const { box, kind } = p
   ctx.save()
-  if (volume) paintVolume(ctx, p, size, progress)
+  if (volume) {
+    ctx.globalAlpha = light === 1 ? 1 : 0.55
+    paintVolume(ctx, p, size, progress)
+    ctx.globalAlpha = 1
+  }
   if (kind === 'bars') {
-    paintBars(ctx, p, colors, size, progress)
+    paintBars(ctx, p, colors, size, progress, light)
   } else {
     if (progress < 1) {
       ctx.beginPath()
       ctx.rect(box.x - 30, box.y - 40, 30 + box.w * progress, box.h + 80)
       ctx.clip()
     }
-    if (kind === 'candles') paintCandles(ctx, p, size)
-    else paintLine(ctx, p, colors, size)
+    if (kind === 'candles') paintCandles(ctx, p, size, light)
+    else paintLine(ctx, p, colors, size, light)
   }
   ctx.restore()
 }

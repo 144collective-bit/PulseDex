@@ -8,6 +8,7 @@ import { useWatchlistPairs } from '../hooks/useWatchlistPairs'
 import { formatCryptoPrice } from '../utils/formatters'
 import { dayLine, isCore, LIST_EXCHANGES, LIST_TABS, listPairs, moveOf, roughUsd } from '../utils/pairList'
 import { venueName } from '../utils/poolCompare'
+import '../styles/sparkline.css'
 import '../styles/pairs-list.css'
 
 function PairRow({ pair, selected, starred, onSelect, onStar }) {

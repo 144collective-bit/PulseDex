@@ -1,5 +1,4 @@
 import { useId, useMemo } from 'react'
-import '../styles/sparkline.css'
 
 /**
  * How much of the box the line is allowed to use.
@@ -50,8 +49,12 @@ function buildPaths(values, positions) {
 /**
  * A line drawn from values already in hand.
  *
- * Presentation only - it fetches nothing, so a caller whose series is derived
- * need not pretend to have a pool address.
+ * Presentation only - it fetches nothing. That split exists because the same
+ * shape is now wanted in three places with three different sources: the home
+ * cards read candles from the chart API, the screener rows derive theirs from
+ * momentum figures the market API already returned, and the summary tiles sum
+ * several series into one. A component that fetched would have forced the two
+ * derived cases to pretend they had a pool address.
  *
  * `tone` picks the colour: 'accent' is the house cyan, 'up' and 'down' follow
  * the direction. Left to the caller because it is a judgement about what the
@@ -61,6 +64,7 @@ export default function Sparkline({
   values,
   positions = null,
   tone = 'accent',
+  variant = 'inline',
   showDot = true,
   className = '',
   label,
@@ -89,14 +93,14 @@ export default function Sparkline({
   }, [values, positions, minPoints])
 
   if (!shape) {
-    return <span className={`sparkline is-empty ${className}`} aria-hidden="true" />
+    return <span className={`sparkline is-${variant} is-empty ${className}`} aria-hidden="true" />
   }
 
   const [lastX, lastY] = shape.last
 
   return (
     <span
-      className={`sparkline tone-${tone} ${className}`}
+      className={`sparkline is-${variant} tone-${tone} ${className}`}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}

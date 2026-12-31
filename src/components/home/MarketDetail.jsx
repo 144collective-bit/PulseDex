@@ -49,12 +49,8 @@ function Ring({ parts, picked, onPick }) {
   return (
     <div className={`hb-ring ${picked ? 'has-pick' : ''}`}>
       <svg viewBox="-7 -7 114 114" aria-hidden="true">
-        <filter id="hb-bloom" x="-15%" y="-15%" width="130%" height="130%">
-          <feGaussianBlur stdDeviation="2" result="light" />
-          <feMerge><feMergeNode in="light" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
         <circle className="is-rim" cx="50" cy="50" r="49.5" />
-        <g filter="url(#hb-bloom)">
+        <g>
           {parts.map(({ asset, share }, i) => (
             <g key={asset.id} className={`hb-arc ${asset.id === picked ? 'is-picked' : ''}`} onPointerEnter={() => onPick(asset.id)} onPointerLeave={() => onPick(null)}>
               {arcSlices(asset.id, starts[i], share).map(({ begin, color, d }) => <path key={begin} d={d} stroke={color} style={{ '--at': begin / 100 }} />)}
@@ -116,7 +112,7 @@ export default function MarketDetail({ id, rows, onShare, onOpenToken, onClose }
   return (
     <>
       <header className="hb-head">
-        <span className="hb-logo"><i aria-hidden="true" /><Icon size={30} strokeWidth={1.75} aria-hidden="true" /></span>
+        <span className="hb-logo is-icon"><Icon size={30} strokeWidth={1.75} aria-hidden="true" /></span>
         <div className="hb-ident">
           <h2>{metric.label}</h2>
           <p>{metric.about}</p>

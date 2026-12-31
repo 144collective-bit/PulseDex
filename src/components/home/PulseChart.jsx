@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useHomeStyle } from '../../hooks/useHomeStyle'
 import { axisDate } from '../../utils/shareCard'
-import { niceTicks, paintPulse, plot, smoothPath, tidy } from '../../utils/pulseChart'
+import { niceTicks, paintPulse, plot, tidy } from '../../utils/pulseChart'
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const WHEN = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -17,7 +18,7 @@ function gutterFor(text) {
 }
 
 /** The scale, the dates and the live price tag, around the painted chart. */
-function paintFrame(ctx, p, { width, height, format, colors, tagged }) {
+function paintFrame(ctx, p, { width, height, format, tagged }) {
   const { box, data, yOf, kind, low, high } = p
   const endY = yOf(data.at(-1).close)
   ctx.font = LABEL
@@ -48,29 +49,22 @@ function paintFrame(ctx, p, { width, height, format, colors, tagged }) {
   ctx.font = TAG
   const wide = ctx.measureText(text).width + 16
   const left = width - wide
-  const fill = ctx.createLinearGradient(left, 0, width, 0)
-  fill.addColorStop(0, colors[0])
-  fill.addColorStop(1, colors[1])
-  ctx.save()
-  ctx.shadowColor = colors[1]
-  ctx.shadowBlur = 18
-  ctx.fillStyle = fill
+  ctx.fillStyle = '#1b273b'
   ctx.beginPath()
-  ctx.roundRect(left, endY - 13, wide, 26, 8)
+  ctx.roundRect(left, endY - 13, wide, 26, 7)
   ctx.fill()
-  ctx.restore()
-  ctx.fillStyle = '#03110f'
+  ctx.fillStyle = '#f1f5f9'
   ctx.textAlign = 'center'
   ctx.fillText(text, left + wide / 2, endY + 0.5)
 }
 
 /**
- * The chart in a Home box. It draws itself in, then keeps a heartbeat on the
- * live price. A pointer, a finger or the arrow keys read any moment of it.
+ * The chart in a Home box. It draws itself in once; a pointer, a finger or the
+ * arrow keys read any moment of it. The Glow style lights its line a little.
  *
  * @param {object[]} data      See plot. `close` is the figure drawn.
  * @param {'line'|'bars'|'candles'} kind
- * @param {[string, string]} colors
+ * @param {string[]} colors    See paintPulse. Keep the same array between renders.
  * @param {(v: number) => string} format
  * @param {boolean} [volume]   Draw each point's volume along the foot.
  * @param {(d: object) => [string, string][]} details  Rows for the reading.
@@ -82,7 +76,7 @@ export default function PulseChart({ data, kind, colors, format, volume = false,
   const arrived = useRef(false)
   const [size, setSize] = useState(null)
   const [at, setAt] = useState(null)
-  const [from, to] = colors
+  const [glow] = useHomeStyle()
 
   useLayoutEffect(() => {
     const el = holder.current
@@ -113,8 +107,8 @@ export default function PulseChart({ data, kind, colors, format, volume = false,
     const draw = (progress) => {
       ctx.setTransform(sharp, 0, 0, sharp, 0, 0)
       ctx.clearRect(0, 0, size.width, size.height)
-      paintFrame(ctx, p, { ...size, colors: [from, to], format: write.current, tagged: kind !== 'bars' && progress === 1 })
-      paintPulse(ctx, p, [from, to], { progress, volume })
+      paintFrame(ctx, p, { ...size, format: write.current, tagged: kind !== 'bars' && progress === 1 })
+      paintPulse(ctx, p, colors, { progress, volume, light: glow ? 0.45 : 0 })
     }
     // Only its first showing is an entrance; a refresh or a resize is not.
     if (arrived.current || isStill()) {
@@ -132,7 +126,7 @@ export default function PulseChart({ data, kind, colors, format, volume = false,
     draw(0)
     frame = requestAnimationFrame(step)
     return () => cancelAnimationFrame(frame)
-  }, [p, size, from, to, kind, volume])
+  }, [p, size, colors, kind, volume, glow])
 
   const read = (event) => {
     if (!p) return
@@ -155,7 +149,7 @@ export default function PulseChart({ data, kind, colors, format, volume = false,
     <div
       ref={holder}
       className="pc"
-      style={{ '--from': from, '--to': to }}
+      style={{ '--to': colors.at(-1) }}
       role="group"
       aria-label={`${label}. Use the left and right arrow keys to read it.`}
       tabIndex={0}
@@ -166,11 +160,6 @@ export default function PulseChart({ data, kind, colors, format, volume = false,
       onKeyDown={onKey}
     >
       <canvas ref={canvas} aria-hidden="true" />
-      {p && kind === 'line' && (
-        <svg className="pc-spark" width={size.width} height={size.height} aria-hidden="true">
-          <path d={smoothPath(p.points)} pathLength="100" />
-        </svg>
-      )}
       {p && kind !== 'bars' && <span className="pc-live" style={{ left: endX, top: endY }} aria-hidden="true" />}
       {shown && (
         <>

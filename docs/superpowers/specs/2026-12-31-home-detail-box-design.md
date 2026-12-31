@@ -29,9 +29,13 @@ reveal. Growing keeps the reader oriented and is quick enough to use often.
 
 **Not included.** Pool lists in the box, and links that open a box directly.
 
-## The board itself
+## Two styles: Classic and Glow
 
-The cards and tiles wear the same look as the boxes they open into.
+The first glowing version changed the feel of the site too much, so it became a quieter option. This replaces anything above about light, glow and tinted panels on the page itself.
 
-- **Token card:** lit in its token's brand gradient, with the last 24 hours as a glowing band under the price. Supply, burned and trade count live in the box only. With fewer than 8 prints or no trades in the day, the band says there is no chart rather than drawing one.
-- **Tiles:** cap and average as lines, volume as bars, liquidity as one bar split by token, since no source has its history.
+- **Classic** is the default: the board as it was before.
+- **Glow** keeps the same plain dark cards. The day's price gets its own thin line in the token's brand colours, and supply, burned and trade count are left to the box.
+- **Boxes** are plain dark panels in both. Glow draws the token's line in its brand colours with a faint light.
+- **Share images** keep the full neon: they are made to stand out in a feed.
+- **The switch** is in profile settings, and in the header on Home for people who are not signed in. It is kept for the device (`src/hooks/useHomeStyle.js`).
+- In both styles the 24 hour line covers 24 hours, and is left out when a token barely traded.

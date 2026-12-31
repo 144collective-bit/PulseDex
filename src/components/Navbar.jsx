@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { useSlimHeader } from '../hooks/useSlimHeader'
+import { useHomeStyle } from '../hooks/useHomeStyle'
 import { searchPulsePairs, getNativePlsPrice, getPulseGasPrice } from '../services/dexscreener'
 import TokenLogo from './TokenLogo'
 import { formatCompactCount, formatCryptoPrice } from '../utils/formatters'
@@ -34,6 +35,7 @@ export default function Navbar({
   onOpenPublicProfile,
 }) {
   const slim = useSlimHeader()
+  const [glowStyle, setGlowStyle] = useHomeStyle()
   const { address, isConnected } = useAccount()
   const { disconnect } = useDisconnect()
   const { profile, activeAvatarDef, openProfileModal, preferences } = useUserProfile()
@@ -301,6 +303,20 @@ export default function Navbar({
 
         {/* Right Action: Mobile Search Trigger + Buy DEX + Auth / Profile */}
         <div className="nav-right">
+          {/* Also in settings, which only opens for someone signed in. */}
+          {activeTab === 'home' && (
+            <button
+              type="button"
+              className="nav-style-btn"
+              aria-pressed={glowStyle}
+              aria-label="Glow style"
+              title={glowStyle ? 'Glow style is on' : 'Glow style is off'}
+              onClick={() => setGlowStyle(!glowStyle)}
+            >
+              <Sparkles size={16} />
+            </button>
+          )}
+
           {/* Mobile Search Icon Button */}
           <button
             className="mobile-search-trigger-btn btn-icon-round"

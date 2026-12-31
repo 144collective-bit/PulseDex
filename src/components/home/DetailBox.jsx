@@ -1,10 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import Glow from '../pools/Glow'
 import '../../styles/home-box.css'
 
 const OPEN = { duration: 620, easing: 'cubic-bezier(0.2, 1.12, 0.32, 1)', fill: 'both' }
 const SHUT = { duration: 400, easing: 'cubic-bezier(0.5, 0, 0.12, 1)', fill: 'both' }
-const WHOLE = 'inset(0px 0px 0px 0px round 26px)'
+const WHOLE = 'inset(0px 0px 0px 0px round 22px)'
 
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -39,7 +38,7 @@ function over(rect, panel) {
  * @param {boolean} closing   Play the way back, then call onClosed.
  * @param {() => void} onDismiss  Escape, or a press outside.
  */
-export default function DetailBox({ view, label, tone, closing, onDismiss, onClosed, children }) {
+export default function DetailBox({ view, label, closing, onDismiss, onClosed, children }) {
   const dialog = useRef(null)
   const panel = useRef(null)
   const ghost = useRef(null)
@@ -138,8 +137,7 @@ export default function DetailBox({ view, label, tone, closing, onDismiss, onClo
       onClose={(e) => e.target === dialog.current && closed.current()}
       onClick={(e) => e.target === dialog.current && onDismiss()}
     >
-      <div ref={panel} className={`hb-panel tone-${tone}`}>
-        <Glow tone="edge" />
+      <div ref={panel} className="hb-panel">
         <div className="hb-scroll">
           <div className="hb-content" key={view}>{children}</div>
         </div>

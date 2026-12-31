@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { METRICS, metricTotal } from '../../utils/homeMarket'
+import { METRICS } from '../../utils/homeMarket'
 import { loadWithRetry } from '../../utils/lazyRetry'
 import DetailBox from './DetailBox'
 import MarketDetail from './MarketDetail'
@@ -16,15 +16,12 @@ export default function HomeBox({ view, rows, closing, onView, onDismiss, onClos
   const [sharing, setSharing] = useState(null)
   const [kind, id] = view.split(':')
   const asset = kind === 'token' ? rows.find((r) => r.id === id) : null
-  const falling = id === 'change' && metricTotal(rows, id) < 0
-  const tone = asset ? 'cyan' : falling ? 'red' : METRICS[id].accent
 
   return (
     <>
       <DetailBox
         view={view}
         label={asset ? `${asset.symbol} in detail` : `${METRICS[id].label} in detail`}
-        tone={tone}
         closing={closing}
         onDismiss={onDismiss}
         onClosed={onClosed}

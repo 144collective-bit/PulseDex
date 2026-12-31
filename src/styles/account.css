@@ -173,6 +173,12 @@
 .account-menu-item.is-danger { color: var(--pulse-red); }
 .account-menu-item.is-danger:hover { background: rgba(255, 61, 87, 0.1); }
 
+/* Home's Glow style, on or off. */
+.nav-style-btn { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 0; color: var(--text-secondary); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 50%; cursor: pointer; transition: color 0.18s, border-color 0.18s; }
+.nav-style-btn:hover { color: var(--text-primary); }
+.nav-style-btn[aria-pressed='true'] { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.4); }
+.nav-style-btn:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
+
 @media (max-width: 640px) {
   .account-btn.is-signin { padding: 8px 13px; font-size: 12.5px; }
   .account-btn.is-account .account-label { display: none; }
