@@ -1,0 +1,99 @@
+/* ==========================================================================
+   SLIM HEADER
+
+   Scrolled down, the stats strip folds away and the brand shrinks, leaving one
+   slim row. useSlimHeader.js decides when; everything here follows a single
+   number, --nav-slim, which runs from 0 (full) to 1 (slim). Animating that one
+   number keeps every part in step. Where @property is missing it snaps.
+
+   The space the header takes in the page never changes: what it gives up in
+   height it returns as margin. So nothing below it moves, and the scroll
+   position that triggered the change is not disturbed by it.
+
+   --brand-full, the brand's size at the top of the page, is set per width in
+   App.css and depth.css.
+   ========================================================================== */
+@property --nav-slim {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+/* Registered so scripts read it back in pixels rather than as a calc(). */
+@property --nav-slim-h {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 53px;
+}
+
+:root {
+  --nav-strip-h: 21px;
+  --nav-bar-full: calc(var(--brand-full) + 32px);
+  --nav-bar-slim: 52px;
+  --nav-brand-slim: 36px;
+  /* Including the 1px border: what is left on screen once slim. */
+  --nav-slim-h: calc(var(--nav-bar-slim) + 1px);
+}
+
+#root .navbar-container {
+  --nav-slim: 0;
+  --nav-give: calc(var(--nav-strip-h) + var(--nav-bar-full) - var(--nav-bar-slim));
+  margin-bottom: calc(var(--nav-give) * var(--nav-slim));
+  transition: --nav-slim 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+#root .navbar-container.is-slim { --nav-slim: 1; }
+
+#root .top-stats-bar {
+  height: calc(var(--nav-strip-h) * (1 - var(--nav-slim)));
+  padding-block: 0;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+  opacity: calc(1 - var(--nav-slim));
+}
+
+#root .stats-inner { height: var(--nav-strip-h); }
+
+#root .main-nav {
+  height: calc(var(--nav-bar-full) + (var(--nav-bar-slim) - var(--nav-bar-full)) * var(--nav-slim));
+  min-height: 0;
+  padding-block: 0;
+}
+
+#root .logo-box {
+  --brand-h: calc(var(--brand-full) + (var(--nav-brand-slim) - var(--brand-full)) * var(--nav-slim));
+  padding-block: 0;
+}
+
+/* Size follows --nav-slim directly; a transition of its own would trail it. */
+#root :is(.brand-logo-img, .brand-text-img) { transition: filter 0.25s ease, transform 0.25s ease; }
+
+/*
+ * Phones have no strip to fold. The header is fixed there because the shell
+ * clips its sideways overflow, which stops `position: sticky` from ever
+ * sticking (see TrenchTabs.jsx); the shell's padding holds its place.
+ */
+@media (max-width: 768px) {
+  :root {
+    --nav-safe: env(safe-area-inset-top, 0px);
+    --nav-strip-h: 0px;
+    --nav-bar-full: calc(max(var(--brand-full) + 4px, 38px) + 10px + var(--nav-safe));
+    --nav-bar-slim: calc(42px + var(--nav-safe));
+    --nav-brand-slim: 28px;
+  }
+
+  #root .app-shell { padding-top: calc(var(--nav-bar-full) + 1px); }
+
+  #root .navbar-container {
+    position: fixed;
+    inset: 0 0 auto;
+    margin-bottom: 0;
+  }
+
+  #root .main-nav { padding-top: var(--nav-safe); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root .navbar-container { transition: none; }
+}

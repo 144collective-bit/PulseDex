@@ -536,14 +536,12 @@ body::before {
 @media (max-width: 768px) {
   #root .top-stats-bar { display: none; }
 
-  #root .main-nav {
-    min-height: 0;
-    padding: calc(5px + env(safe-area-inset-top, 0px)) 12px 5px;
-  }
+  :root { --brand-full: clamp(32px, 9.4vw, 40px); }
+
+  #root .main-nav { padding-inline: 12px; }
 
   #root .logo-box {
-    --brand-h: clamp(32px, 9.4vw, 40px);
-    padding: 2px 6px;
+    padding-inline: 6px;
     margin-left: -6px;
   }
 

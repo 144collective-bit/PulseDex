@@ -19,6 +19,7 @@ import {
   UserPlus,
   Sparkles,
 } from 'lucide-react'
+import { useSlimHeader } from '../hooks/useSlimHeader'
 import { searchPulsePairs, getNativePlsPrice, getPulseGasPrice } from '../services/dexscreener'
 import TokenLogo from './TokenLogo'
 import { formatCompactCount, formatCryptoPrice } from '../utils/formatters'
@@ -32,6 +33,7 @@ export default function Navbar({
   onOpenWalletModal,
   onOpenPublicProfile,
 }) {
+  const slim = useSlimHeader()
   const { address, isConnected } = useAccount()
   const { disconnect } = useDisconnect()
   const { profile, activeAvatarDef, openProfileModal, preferences } = useUserProfile()
@@ -137,7 +139,7 @@ export default function Navbar({
   }
 
   return (
-    <header className="navbar-container">
+    <header className={`navbar-container ${slim ? 'is-slim' : ''}`}>
       {/* Top Banner Ticker */}
       <div className="top-stats-bar">
         <div className="stats-inner">

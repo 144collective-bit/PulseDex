@@ -73,6 +73,7 @@ import { FEATURES } from './config/features'
 import './App.css'
 // After App.css: the shared light, elevation levels and bottom bar.
 import './styles/depth.css'
+import './styles/header.css'
 import { pairPath, readPairPath } from './utils/pairPath'
 import { readScoped, subscribeScoped, writeScoped } from './utils/profileStorage'
 

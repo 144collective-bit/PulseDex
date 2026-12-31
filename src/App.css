@@ -13056,7 +13056,8 @@
 /* ==========================================================================
    BRAND SCALE
 
-   One fluid height drives the mark and the wordmark. The bands differ only in
+   One fluid height drives the mark and the wordmark, and header.css shrinks it
+   from there as the page scrolls. The bands differ only in
    how much of the bar is already spoken for:
 
    - up to 768px the tab strip is gone (the bottom nav takes over), so the
@@ -13066,20 +13067,20 @@
    - from 769px the tab strip returns and the brand is sized against what is
      left after it and the actions.
    ========================================================================== */
-.logo-box {
-  --brand-h: 74px;
+:root {
+  --brand-full: 74px;
 }
 
 @media (max-width: 768px) {
-  .logo-box {
-    --brand-h: clamp(42px, 10vw, 74px);
+  :root {
+    --brand-full: clamp(42px, 10vw, 74px);
   }
 }
 
 /* Smallest phones: the actions leave too little room for the fluid floor. */
 @media (max-width: 360px) {
-  .logo-box {
-    --brand-h: 34px;
+  :root {
+    --brand-full: 34px;
   }
 }
 
@@ -13090,8 +13091,8 @@
  * crowds the tabs at the low end or becomes oversized at the high end.
  */
 @media (min-width: 769px) {
-  .logo-box {
-    --brand-h: clamp(60px, calc((100vw - 520px) / 5), 84px);
+  :root {
+    --brand-full: clamp(60px, calc((100vw - 520px) / 5), 84px);
   }
 }
 

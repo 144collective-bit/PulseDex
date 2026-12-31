@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { slimHeaderHeight } from '../hooks/useSlimHeader'
 import { formatUnseen } from '../utils/unseen'
 
 /**
@@ -26,17 +27,18 @@ export default function TrenchTabs({ tabs, active, counts = {}, onChange }) {
    * The app shell clips its horizontal overflow, which makes it the scroll
    * container as far as sticky is concerned - and it is the window that
    * actually scrolls, so a sticky bar in here never sticks. The dock below
-   * holds the bar's place in the page; once it has scrolled off the top, the
-   * bar is fixed to the viewport instead, and the dock keeps its height so
+   * holds the bar's place in the page; once it has scrolled under the slim
+   * header, the bar is fixed just below that instead, and the dock keeps its height so
    * nothing underneath jumps.
    */
   const [stuck, setStuck] = useState(false)
   useEffect(() => {
     const dock = dockRef.current
     if (!dock || typeof IntersectionObserver === 'undefined') return
+    const header = slimHeaderHeight()
     const observer = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-      { threshold: 0 }
+      ([entry]) => setStuck(!entry.isIntersecting && entry.boundingClientRect.top < header),
+      { threshold: 0, rootMargin: `-${Math.round(header)}px 0px 0px` }
     )
     observer.observe(dock)
     return () => observer.disconnect()
