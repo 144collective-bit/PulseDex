@@ -7,14 +7,9 @@ import { useCoreAggregateSeries } from '../../hooks/useCoreAggregateSeries'
 import { METRICS, brandAt, brandGlow, brandPaint, metricParts, metricTotal, metricPoints } from '../../utils/homeMarket'
 import { formatPercent, formatUsd } from '../../utils/formatters'
 import { FALLING, FLOW, PULSE } from '../../utils/pulseChart'
-import { marketCard, metricText } from '../../utils/shareCard'
-import { logoCandidates } from '../../utils/tokenLogos'
+import { metricText } from '../../utils/shareCard'
+import { MARKET_SPANS as SPANS } from '../../config/homeSpans'
 
-const SPANS = [
-  { id: 24, label: '24H', words: '24 hours', each: 'each hour' },
-  { id: 168, label: '7D', words: '7 days', each: 'every 6 hours' },
-  { id: 720, label: '30D', words: '30 days', each: 'each day' },
-]
 const ICONS = { cap: Gem, volume: ChartColumn, liquidity: Droplets, change: ChartNoAxesCombined }
 
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(2)} pts`
@@ -100,14 +95,7 @@ export default function MarketDetail({ id, rows, onShare, onOpenToken, onClose }
   const liquidity = metricTotal(rows, 'liquidity')
   const volume = metricTotal(rows, 'volume')
 
-  const share = () => {
-    const card = marketCard({ rows, id, points: data, span: span.words })
-    onShare({
-      title: `Share ${metric.label}`,
-      url: `${window.location.origin}/`,
-      card: { ...card, parts: card.parts.map((part, i) => ({ ...part, logos: logoCandidates({ symbol: part.symbol, address: parts[i].asset.address, customUrl: parts[i].asset.logoUrl }) })) },
-    })
-  }
+  const share = () => onShare(hours)
 
   return (
     <>

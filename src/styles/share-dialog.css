@@ -62,7 +62,26 @@
 .share :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 .share-note { min-height: 20px; margin: 0; text-align: center; font-size: 13.5px; line-height: 20px; color: #7dfbe0; }
 
+/* What the picture shows: how far back, and what of the reader's own is on it. */
+.share-options { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+.share-times { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 52px)); padding: 3px; background: rgba(10, 17, 30, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 13px; }
+#root .share-times button { min-height: 38px; padding: 0; font: 700 13px var(--font-numeric); color: var(--text-secondary); background: none; border: 0; border-radius: 10px; cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+#root .share-times button:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
+#root .share-times button[aria-pressed='true'] { color: #eafffb; background: linear-gradient(115deg, rgba(0, 229, 255, 0.26), rgba(139, 92, 246, 0.28)); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.42); }
+.share-switches { display: flex; gap: 6px 20px; }
+#root .share-switch { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0; font: 650 14px var(--font-sans); letter-spacing: 0; color: var(--text-primary); background: none; border: 0; border-radius: 10px; cursor: pointer; }
+.share-switch i { position: relative; flex: none; width: 40px; height: 24px; background: rgba(255, 255, 255, 0.16); border-radius: 12px; transition: background-color 0.2s; }
+.share-switch i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #00e5ff, #00ff9d); border-radius: inherit; opacity: 0; transition: opacity 0.2s; }
+.share-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: translate 0.25s cubic-bezier(0.3, 1.35, 0.4, 1), background-color 0.2s; }
+.share-switch[aria-checked='true'] i::before { opacity: 1; }
+.share-switch[aria-checked='true'] i::after { translate: 16px 0; background: #03110f; }
+.share-frame img { transition: opacity 0.2s; }
+.share-frame:not(.is-ready) img { opacity: 0.45; }
+
 @media (max-width: 600px) {
+  .share-options { gap: 4px; }
+  .share-times { flex: 1 1 100%; grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+  .share-switches { flex: 1 1 100%; justify-content: space-between; }
   .share { width: 100vw; margin: auto 0 0; border-radius: 26px 26px 0 0; }
   .share-body { gap: 12px; padding: 14px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
   .share-frame { border-radius: 12px; }

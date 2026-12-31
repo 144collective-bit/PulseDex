@@ -1,27 +1,16 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Activity, ArrowDown, ArrowUp, BadgeCheck, ChartCandlestick, Check, Copy, Flame, LineChart, Share2, X } from 'lucide-react'
 import TokenLogo from '../TokenLogo'
 import RollingFigure from '../RollingFigure'
 import ChartFrame, { Readings, Segments } from './ChartFrame'
 import { useHomeStyle } from '../../hooks/useHomeStyle'
-import { getPoolCandles, INTERVAL_SECONDS } from '../../services/geckoterminal'
+import { usePairCandles } from '../../hooks/usePairCandles'
+import { TOKEN_SPANS as SPANS, spanWords, withinSpan } from '../../config/homeSpans'
 import { formatCompactCount, formatCryptoPrice, formatPercent, formatUsd } from '../../utils/formatters'
-import { pairPath } from '../../utils/pairPath'
 import { brandStops, largeLogo } from '../../utils/homeMarket'
 import { PULSE, bucket } from '../../utils/pulseChart'
-import { coreCard } from '../../utils/shareCard'
 import { venueName } from '../../utils/poolCompare'
-import { logoCandidates } from '../../utils/tokenLogos'
 
-const DAY = 86_400
-/** How far back, the candles it is read from, and how long each drawn one is. */
-const SPANS = [
-  { id: '24h', label: '24H', words: '24 hours', interval: '15m', seconds: DAY, candle: 1800 },
-  { id: '7d', label: '7D', words: '7 days', interval: '1h', seconds: 7 * DAY, candle: 3 * 3600 },
-  { id: '30d', label: '30D', words: '30 days', interval: '4h', seconds: 30 * DAY, candle: 12 * 3600 },
-  { id: '1y', label: '1Y', words: 'year', interval: '1d', seconds: 365 * DAY, candle: 7 * DAY },
-]
 const STYLES = [{ id: 'line', label: 'Pulse line', icon: Activity }, { id: 'candles', label: 'Candles', icon: ChartCandlestick }]
 const WINDOWS = [['change5m', '5 min'], ['change1h', '1 hour'], ['change6h', '6 hours'], ['change24h', '24 hours']]
 
@@ -62,22 +51,15 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
   const { pairAddress, address, change24h } = asset
   const span = SPANS.find((s) => s.id === spanId)
 
-  // The screener's own query, so whichever loads first serves both.
-  const { data: candles, isPending } = useQuery({
-    queryKey: ['poolCandles', pairAddress?.toLowerCase(), address.toLowerCase(), span.interval],
-    queryFn: () => getPoolCandles(pairAddress, span.interval, { tokenAddress: address }),
-    enabled: Boolean(pairAddress),
-    staleTime: 30_000,
-    retry: 1,
-  })
+  const { data: candles, isPending } = usePairCandles(pairAddress, address, span.interval)
   const waiting = isPending && Boolean(pairAddress)
-  const inSpan = useMemo(() => candles?.filter((c) => c.time > candles.at(-1).time - span.seconds), [candles, span])
+  const inSpan = useMemo(() => withinSpan(candles, span), [candles, span])
   const drawn = useMemo(() => (style === 'candles' && inSpan ? bucket(inSpan, span.candle) : inSpan), [inSpan, style, span])
 
   const start = inSpan?.[0]?.open
   const moved = start > 0 ? (inSpan.at(-1).close / start - 1) * 100 : null
   const readings = moved === null ? [] : [
-    [`Last ${span.words}`, formatPercent(moved, 2), toneOf(moved, 2)],
+    [`Last ${spanWords(inSpan, span)}`, formatPercent(moved, 2), toneOf(moved, 2)],
     ['High', formatCryptoPrice(Math.max(...inSpan.map((c) => c.high)))],
     ['Low', formatCryptoPrice(Math.min(...inSpan.map((c) => c.low)))],
   ]
@@ -105,16 +87,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
   }
 
   const emblem = largeLogo(asset)
-  const share = () => onShare({
-    title: `Share ${asset.symbol}`,
-    url: `${window.location.origin}${pairPath(pairAddress) || '/'}`,
-    card: {
-      ...coreCard({ asset, seconds: INTERVAL_SECONDS[span.interval], candles: inSpan, span: span.words }),
-      logos: logoCandidates({ symbol: asset.symbol, address, customUrl: asset.logoUrl }),
-      emblem,
-      edge: brandStops(asset.id),
-    },
-  })
+  const share = () => onShare(spanId)
 
   return (
     <>
@@ -154,7 +127,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
               format={formatCryptoPrice}
               volume
               details={details}
-              label={`${asset.symbol} price, last ${span.words}`}
+              label={`${asset.symbol} price, last ${spanWords(inSpan, span)}`}
             />
           </section>
 

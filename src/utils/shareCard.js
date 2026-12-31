@@ -17,13 +17,14 @@ export function drawableUrl(url, size) {
   return id ? `/api/art?id=${id}&size=${size}` : url
 }
 
-const usable = (candles) =>
+/** Every candle that can be drawn. */
+export const usable = (candles) =>
   (candles || []).filter((c) => c.time > 0 && [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0))
 
 /** The newest candles worth drawing, oldest first. */
 export const cardCandles = (candles) => usable(candles).slice(-MOST_BARS)
 
-/** A graduated token shows someone else's chart, so there is no choice to keep. */
+/** What a graduated token opens on: its page shows someone else's chart. */
 export const GRADUATED_SECONDS = 14_400
 
 /**
