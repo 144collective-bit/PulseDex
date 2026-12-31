@@ -19,10 +19,14 @@ const inline = async (path, type) => `data:${type};base64,${(await readFile(at(p
 const browser = await chromium.launch(existsSync(SANDBOX_CHROMIUM) ? { executablePath: SANDBOX_CHROMIUM } : {})
 try {
   const site = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 })
-  // The chart's own request, so an empty chart is never what gets kept.
+  // Wait for what is in the picture, so one still loading is never kept.
   const candles = site.waitForResponse((res) => res.url().includes('/api/candles') && res.ok(), { timeout: 30_000 })
   await site.goto(PLSX)
-  await candles
+  await Promise.all([
+    candles,
+    site.waitForSelector('.pl-row:not(.is-waiting) .pl-price', { timeout: 30_000 }),
+    site.waitForSelector('.ticker-item', { timeout: 30_000 }),
+  ])
   await site.waitForTimeout(6000)
   const screen = `data:image/png;base64,${(await site.screenshot()).toString('base64')}`
 
