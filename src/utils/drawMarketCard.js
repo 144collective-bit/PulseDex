@@ -6,6 +6,8 @@ import { metricText } from './shareCard.js'
 
 const COLORS = { cap: PULSE, volume: FLOW, liquidity: PULSE, change: PULSE }
 const PLOT = { x: EDGE, y: 306, w: 608, h: 258 }
+/** The smallest part, in percent, with room for its name beside the ring. */
+const NAMED = 3
 const LIST = { left: 706, top: 128, bottom: 598 }
 
 function drawHeadline(ctx, card, [from, to]) {
@@ -40,22 +42,31 @@ function drawPlot(ctx, { points, chart, accent }, colors) {
 
 /** Who holds what, for a total that has no history to draw. */
 function drawRing(ctx, { parts }) {
-  const [x, y, r] = [PLOT.x + PLOT.w / 2, 442, 118]
-  const gap = parts.length > 1 ? 0.035 : 0
+  const [x, y, r] = [PLOT.x + PLOT.w / 2, 446, 104]
+  const gap = parts.length > 1 ? 0.06 : 0
   let at = -Math.PI / 2
-  ctx.save()
-  ctx.lineWidth = 34
-  parts.forEach(({ share, tint }) => {
-    const turn = (share / 100) * Math.PI * 2
-    ctx.strokeStyle = tint
+  parts.forEach(({ symbol, share, tint, stops }) => {
+    const part = share / 100
+    const turn = part * Math.PI * 2
+    const paint = ctx.createConicGradient(at, x, y)
+    stops.forEach(([stop, color]) => paint.addColorStop(stop * part, color))
+    ctx.save()
+    ctx.lineWidth = 34
+    ctx.strokeStyle = paint
     ctx.shadowColor = tint
     ctx.shadowBlur = 26
     ctx.beginPath()
     ctx.arc(x, y, r, at + gap / 2, at + Math.max(gap / 2 + 0.012, turn - gap / 2))
     ctx.stroke()
+    ctx.restore()
+    if (share >= NAMED) {
+      const middle = at + turn / 2
+      const [dx, dy] = [Math.cos(middle), Math.sin(middle)]
+      const align = Math.abs(dx) < 0.3 ? 'center' : dx > 0 ? 'left' : 'right'
+      write(ctx, symbol, x + dx * (r + 30), y + dy * (r + 32) + 6, { weight: 700, size: 17, align })
+    }
     at += turn
   })
-  ctx.restore()
   if (!parts.length) return
   write(ctx, parts[0].symbol, x, y + 2, { weight: 800, size: 34, align: 'center' })
   write(ctx, `holds ${parts[0].note}`, x, y + 30, { size: 17, color: SOFT, align: 'center' })
@@ -77,7 +88,7 @@ function drawParts(ctx, { parts, accent }, logos) {
     const y = top + row * i + row / 2 - 6
     const mark = { x: left + 22, r: 22 }
     ctx.save()
-    ctx.fillStyle = part.tint
+    ctx.fillStyle = gradient(ctx, [left, y + mark.r, left + mark.r * 2, y - mark.r], part.stops)
     ctx.shadowColor = part.tint
     ctx.shadowBlur = 22
     ctx.beginPath()
@@ -113,8 +124,9 @@ function drawParts(ctx, { parts, accent }, logos) {
     ctx.fill()
     const long = Math.max(7, (end - from) * part.size)
     ctx.save()
-    ctx.fillStyle = moved ? (part.down ? DOWN : UP) : part.tint
-    ctx.shadowColor = ctx.fillStyle
+    const lit = part.down ? DOWN : UP
+    ctx.fillStyle = moved ? lit : gradient(ctx, [from, 0, from + long, 0], part.stops)
+    ctx.shadowColor = moved ? lit : part.tint
     ctx.shadowBlur = 16
     ctx.beginPath()
     ctx.roundRect(from, y + 14, long, 7, 3.5)

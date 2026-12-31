@@ -9,10 +9,43 @@ export const METRICS = {
 }
 
 /**
- * One colour per token, wherever they are shown side by side. Checked as a set
- * for colour-blind readers on the panel's dark; change them together.
+ * Each token in its own brand's colours, taken from its logo in public/tokens.
+ * `glow` is the one colour that stands for it where a gradient cannot go.
+ *
+ * Brands share hues, so colour alone never says which token is which: always
+ * put its name beside it. PRVX runs the other way to its logo, or its blue
+ * would meet the blue PLS starts with.
  */
-export const TINTS = { pls: '#00d5ff', plsx: '#00ff9d', hex: '#ff4dd2', ehex: '#7657ff', inc: '#ffe14d', prvx: '#ff7a3d' }
+const BRANDS = {
+  pls: { glow: '#8f3dff', from: [[0, '#00d3ff'], [0.3, '#126eff'], [0.56, '#8d10ff'], [0.78, '#dd16e9'], [1, '#fa052c']] },
+  plsx: { glow: '#00ff76', from: [[0, '#00ff7f'], [0.55, '#00ff66'], [0.68, '#ff1a2e'], [1, '#ff0a2e']] },
+  hex: { glow: '#ff2463', from: [[0, '#ffc60d'], [0.32, '#ff7a24'], [0.62, '#ff1a61'], [1, '#fe07d0']] },
+  ehex: { glow: '#627eea', from: [[0, '#627eea'], [0.42, '#627eea'], [0.72, '#c04be0'], [1, '#ff0c86']] },
+  inc: { glow: '#00ff76', from: [[0, '#00ff5b'], [1, '#00ff92']] },
+  prvx: { glow: '#ad00ff', from: [[0, '#277eff'], [0.36, '#a005fc'], [0.68, '#dd339a'], [1, '#ff9a14']] },
+}
+
+/** For a core token added before its colours are. */
+const PLAIN = { glow: '#8fa8cc', from: [[0, '#6f8bb5'], [1, '#b4c8e6']] }
+const brandOf = (id) => BRANDS[id] || PLAIN
+
+const channels = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+
+/** The colour `at` (0 to 1) of the way through a token's gradient. */
+export function brandAt(id, at) {
+  const { from } = brandOf(id)
+  const next = Math.max(1, from.findIndex(([stop]) => stop >= at))
+  const [[a, start], [b, end]] = [from[next - 1], from[next]]
+  const to = channels(end)
+  // Mixed as light rather than as numbers, or green to red goes through mud.
+  const mixed = channels(start).map((c, i) => Math.round(Math.sqrt(c * c + (to[i] * to[i] - c * c) * ((at - a) / (b - a)))))
+  return `#${mixed.map((c) => c.toString(16).padStart(2, '0')).join('')}`
+}
+
+export const brandGlow = (id) => brandOf(id).glow
+
+/** That gradient as `[at, colour]` stops, for a canvas or a style to use. */
+export const brandStops = (id) => Array.from({ length: 33 }, (_, i) => [i / 32, brandAt(id, i / 32)])
 
 const add = (rows, field) => rows.reduce((sum, row) => sum + (row[field] || 0), 0)
 const moved = (row) => row.change24h !== null && row.change24h !== undefined && row.marketCap > 0

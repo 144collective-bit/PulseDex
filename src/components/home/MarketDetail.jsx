@@ -4,7 +4,7 @@ import TokenLogo from '../TokenLogo'
 import RollingFigure from '../RollingFigure'
 import ChartFrame, { Readings, Segments } from './ChartFrame'
 import { useCoreAggregateSeries } from '../../hooks/useCoreAggregateSeries'
-import { METRICS, TINTS, metricParts, metricTotal, metricPoints } from '../../utils/homeMarket'
+import { METRICS, brandAt, brandGlow, brandStops, metricParts, metricTotal, metricPoints } from '../../utils/homeMarket'
 import { formatPercent, formatUsd } from '../../utils/formatters'
 import { FALLING, FLOW, PULSE } from '../../utils/pulseChart'
 import { marketCard, metricText } from '../../utils/shareCard'
@@ -20,28 +20,52 @@ const ICONS = { cap: Gem, volume: ChartColumn, liquidity: Droplets, change: Char
 const signed = (value) => `${value > 0 ? '+' : ''}${value.toFixed(2)} pts`
 const toneOf = (value) => (value > 0 ? 'is-up' : value < 0 ? 'is-down' : '')
 
-/** Who holds what: a ring whose arcs draw themselves in turn. */
+const point = (share, r) => {
+  const turn = (share / 100) * 2 * Math.PI
+  return [50 + r * Math.sin(turn), 50 - r * Math.cos(turn)].map((v) => v.toFixed(3))
+}
+const RADIUS = 42
+/** Percent of the ring left open between two tokens. */
+const GAP = 0.9
+/** The smallest part, in percent, with room for its name beside the ring. */
+const NAMED = 3
+
+/** One token's arc. An SVG stroke cannot run a gradient along itself, so it is cut fine. */
+function arcSlices(id, start, share) {
+  const [from, long] = [start + GAP / 2, Math.max(0.4, share - GAP)]
+  const count = Math.max(20, Math.ceil(long * 2.5))
+  return Array.from({ length: count }, (_, i) => {
+    const begin = from + (long * i) / count
+    // Each runs under the next, so no seam shows between them.
+    const end = Math.min(from + long, begin + (long / count) * 1.5)
+    return { begin, color: brandAt(id, (i + 0.5) / count), d: `M${point(begin, RADIUS)}A${RADIUS} ${RADIUS} 0 0 1 ${point(end, RADIUS)}` }
+  })
+}
+
+/** Who holds what: a ring that draws itself round, each token in its own colours. */
 function Ring({ parts, picked, onPick }) {
-  const turn = 2 * Math.PI * 42
   const starts = parts.map((_, i) => parts.slice(0, i).reduce((sum, p) => sum + p.share, 0))
   const shown = parts.find((p) => p.asset.id === picked) || parts[0]
   return (
     <div className={`hb-ring ${picked ? 'has-pick' : ''}`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
+      <svg viewBox="-7 -7 114 114" aria-hidden="true">
+        <filter id="hb-bloom" x="-15%" y="-15%" width="130%" height="130%">
+          <feGaussianBlur stdDeviation="2" result="light" />
+          <feMerge><feMergeNode in="light" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
         <circle className="is-rim" cx="50" cy="50" r="49.5" />
-        {parts.map(({ asset, share }, i) => (
-          <circle
-            key={asset.id}
-            className={asset.id === picked ? 'is-picked' : ''}
-            cx="50" cy="50" r="42"
-            stroke={TINTS[asset.id]}
-            strokeDasharray={`${Math.max(0.6, (share / 100) * turn - 1.4)} ${turn}`}
-            transform={`rotate(${starts[i] * 3.6 - 90} 50 50)`}
-            style={{ '--i': i, '--turn': turn, color: TINTS[asset.id] }}
-            onPointerEnter={() => onPick(asset.id)}
-            onPointerLeave={() => onPick(null)}
-          />
-        ))}
+        <g filter="url(#hb-bloom)">
+          {parts.map(({ asset, share }, i) => (
+            <g key={asset.id} className={`hb-arc ${asset.id === picked ? 'is-picked' : ''}`} onPointerEnter={() => onPick(asset.id)} onPointerLeave={() => onPick(null)}>
+              {arcSlices(asset.id, starts[i], share).map(({ begin, color, d }) => <path key={begin} d={d} stroke={color} style={{ '--at': begin / 100 }} />)}
+            </g>
+          ))}
+        </g>
+        {parts.map(({ asset, share }, i) => {
+          if (share < NAMED) return null
+          const [x, y] = point(starts[i] + share / 2, 53)
+          return <text key={asset.id} x={x} y={y} dy="0.36em" textAnchor={Math.abs(x - 50) < 16 ? 'middle' : x > 50 ? 'start' : 'end'}>{asset.symbol}</text>
+        })}
       </svg>
       {shown && (
         <p>
@@ -52,6 +76,8 @@ function Ring({ parts, picked, onPick }) {
     </div>
   )
 }
+
+const brandPaint = (id) => `linear-gradient(90deg, ${brandStops(id).map(([at, color]) => `${color} ${at * 100}%`).join(', ')})`
 
 /** One of the four totals: its history, and every token's part in it. */
 export default function MarketDetail({ id, rows, onShare, onOpenToken, onClose }) {
@@ -148,7 +174,9 @@ export default function MarketDetail({ id, rows, onShare, onOpenToken, onClose }
               <li
                 key={asset.id}
                 className={part < 0 ? 'is-minus' : ''}
-                style={{ '--i': i, '--fill': size, '--tint': id === 'change' ? (part < 0 ? '#ff3d7f' : '#00ff9d') : TINTS[asset.id] }}
+                style={{ '--i': i, '--fill': size, ...(id === 'change'
+                  ? { '--tint': part < 0 ? '#ff3d7f' : '#00ff9d' }
+                  : { '--tint': brandGlow(asset.id), '--paint': brandPaint(asset.id) }) }}
                 onPointerEnter={() => setPicked(asset.id)}
                 onPointerLeave={() => setPicked(null)}
               >

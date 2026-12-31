@@ -1,5 +1,5 @@
 import { formatCompactCount, formatCryptoPrice, formatPercent, formatUsd } from './formatters.js'
-import { METRICS, TINTS, metricParts, metricTotal } from './homeMarket.js'
+import { METRICS, brandGlow, brandStops, metricParts, metricTotal } from './homeMarket.js'
 
 /** The words, figures and sources behind a share image. Drawn by drawShareCard. */
 
@@ -116,7 +116,8 @@ export function marketCard({ rows, id, points, span = '24 hours' }) {
     span,
     parts: metricParts(rows, id).map(({ asset, value: own, share, size }) => ({
       symbol: asset.symbol,
-      tint: TINTS[asset.id],
+      tint: brandGlow(asset.id),
+      stops: brandStops(asset.id),
       down: share < 0,
       shown: metricText(id, own, id === 'change' ? 1 : 2),
       share,

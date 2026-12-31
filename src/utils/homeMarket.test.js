@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -52,6 +52,15 @@ describe('home history', () => {
     expect(day.times).toHaveLength(25)
     expect(day.change[0]).toBe(0)
     expect(day.change.at(-1)).toBeCloseTo((100 / 76 - 1) * 100)
+  })
+
+  it('runs each token through its own brand colours', () => {
+    expect([brandAt('pls', 0), brandAt('pls', 1)]).toEqual(['#00d3ff', '#fa052c'])
+    expect(brandStops('new')).toHaveLength(33)
+    expect(brandAt('ehex', 0.2)).toBe('#627eea')
+    for (const id of ['pls', 'plsx', 'hex', 'ehex', 'inc', 'prvx']) {
+      expect(brandStops(id).every(([, color]) => /^#[0-9a-f]{6}$/.test(color))).toBe(true)
+    }
   })
 
   it('adds volume up into whole bars, leaving out one cut short', () => {

@@ -23,8 +23,8 @@ reveal. Growing keeps the reader oriented and is quick enough to use often.
   an invented line.
 - Share: tokens use the site's share image. Totals get a new one, drawn by the
   same painter, with the chart or ring beside the ranked tokens.
-- Token colours are checked as a set for colour-blind readers, and every token
-  is also named beside its colour.
+- Tokens wear their own brand colours, taken from their logos. Brands share
+  hues, so every token is also named beside its colour, on the ring too.
 - Reduced motion gets a plain fade.
 
 **Not included.** Pool lists in the box, and links that open a box directly.
