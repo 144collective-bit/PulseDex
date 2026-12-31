@@ -111,6 +111,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
       ...coreCard({ asset, seconds: INTERVAL_SECONDS[span.interval], candles: inSpan, span: span.words }),
       logos: logoCandidates({ symbol: asset.symbol, address, customUrl: asset.logoUrl }),
       emblem: asset.logoUrl,
+      edge: brandStops(asset.id),
     },
   })
 

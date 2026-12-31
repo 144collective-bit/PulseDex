@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { METRICS } from '../../utils/homeMarket'
+import { METRICS, brandGlow, brandList } from '../../utils/homeMarket'
 import { loadWithRetry } from '../../utils/lazyRetry'
 import DetailBox from './DetailBox'
 import MarketDetail from './MarketDetail'
@@ -22,6 +22,8 @@ export default function HomeBox({ view, rows, closing, onView, onDismiss, onClos
       <DetailBox
         view={view}
         label={asset ? `${asset.symbol} in detail` : `${METRICS[id].label} in detail`}
+        // A total belongs to every token, so its box keeps the site's own colours.
+        tone={asset && { '--tone': brandGlow(id), '--tones': brandList(id) }}
         closing={closing}
         onDismiss={onDismiss}
         onClosed={onClosed}
