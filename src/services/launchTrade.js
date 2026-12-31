@@ -22,7 +22,7 @@ import { estimateGasReserve, parseAmountRaw } from './swapFlow.js'
 const OPENING_PLS = parseEther('60000000')
 const OPENING_COINS = parseEther('1050000000')
 const FOR_SALE = parseEther(String(PUMP_FOR_SALE))
-const LAUNCH_GAS = 1_300_000n
+export const LAUNCH_GAS = 1_300_000n
 
 /** Coins a first buy of this many PLS gets, or null for more than is on sale. */
 export function firstBuyOut(plsRaw) {
@@ -30,6 +30,9 @@ export function firstBuyOut(plsRaw) {
   const out = (OPENING_COINS * net) / (OPENING_PLS + net)
   return out > FOR_SALE ? null : out
 }
+
+/** PLS for one coin once this many have been sold. */
+export const curvePrice = (sold) => (60e6 * 1050e6) / (1050e6 - sold) ** 2
 
 /**
  * @param {object} launch
