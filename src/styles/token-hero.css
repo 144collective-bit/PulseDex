@@ -107,7 +107,10 @@
 .trench-modal .tm-address { min-height: 34px; padding: 0 13px; font-size: 12.5px; color: var(--text-secondary); }
 .trench-modal :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 
-#root .trench-modal .tm-price-block {
+/* Only a wide page needs the price and its buttons as one block. */
+.tm-deal { display: contents; }
+/* The extra class outranks the well depth.css gives every figure. */
+#root .trench-modal .tm-deal .tm-price-block {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -324,7 +327,7 @@
 @media (max-width: 1000px) { #root .trench-modal .tm-stat { flex-basis: 30%; } }
 @media (max-width: 768px) {
   .token-page { padding: 12px 10px 28px; }
-  #root .trench-modal.is-page .tm-head { padding: 34px 14px 12px; }
+  #root .trench-modal.is-page .tm-head { gap: 12px; padding: 22px 14px 8px; }
   #root .trench-modal .tm-stats { gap: 8px; padding: 12px; }
   #root .trench-modal .tm-stat { flex-basis: 40%; padding: 12px 8px; }
   #root .trench-modal .tm-stat-val { font-size: 18px; }
@@ -352,10 +355,63 @@
   .trench-modal :is(.tm-address, .tm-profile-btn) { min-height: 40px; }
   }
 
-/* A phone's banner is short, so the logo steps back from it. */
+/* A smaller logo on a phone: its banner is short, and so is its screen. */
 @media (max-width: 768px) {
   #root .trench-modal .tm-banner.is-ready + .tm-head { padding-top: calc(33.333% - 36px); }
-  .tm-banner.is-ready + .tm-head :is(.token-logo-img, .token-logo-fallback) { width: 88px !important; height: 88px !important; min-width: 0 !important; min-height: 0 !important; }
+  .tm-head-logo :is(.token-logo-img, .token-logo-fallback) { width: 88px !important; height: 88px !important; min-width: 0 !important; min-height: 0 !important; }
+}
+
+/* --- A wide page: the token on the left, its price and trade on the right -- */
+@media (min-width: 900px) {
+  /* Shorter than the popup's, so the price and stats stay on the first screen. */
+  .trench-modal.is-page { --banner-h: clamp(180px, 28vh, 300px); }
+  #root .trench-modal.is-page .tm-hero { height: 300px; }
+  #root .trench-modal.is-page .tm-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'logo ident deal'
+      'logo links deal'
+      'logo story deal';
+    gap: 12px 24px;
+    align-items: start;
+    padding: 26px 28px 10px;
+    text-align: left;
+  }
+  .is-page .tm-head-logo { grid-area: logo; }
+  .is-page .tm-ident { grid-area: ident; }
+  .is-page .tm-head > .social-links { grid-area: links; }
+  .is-page .tm-deal { grid-area: deal; display: grid; justify-items: end; gap: 16px; }
+  .is-page .tm-head > .tm-description { grid-area: story; }
+
+  .trench-modal.is-page .tm-ident { align-items: flex-start; }
+  .trench-modal.is-page .tm-ident-top { justify-content: flex-start; }
+  .trench-modal.is-page .tm-symbol { font-size: clamp(32px, 3.4vw, 46px); }
+  .is-page .tm-head > .social-links { justify-content: flex-start; }
+  .is-page .tm-head .social-link { min-height: 36px; padding-inline: 13px; font-size: 13px; }
+  .trench-modal.is-page .tm-description { margin: 0; padding: 0; text-align: left; }
+  .trench-modal.is-page .tm-description button { margin-left: -12px; }
+
+  #root .trench-modal.is-page .tm-deal .tm-price-block { align-items: flex-end; gap: 4px; }
+  .trench-modal.is-page .tm-price { font-size: clamp(42px, 5vw, 68px); line-height: 1.05; }
+  .trench-modal.is-page .tm-price-foot { justify-content: flex-end; }
+  .is-page .tm-deal .tm-actions { justify-content: flex-end; margin-top: 0; }
+
+  .trench-modal.is-page .tm-range { width: 100%; padding: 8px 28px; }
+
+  /* Narrower than the panel at every width here, so its sides always fade. */
+  .is-page .tm-banner img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+  /* Under a banner, only the logo reaches up into it. */
+  #root .trench-modal.is-page .tm-banner.is-ready + .tm-head { padding-top: calc(min(33.333%, var(--banner-h)) + 18px); }
+  .trench-modal.is-page .tm-banner.is-ready + .tm-head .tm-head-logo { margin-top: -66px; }
+}
+/* Less room beside the price: Save and Share go under Trade, so the links and
+   description keep theirs. */
+@media (min-width: 900px) and (max-width: 1239px) {
+  .is-page .tm-deal .tm-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .is-page .tm-deal .tm-trade-btn { grid-column: 1 / -1; }
+  .is-page .tm-deal .tm-act { justify-content: center; }
 }
 
 @media (max-width: 360px) {
