@@ -153,14 +153,18 @@ function drawEmblem(ctx, emblem, width, newCanvas) {
   ctx.drawImage(sheet, 0, 0, width, deep)
 }
 
-export function drawFrame(ctx, width) {
-  ctx.strokeStyle = gradient(ctx, [14, 14, width - 14, 661], [
+/** @param {[number, string][]} [stops]  A token's own colours, over the site's. */
+export function drawFrame(ctx, width, stops) {
+  ctx.save()
+  if (stops) ctx.globalAlpha = 0.7
+  ctx.strokeStyle = gradient(ctx, [14, 14, width - 14, 661], stops || [
     [0, CYAN], [0.32, 'rgba(0, 229, 255, 0.14)'], [0.66, 'rgba(139, 92, 246, 0.18)'], [1, VIOLET],
   ])
   ctx.lineWidth = 1.5
   ctx.beginPath()
   ctx.roundRect(14.75, 14.75, width - 29.5, CARD.height - 29.5, 26)
   ctx.stroke()
+  ctx.restore()
 }
 
 /** The mark, at `by` of the size it is drawn at in its file. */
@@ -377,6 +381,7 @@ function drawStats(ctx, { stats, buys, sells }) {
  * @param {[string, string][]} card.stats
  * @param {number} [card.buys]      Over 24 hours, with sells.
  * @param {number} [card.sells]
+ * @param {[number, string][]} [card.edge]  Its frame's colours, if its own.
  * @param {{wordmark, logo, banner, emblem}} art  Loaded pictures, or null for
  *                       each. The emblem is the logo again, for the backdrop.
  * @param {(w: number, h: number) => HTMLCanvasElement} newCanvas
@@ -385,7 +390,7 @@ function drawStats(ctx, { stats, buys, sells }) {
 export function paintShareCard(ctx, card, { wordmark, logo, banner, emblem }, newCanvas, width = CARD.width) {
   drawBackdrop(ctx, banner, width, newCanvas)
   if (emblem) drawEmblem(ctx, emblem, width, newCanvas)
-  drawFrame(ctx, width)
+  drawFrame(ctx, width, card.edge)
   ctx.translate((width - CARD.width) / 2, 0)
   drawBrand(ctx, wordmark, Date.now())
   drawIdentity(ctx, card, logo)

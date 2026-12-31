@@ -41,6 +41,9 @@ The first glowing version changed the feel of the site too much, so it became a 
   should look like a set.
 - **A token's box** has the same large logo behind its chart, in both styles.
   The Home cards do not.
+- **A box wears its token's colours** faintly, in both styles: a hairline round
+  it, a tint behind the name, and the top edge of each panel. A total's box
+  uses the site's colours. A token's share image has its frame to match.
 - **Share images** keep the full neon: they are made to stand out in a feed.
 - **The switch** is in profile settings, and in the header on Home for people who are not signed in. It is kept for the device (`src/hooks/useHomeStyle.js`).
 - **Tile lines:** Classic draws about 41 days, faintly, tinted by the last 24 hours. Volume is a trailing 24 hour total, like its figure. Glow draws 24 hours.

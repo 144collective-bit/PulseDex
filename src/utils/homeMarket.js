@@ -47,8 +47,11 @@ export const brandGlow = (id) => brandOf(id).glow
 /** That gradient as `[at, colour]` stops, for a canvas or a style to use. */
 export const brandStops = (id) => Array.from({ length: 33 }, (_, i) => [i / 32, brandAt(id, i / 32)])
 
-/** And as a CSS background, running left to right. */
-export const brandPaint = (id) => `linear-gradient(90deg, ${brandStops(id).map(([at, color]) => `${color} ${at * 100}%`).join(', ')})`
+/** And as the inside of a CSS gradient, for a style to run any way it likes. */
+export const brandList = (id) => brandStops(id).map(([at, color]) => `${color} ${at * 100}%`).join(', ')
+
+/** As a CSS background, running left to right. */
+export const brandPaint = (id) => `linear-gradient(90deg, ${brandList(id)})`
 
 const add = (rows, field) => rows.reduce((sum, row) => sum + (row[field] || 0), 0)
 const moved = (row) => row.change24h !== null && row.change24h !== undefined && row.marketCap > 0

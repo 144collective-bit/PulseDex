@@ -35,10 +35,11 @@ function over(rect, panel) {
  *
  * @param {string} view       Whose box this is; also the card's `data-box`.
  *                            Changing it while open turns one into the other.
+ * @param {object} [tone]     Whose colours it wears, as `--tone` and `--tones`.
  * @param {boolean} closing   Play the way back, then call onClosed.
  * @param {() => void} onDismiss  Escape, or a press outside.
  */
-export default function DetailBox({ view, label, closing, onDismiss, onClosed, children }) {
+export default function DetailBox({ view, label, tone, closing, onDismiss, onClosed, children }) {
   const dialog = useRef(null)
   const panel = useRef(null)
   const ghost = useRef(null)
@@ -137,10 +138,11 @@ export default function DetailBox({ view, label, closing, onDismiss, onClosed, c
       onClose={(e) => e.target === dialog.current && closed.current()}
       onClick={(e) => e.target === dialog.current && onDismiss()}
     >
-      <div ref={panel} className="hb-panel">
+      <div ref={panel} className="hb-panel" style={tone || undefined}>
         <div className="hb-scroll">
           <div className="hb-content" key={view}>{children}</div>
         </div>
+        <span className="hb-edge" key={`${view} edge`} aria-hidden="true" />
         <div ref={ghost} className="hb-ghost" aria-hidden="true" inert />
       </div>
     </dialog>
