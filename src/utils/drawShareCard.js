@@ -4,29 +4,29 @@ import { axisDate, cardStamp, chartPrice, drawableUrl, intervalName } from './sh
 /** The share image: 16:9, as X and Telegram show it, at twice the size. */
 export const CARD = { width: 1200, height: 675, scale: 2 }
 
-const EDGE = 48
-const RIGHT = CARD.width - EDGE
+export const EDGE = 48
+export const RIGHT = CARD.width - EDGE
 const CHART = { left: EDGE, right: 1044, top: 246, bottom: 440, floor: 478 }
 /** Room after the last candle for the heartbeat that runs to the price tag. */
 const BEAT = 66
 
-const INK = '#050a15'
-const TEXT = '#f5f9ff'
-const SOFT = '#a9bbd6'
-const FAINT = '#8296b4'
+export const INK = '#050a15'
+export const TEXT = '#f5f9ff'
+export const SOFT = '#a9bbd6'
+export const FAINT = '#8296b4'
 const CYAN = '#00e5ff'
 const MINT = '#00ff9d'
 const VIOLET = '#8b5cf6'
-const UP = MINT
+export const UP = MINT
 const DOWN = '#ff4d6d'
-const DOWN_TEXT = '#ff6b86'
+export const DOWN_TEXT = '#ff6b86'
 
 /** The PulseDEX mark, as in public/pulse-mark.svg. */
 const MARK = [
   [185, 543], [293, 543], [318, 468], [378, 600], [432, 257], [510, 763], [543, 545], [610, 545], [668, 433], [727, 543], [838, 543],
 ]
 
-const font = (weight, size) => `${weight} ${size}px Inter, system-ui, sans-serif`
+export const font = (weight, size) => `${weight} ${size}px Inter, system-ui, sans-serif`
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -52,7 +52,7 @@ async function firstImage(sources, size) {
   return null
 }
 
-function gradient(ctx, [x0, y0, x1, y1], stops) {
+export function gradient(ctx, [x0, y0, x1, y1], stops) {
   const fill = ctx.createLinearGradient(x0, y0, x1, y1)
   stops.forEach(([at, color]) => fill.addColorStop(at, color))
   return fill
@@ -71,7 +71,7 @@ function glow(ctx, x, y, radius, squash, color) {
 }
 
 /** Text that never runs past its room: smaller first, then cut short. */
-function fitted(ctx, text, room, weight, size, least) {
+export function fitted(ctx, text, room, weight, size, least) {
   let at = size
   ctx.font = font(weight, at)
   while (at > least && ctx.measureText(text).width > room) ctx.font = font(weight, (at -= 2))
@@ -81,7 +81,7 @@ function fitted(ctx, text, room, weight, size, least) {
   return `${letters.join('').trimEnd()}…`
 }
 
-function write(ctx, text, x, y, { weight = 500, size = 16, color = TEXT, align = 'left' } = {}) {
+export function write(ctx, text, x, y, { weight = 500, size = 16, color = TEXT, align = 'left' } = {}) {
   ctx.font = font(weight, size)
   ctx.fillStyle = color
   ctx.textAlign = align
@@ -89,7 +89,7 @@ function write(ctx, text, x, y, { weight = 500, size = 16, color = TEXT, align =
   return ctx.measureText(text).width
 }
 
-function drawBackdrop(ctx, banner, width, newCanvas) {
+export function drawBackdrop(ctx, banner, width, newCanvas) {
   const { height, scale } = CARD
   ctx.fillStyle = INK
   ctx.fillRect(0, 0, width, height)
@@ -127,7 +127,7 @@ function drawBackdrop(ctx, banner, width, newCanvas) {
   ctx.drawImage(sheet, 0, 0, width, deep)
 }
 
-function drawFrame(ctx, width) {
+export function drawFrame(ctx, width) {
   ctx.strokeStyle = gradient(ctx, [14, 14, width - 14, 661], [
     [0, CYAN], [0.32, 'rgba(0, 229, 255, 0.14)'], [0.66, 'rgba(139, 92, 246, 0.18)'], [1, VIOLET],
   ])
@@ -155,7 +155,7 @@ function drawMark(ctx, left, top, by) {
 /** The wordmark alone, without the address and rules beneath it. */
 const drawWordmark = (ctx, wordmark, x, y, wide) => ctx.drawImage(wordmark, 0, 50, 1000, 100, x, y, wide, wide / 10)
 
-function drawBrand(ctx, wordmark, at) {
+export function drawBrand(ctx, wordmark, at) {
   drawMark(ctx, EDGE, 39, 54 / 685)
   if (wordmark) drawWordmark(ctx, wordmark, 114, 48, 226)
   else write(ctx, 'PULSEDEX', 114, 68, { weight: 800, size: 26 })
@@ -409,15 +409,18 @@ function browserCanvas(width, height) {
  * The image as a PNG, in the browser.
  *
  * @param {object} card  As above, with `logos`, where its logo might be, best
- *                       first, and `banner`, an address or null.
+ *                       first, and `banner`, an address or null. A Home total
+ *                       (from marketCard) keeps its logos on its `parts`.
  * @returns {Promise<Blob>}
  */
 export async function drawShareCard(card) {
-  const words = `${card.symbol}${card.name || ''}0123456789₀₁₂₃₄₅₆₇₈₉$`
-  const [wordmark, logo, banner] = await Promise.all([
+  const words = `${card.symbol}${card.name || card.text || ''}0123456789₀₁₂₃₄₅₆₇₈₉$`
+  const market = card.kind === 'market'
+  const [wordmark, logo, banner, partLogos] = await Promise.all([
     firstImage(['/PulseDex.png']),
-    firstImage(card.logos, 'logo'),
+    firstImage(card.logos || [], 'logo'),
     firstImage([card.banner], 'banner'),
+    Promise.all(market ? card.parts.map((part) => firstImage(part.logos || [], 'logo')) : []),
     // A canvas draws in whatever is loaded at that moment, and does not wait.
     ...[500, 600, 700, 800].map((weight) => document.fonts.load(font(weight, 20), words).catch(() => null)),
   ])
@@ -425,7 +428,12 @@ export async function drawShareCard(card) {
   const canvas = browserCanvas(CARD.width * CARD.scale, CARD.height * CARD.scale)
   const ctx = canvas.getContext('2d')
   ctx.scale(CARD.scale, CARD.scale)
-  paintShareCard(ctx, card, { wordmark, logo, banner }, browserCanvas)
+  if (market) {
+    const { paintMarketCard } = await import('./drawMarketCard.js')
+    paintMarketCard(ctx, card, { wordmark, logos: partLogos }, browserCanvas)
+  } else {
+    paintShareCard(ctx, card, { wordmark, logo, banner }, browserCanvas)
+  }
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not save the image'))), 'image/png')

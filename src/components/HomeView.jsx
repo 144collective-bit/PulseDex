@@ -2,9 +2,13 @@ import { AlertTriangle } from 'lucide-react'
 import CoreAssetCard from './CoreAssetCard'
 import { useCoreAssets } from '../hooks/useCoreAssets'
 import { useCoreAggregateSeries } from '../hooks/useCoreAggregateSeries'
+import { useHomeBox } from '../hooks/useHomeBox'
 import Sparkline from './Sparkline'
+import HomeBox from './home/HomeBox'
+import { warmChart } from './home/ChartFrame'
 import { CORE_ASSETS } from '../config/coreAssets'
-import { formatUsd, formatPercent } from '../utils/formatters'
+import { METRICS, metricTotal } from '../utils/homeMarket'
+import { metricText } from '../utils/shareCard'
 import '../styles/home.css'
 import '../styles/sparkline.css'
 
@@ -37,7 +41,8 @@ function CardSkeleton() {
  * Built as its own glass panel rather than a cell in a strip, so the summary
  * row belongs to the same family as the asset cards below it.
  */
-function SummaryTile({ label, value, tone = '', accent = 'cyan', live = false, series = null }) {
+function SummaryTile({ id, value, tone = '', accent = METRICS[id].accent, live = false, series = null, onOpen }) {
+  const { label } = METRICS[id]
   /*
    * The line follows the figure it sits under: green while the aggregate is
    * above where it started the day, red below. The tiles are the one place a
@@ -53,7 +58,8 @@ function SummaryTile({ label, value, tone = '', accent = 'cyan', live = false, s
       : 'accent'
 
   return (
-    <div className={`home-tile accent-${accent}`}>
+    <div className={`home-tile accent-${accent}`} data-box={`metric:${id}`} onPointerEnter={warmChart}>
+      <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`${label} ${value}, open details`} onClick={() => onOpen(`metric:${id}`)} />
       {series && (
         <Sparkline
           values={series}
@@ -90,23 +96,12 @@ export default function HomeView({ onSelectPairForChart }) {
    */
   const aggregate = useCoreAggregateSeries(rows)
 
-  const totalLiquidity = rows.reduce((sum, a) => sum + (a.liquidityUsd || 0), 0)
-  const totalVolume = rows.reduce((sum, a) => sum + (a.volume24h || 0), 0)
-  const totalMarketCap = rows.reduce((sum, a) => sum + (a.marketCap || 0), 0)
-
-  // Aggregate move, weighted by market cap - a plain average would let the
-  // smallest asset swing the headline as hard as PLS.
-  const weighted = rows.reduce(
-    (acc, a) => {
-      if (a.change24h === null || !(a.marketCap > 0)) return acc
-      return { sum: acc.sum + a.change24h * a.marketCap, cap: acc.cap + a.marketCap }
-    },
-    { sum: 0, cap: 0 }
-  )
-  const avgChange = weighted.cap > 0 ? weighted.sum / weighted.cap : null
-  // Six live markets cannot add up to nothing; a zero total is a missing feed.
-  const total = (sum) => (sum > 0 ? formatUsd(sum, 1) : '—')
+  const box = useHomeBox()
+  const avgChange = metricTotal(rows, 'change')
   const avgUp = avgChange !== null && avgChange >= 0
+  // Six live markets cannot add up to nothing; a zero total is a missing feed,
+  // which metricTotal answers with null and this writes as a dash.
+  const figure = (id) => metricText(id, metricTotal(rows, id), id === 'change' ? 2 : 1)
 
   const openChart = (asset) => {
     if (asset.pair) onSelectPairForChart?.(asset.pair)
@@ -117,30 +112,17 @@ export default function HomeView({ onSelectPairForChart }) {
       <header className="home-head">
         {rows.length > 0 && (
           <div className="home-tiles">
+            <SummaryTile id="cap" value={figure('cap')} series={aggregate.marketCap} onOpen={box.open} />
+            <SummaryTile id="volume" value={figure('volume')} series={aggregate.volume} onOpen={box.open} />
+            <SummaryTile id="liquidity" value={figure('liquidity')} onOpen={box.open} />
             <SummaryTile
-              label="Combined Cap"
-              value={total(totalMarketCap)}
-              series={aggregate.marketCap}
-              accent="cyan"
-            />
-            <SummaryTile
-              label="24h Volume"
-              value={total(totalVolume)}
-              series={aggregate.volume}
-              accent="purple"
-            />
-            <SummaryTile
-              label="Liquidity"
-              value={total(totalLiquidity)}
-              accent="blue"
-            />
-            <SummaryTile
-              label="Avg 24h"
-              value={formatPercent(avgChange, 2) || '—'}
+              id="change"
+              value={figure('change')}
               series={aggregate.change}
               tone={avgChange === null ? '' : avgUp ? 'is-up' : 'is-down'}
               accent={avgChange === null ? 'neutral' : avgUp ? 'green' : 'red'}
               live={isFetching}
+              onOpen={box.open}
             />
           </div>
         )}
@@ -157,9 +139,21 @@ export default function HomeView({ onSelectPairForChart }) {
         {isLoading && !rows.length
           ? CORE_ASSETS.map((a) => <CardSkeleton key={a.id} />)
           : rows.map((asset) => (
-              <CoreAssetCard key={asset.id} asset={asset} onOpenChart={openChart} />
+              <CoreAssetCard key={asset.id} asset={asset} onOpenChart={openChart} onOpen={box.open} onNear={warmChart} />
             ))}
       </div>
+
+      {box.view && (
+        <HomeBox
+          view={box.view}
+          rows={rows}
+          closing={box.closing}
+          onView={box.change}
+          onDismiss={box.dismiss}
+          onClosed={box.closed}
+          onOpenChart={(asset) => box.dismiss(() => openChart(asset))}
+        />
+      )}
     </div>
   )
 }

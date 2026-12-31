@@ -1,4 +1,5 @@
-import { formatCryptoPrice, formatUsd } from './formatters.js'
+import { formatCompactCount, formatCryptoPrice, formatPercent, formatUsd } from './formatters.js'
+import { METRICS, TINTS, metricParts, metricTotal } from './homeMarket.js'
 
 /** The words, figures and sources behind a share image. Drawn by drawShareCard. */
 
@@ -75,6 +76,56 @@ export function pairCard({ pair, seconds, candles }) {
   }
 }
 
+/** A core token from the Home board, by the name and figures shown there. */
+export function coreCard({ asset, seconds, candles }) {
+  const known = (value, format) => (value > 0 ? format(value) : '—')
+  return {
+    ...pairCard({ pair: asset.pair, seconds, candles }),
+    symbol: asset.symbol,
+    name: asset.name,
+    stats: [
+      ['Market cap', known(asset.marketCap, formatUsd)],
+      ['24h volume', known(asset.volume24h, formatUsd)],
+      ['Liquidity', known(asset.liquidityUsd, formatUsd)],
+      ...(asset.burned > 0 ? [['Burned', formatCompactCount(asset.burned)]] : []),
+    ],
+  }
+}
+
+/** A tile's figure as the board writes it. */
+export function metricText(id, value, digits = 2) {
+  if (value === null) return '—'
+  return id === 'change' ? formatPercent(value, digits) : formatUsd(value, digits)
+}
+
+/** One of the Home board's totals, with its history and what it is made of. */
+export function marketCard({ rows, id, series, times, span = '24 hours' }) {
+  const value = metricText(id, metricTotal(rows, id))
+  const said = { cap: `${value} combined market cap`, volume: `${value} traded in 24h`, liquidity: `${value} in liquidity`, change: `${value} in 24h` }
+  return {
+    kind: 'market',
+    symbol: `pulsechain ${METRICS[id].label}`,
+    label: METRICS[id].label,
+    about: METRICS[id].about,
+    accent: id,
+    value,
+    chart: series ? METRICS[id].chart : null,
+    series: series || [],
+    times,
+    span,
+    parts: metricParts(rows, id).map(({ asset, value: own, share, size }) => ({
+      symbol: asset.symbol,
+      tint: TINTS[asset.id],
+      down: share < 0,
+      shown: metricText(id, own, id === 'change' ? 1 : 2),
+      share,
+      note: id === 'change' ? `${share > 0 ? '+' : ''}${share.toFixed(2)} pts` : `${share.toFixed(1)}%`,
+      size,
+    })),
+    text: `PulseChain’s core tokens: ${said[id]}, on PulseDEX`,
+  }
+}
+
 /** "5 minute chart", from a candle's length in seconds. */
 export function intervalName(seconds) {
   const [size, unit] = seconds >= 86_400 ? [86_400, 'day'] : seconds >= 3600 ? [3600, 'hour'] : [60, 'minute']
@@ -99,7 +150,8 @@ export function axisDate(time, candles) {
 export const cardStamp = (ms) => `${STAMP.format(ms)} UTC`
 
 /** The words that go with the image in a post. */
-export function shareText({ symbol, priceUsd, change24h }) {
+export function shareText({ symbol, priceUsd, change24h, text }) {
+  if (text) return text
   const move = change24h == null ? '' : ` (${change24h > 0 ? '+' : ''}${change24h.toFixed(1)}% in 24h)`
   return `$${symbol} at ${formatCryptoPrice(priceUsd)}${move} on PulseChain, charted on PulseDEX`
 }
