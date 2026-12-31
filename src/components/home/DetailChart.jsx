@@ -23,6 +23,8 @@ const VISIBLE = 90
 export default function DetailChart({ kind, data, format, color = '#00e5ff' }) {
   const holder = useRef(null)
   const parts = useRef(null)
+  // Which data the view was last fitted to; none, for a chart just made.
+  const fitted = useRef(null)
   const write = useRef(format)
   useEffect(() => { write.current = format })
 
@@ -50,20 +52,20 @@ export default function DetailChart({ kind, data, format, color = '#00e5ff' }) {
       priceFormat: { type: 'custom', formatter: (v) => write.current(v), minMove: 1e-10 },
     })
     parts.current = { chart, series }
+    fitted.current = null
     return () => {
       parts.current = null
       chart.remove()
     }
   }, [kind, color])
 
-  // A refresh keeps the reader's place; only a new first bar is a new chart.
-  const first = useRef(null)
   useEffect(() => {
     const { chart, series } = parts.current
     series.setData(data)
     const start = `${kind}-${color}-${data[0]?.time}-${data[1]?.time}`
-    if (first.current === start) return
-    first.current = start
+    // A refresh keeps the reader's place; only a new first bar is a new chart.
+    if (fitted.current === start) return
+    fitted.current = start
     const all = kind !== 'candles' || data.length <= VISIBLE
     // Set outright: fitContent is undone when the chart first measures itself.
     chart.timeScale().setVisibleLogicalRange(all ? { from: -0.5, to: data.length - 0.5 } : { from: data.length - VISIBLE, to: data.length + 3 })
