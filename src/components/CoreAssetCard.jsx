@@ -36,7 +36,7 @@ function Stat({ label, value, accent = false }) {
  * the eye can stop at the level it needs instead of scanning fifteen numbers of
  * equal weight.
  */
-export default function CoreAssetCard({ asset, onOpenChart, onOpen, onNear }) {
+export default function CoreAssetCard({ asset, onOpenChart, onOpen }) {
   const [copied, setCopied] = useState(false)
 
   const change = asset.change24h
@@ -68,7 +68,7 @@ export default function CoreAssetCard({ asset, onOpenChart, onOpen, onNear }) {
   }
 
   return (
-    <article className={`core-card ${trend}`} data-box={`token:${asset.id}`} onPointerEnter={onNear}>
+    <article className={`core-card ${trend}`} data-box={`token:${asset.id}`}>
       {/* The whole card opens its box; the two small buttons sit above this. */}
       <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`Open ${asset.symbol} details`} onClick={() => onOpen?.(`token:${asset.id}`)} />
       {/* Direction accent along the top edge */}

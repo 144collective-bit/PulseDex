@@ -5,7 +5,6 @@ import { useCoreAggregateSeries } from '../hooks/useCoreAggregateSeries'
 import { useHomeBox } from '../hooks/useHomeBox'
 import Sparkline from './Sparkline'
 import HomeBox from './home/HomeBox'
-import { warmChart } from './home/ChartFrame'
 import { CORE_ASSETS } from '../config/coreAssets'
 import { METRICS, metricTotal } from '../utils/homeMarket'
 import { metricText } from '../utils/shareCard'
@@ -58,7 +57,7 @@ function SummaryTile({ id, value, tone = '', accent = METRICS[id].accent, live =
       : 'accent'
 
   return (
-    <div className={`home-tile accent-${accent}`} data-box={`metric:${id}`} onPointerEnter={warmChart}>
+    <div className={`home-tile accent-${accent}`} data-box={`metric:${id}`}>
       <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`${label} ${value}, open details`} onClick={() => onOpen(`metric:${id}`)} />
       {series && (
         <Sparkline
@@ -139,7 +138,7 @@ export default function HomeView({ onSelectPairForChart }) {
         {isLoading && !rows.length
           ? CORE_ASSETS.map((a) => <CardSkeleton key={a.id} />)
           : rows.map((asset) => (
-              <CoreAssetCard key={asset.id} asset={asset} onOpenChart={openChart} onOpen={box.open} onNear={warmChart} />
+              <CoreAssetCard key={asset.id} asset={asset} onOpenChart={openChart} onOpen={box.open} />
             ))}
       </div>
 

@@ -1,4 +1,5 @@
 import { formatCryptoPrice, formatPercent } from './formatters.js'
+import { PULSE, niceTicks, paintPulse, plot, tidy } from './pulseChart.js'
 import { axisDate, cardStamp, chartPrice, drawableUrl, intervalName } from './shareCard.js'
 
 /** The share image: 16:9, as X and Telegram show it, at twice the size. */
@@ -6,20 +7,18 @@ export const CARD = { width: 1200, height: 675, scale: 2 }
 
 export const EDGE = 48
 export const RIGHT = CARD.width - EDGE
-const CHART = { left: EDGE, right: 1044, top: 246, bottom: 440, floor: 478 }
-/** Room after the last candle for the heartbeat that runs to the price tag. */
-const BEAT = 66
+const CHART = { x: EDGE, y: 240, h: 240 }
 
 export const INK = '#050a15'
 export const TEXT = '#f5f9ff'
 export const SOFT = '#a9bbd6'
 export const FAINT = '#8296b4'
-const CYAN = '#00e5ff'
+const CYAN = '#00d5ff'
 const MINT = '#00ff9d'
 const VIOLET = '#8b5cf6'
 export const UP = MINT
-const DOWN = '#ff4d6d'
-export const DOWN_TEXT = '#ff6b86'
+export const DOWN = '#ff3d7f'
+export const DOWN_TEXT = '#ff7da0'
 
 /** The PulseDEX mark, as in public/pulse-mark.svg. */
 const MARK = [
@@ -217,104 +216,75 @@ function drawIdentity(ctx, card, logo) {
   }
 }
 
+/** How wide a live price's tag is. */
+function tagWidth(ctx, text) {
+  ctx.font = font(800, 17)
+  return ctx.measureText(text).width + 24
+}
+
+/** Room beside a chart for that tag, and for the dot it belongs to. */
+export const tagRoom = (ctx, text) => tagWidth(ctx, text) + 26
+
+/** The live price, lit up at the end of a chart: its beat, then its tag. */
+export function drawLive(ctx, [x, y], text, end, [from, to]) {
+  ctx.save()
+  ctx.fillStyle = to
+  for (let r = 22; r > 10; r -= 1.5) {
+    ctx.globalAlpha = 0.09
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  ctx.globalAlpha = 1
+  ctx.fillStyle = '#fff'
+  ctx.beginPath()
+  ctx.arc(x, y, 7, 0, Math.PI * 2)
+  ctx.fill()
+
+  const wide = tagWidth(ctx, text)
+  const left = end - wide
+  ctx.shadowColor = to
+  ctx.shadowBlur = 44
+  ctx.fillStyle = gradient(ctx, [left, 0, end, 0], [[0, from], [1, to]])
+  ctx.beginPath()
+  ctx.roundRect(left, y - 18, wide, 36, 11)
+  ctx.fill()
+  ctx.restore()
+  write(ctx, text, left + wide / 2, y + 6, { weight: 800, size: 17, color: '#03110f', align: 'center' })
+}
+
+/** Lines across at round figures, and the dates beneath. */
+export function drawScale(ctx, p, label, { end, clearOf = null }) {
+  const { box, data, floor } = p
+  niceTicks(p.low, p.high, 4).forEach((value) => {
+    const y = p.yOf(value)
+    ctx.fillStyle = 'rgba(150, 185, 235, 0.11)'
+    ctx.fillRect(box.x, y, box.w, 1)
+    if (clearOf === null || Math.abs(y - clearOf) > 30) write(ctx, tidy(label(value)), end, y + 5, { size: 15, color: FAINT, align: 'right' })
+  })
+  const labels = Math.min(5, data.length)
+  let said = null
+  for (let i = 0; i < labels; i += 1) {
+    const at = Math.floor(((i + 0.5) / labels) * data.length)
+    const text = axisDate(data[at].time, data)
+    if (text !== said) write(ctx, text, p.xOf(at), floor + 25, { size: 15, color: FAINT, align: 'center' })
+    said = text
+  }
+}
+
 function drawChart(ctx, { candles, unit, missing }) {
-  const { left, right, top, bottom, floor } = CHART
   if (!candles.length) {
     write(ctx, missing ? 'Price history is not available right now' : 'No price history to chart yet', CARD.width / 2, 368, { weight: 600, size: 22, color: FAINT, align: 'center' })
     return
   }
-
-  let high = Math.max(...candles.map((c) => c.high))
-  let low = Math.min(...candles.map((c) => c.low))
-  // One flat price has no range of its own to fill.
-  if (high === low) [high, low] = [high * 1.02, low * 0.98]
-  const yOf = (value) => top + ((high - value) / (high - low)) * (bottom - top)
-
-  // Few candles sit by the price rather than being stretched across.
-  const step = (right - left - BEAT) / Math.max(candles.length, 30)
-  const xOf = (i) => right - BEAT - step * (candles.length - i - 0.5)
-  const wide = step * 0.62
-  const last = candles.at(-1)
-  const [endX, endY] = [xOf(candles.length - 1), yOf(last.close)]
-
-  for (let i = 0; i < 4; i += 1) {
-    const value = high - ((high - low) * i) / 3
-    const y = yOf(value)
-    ctx.fillStyle = 'rgba(148, 180, 220, 0.09)'
-    ctx.fillRect(left, y, right - left, 1)
-    if (Math.abs(y - endY) > 30) write(ctx, chartPrice(value, unit), RIGHT, y + 5, { size: 14, color: FAINT, align: 'right' })
-  }
-
-  ctx.beginPath()
-  ctx.moveTo(xOf(0), floor)
-  candles.forEach((c, i) => ctx.lineTo(xOf(i), yOf(c.close)))
-  ctx.lineTo(endX, floor)
-  ctx.fillStyle = gradient(ctx, [0, top, 0, floor], [[0, 'rgba(0, 229, 255, 0.2)'], [1, 'rgba(0, 229, 255, 0)']])
-  ctx.fill()
-
-  const busiest = Math.max(...candles.map((c) => c.volume || 0))
-  candles.forEach((c, i) => {
-    const x = xOf(i)
-    const tall = busiest > 0 ? Math.sqrt((c.volume || 0) / busiest) * 40 : 0
-    const body = Math.max(2, Math.abs(yOf(c.open) - yOf(c.close)))
-    ctx.fillStyle = c.close >= c.open ? UP : DOWN
-    ctx.globalAlpha = 0.2
-    ctx.fillRect(x - wide / 2, floor - tall, wide, tall)
-    ctx.globalAlpha = 1
-    ctx.fillRect(x - 0.8, yOf(c.high), 1.6, Math.max(1, yOf(c.low) - yOf(c.high)))
-    ctx.beginPath()
-    ctx.roundRect(x - wide / 2, yOf(Math.max(c.open, c.close)), wide, body, Math.min(2, body / 2))
-    ctx.fill()
-  })
-
-  ctx.textAlign = 'center'
-  const labels = Math.min(4, candles.length)
-  let shown = null
-  for (let i = 0; i < labels; i += 1) {
-    const at = Math.floor(((i + 0.5) / labels) * candles.length)
-    const label = axisDate(candles[at].time, candles)
-    if (label !== shown) write(ctx, label, Math.max(left + 22, xOf(at)), floor + 23, { size: 14, color: FAINT, align: 'center' })
-    shown = label
-  }
-
-  // The last price runs out as the brand's own heartbeat, up to its tag.
-  ctx.save()
-  ctx.setLineDash([3, 6])
-  ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)'
-  ctx.lineWidth = 1
-  ctx.beginPath()
-  ctx.moveTo(left, endY)
-  ctx.lineTo(endX - 6, endY)
-  ctx.stroke()
-  ctx.setLineDash([])
-
-  const tag = chartPrice(last.close, unit)
-  ctx.font = font(800, 15)
-  const tagWide = ctx.measureText(tag).width + 20
-  const tagLeft = Math.min(1056, RIGHT - tagWide)
-  let [x, y] = [endX + 18, endY]
-  ctx.beginPath()
-  ctx.moveTo(endX + 4, endY)
-  ctx.lineTo(x, y)
-  for (const [dx, dy] of [[5, -9], [6, 16], [8, -44], [10, 66], [7, -29]]) ctx.lineTo((x += dx), (y += dy))
-  ctx.lineTo(tagLeft + 2, endY)
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
-  ctx.strokeStyle = '#7dfbe0'
-  ctx.lineWidth = 2.6
-  ctx.shadowColor = CYAN
-  ctx.shadowBlur = 24
-  ctx.stroke()
-  ctx.stroke()
-
-  ctx.shadowColor = 'rgba(0, 255, 200, 0.6)'
-  ctx.shadowBlur = 44
-  ctx.fillStyle = gradient(ctx, [tagLeft, 0, RIGHT, 0], [[0, CYAN], [1, MINT]])
-  ctx.beginPath()
-  ctx.roundRect(tagLeft, endY - 15, RIGHT - tagLeft, 30, 9)
-  ctx.fill()
-  ctx.restore()
-  write(ctx, tag, (tagLeft + RIGHT) / 2, endY + 5.5, { weight: 800, size: 15, color: '#03110f', align: 'center' })
+  // A first candle alone still has a start and an end to join.
+  const data = candles.length > 1 ? candles : [{ ...candles[0], close: candles[0].open, volume: 0 }, candles[0]]
+  const now = chartPrice(data.at(-1).close, unit)
+  const p = plot(data, { ...CHART, w: RIGHT - EDGE - tagRoom(ctx, now) }, 'line', true)
+  const end = p.points.at(-1)
+  drawScale(ctx, p, (value) => chartPrice(value, unit), { end: RIGHT, clearOf: end[1] })
+  paintPulse(ctx, p, PULSE, { size: 1.5, volume: true })
+  drawLive(ctx, end, now, RIGHT, PULSE)
 }
 
 function drawStats(ctx, { stats, buys, sells }) {
@@ -376,6 +346,7 @@ function drawStats(ctx, { stats, buys, sells }) {
  * @param {boolean} card.missing    The candles could not be fetched.
  * @param {'USD'|'PLS'} card.unit   What the candles are priced in.
  * @param {number} card.seconds     How long each candle is.
+ * @param {string} [card.span]     How far back they go, said instead of that.
  * @param {[string, string][]} card.stats
  * @param {number} [card.buys]      Over 24 hours, with sells.
  * @param {number} [card.sells]
@@ -393,7 +364,7 @@ export function paintShareCard(ctx, card, { wordmark, logo, banner }, newCanvas,
   drawStats(ctx, card)
   if (card.candles.length) {
     const priced = card.unit === 'PLS' ? ', priced in PLS' : ''
-    write(ctx, `${intervalName(card.seconds)}${priced}`, EDGE, 638, { size: 16, color: SOFT })
+    write(ctx, `${card.span ? `Last ${card.span}` : intervalName(card.seconds)}${priced}`, EDGE, 638, { size: 16, color: SOFT })
   }
   write(ctx, 'pulsedex.net', RIGHT, 638, { weight: 700, size: 16, align: 'right' })
 }

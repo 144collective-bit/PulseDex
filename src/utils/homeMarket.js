@@ -2,14 +2,17 @@
 
 /** Each tile: what it adds up, and how its history is drawn. */
 export const METRICS = {
-  cap: { label: 'Combined Cap', accent: 'cyan', field: 'marketCap', series: 'marketCap', chart: 'area', about: 'What the core tokens are worth together' },
+  cap: { label: 'Combined Cap', accent: 'cyan', field: 'marketCap', series: 'marketCap', chart: 'line', about: 'What the core tokens are worth together' },
   volume: { label: '24h Volume', accent: 'purple', field: 'volume24h', series: 'volume', chart: 'bars', about: 'Traded in each token’s main pool in the last 24 hours' },
   liquidity: { label: 'Liquidity', accent: 'blue', field: 'liquidityUsd', series: null, chart: null, about: 'Held in each token’s main pool right now' },
-  change: { label: 'Avg 24h', accent: 'green', field: 'change24h', series: 'change', chart: 'area', about: 'Weighted by market cap, so bigger tokens count for more' },
+  change: { label: 'Avg 24h', accent: 'green', field: 'change24h', series: 'change', chart: 'line', about: 'Weighted by market cap, so bigger tokens count for more' },
 }
 
-/** One colour per token, wherever they are shown side by side. */
-export const TINTS = { pls: '#00e5ff', plsx: '#00ff9d', hex: '#ff4dd2', ehex: '#a78bfa', inc: '#fbbf24', prvx: '#3b9dff' }
+/**
+ * One colour per token, wherever they are shown side by side. Checked as a set
+ * for colour-blind readers on the panel's dark; change them together.
+ */
+export const TINTS = { pls: '#00d5ff', plsx: '#00ff9d', hex: '#ff4dd2', ehex: '#7657ff', inc: '#ffe14d', prvx: '#ff7a3d' }
 
 const add = (rows, field) => rows.reduce((sum, row) => sum + (row[field] || 0), 0)
 const moved = (row) => row.change24h !== null && row.change24h !== undefined && row.marketCap > 0
@@ -92,4 +95,22 @@ export function aggregateSeries(loaded, hours = 24) {
 
   const real = (values) => (values.some((v) => v > 0) ? values : null)
   return { times, marketCap: real(marketCap), volume: real(volume), change: real(marketCap) && change }
+}
+
+/** How many hours each bar of volume covers, by how far back it goes. */
+const PER_BAR = { 24: 1, 168: 6, 720: 24 }
+
+/** A tile's history as points to draw, or null. Volume is added up into bars. */
+export function metricPoints(id, values, times, hours) {
+  if (!values) return null
+  if (id !== 'volume') return values.map((close, i) => ({ time: times[i], close }))
+  const step = (PER_BAR[hours] || 1) * 3600
+  const bars = []
+  values.forEach((value, i) => {
+    const time = Math.floor(times[i] / step) * step
+    if (bars.at(-1)?.time === time) bars.at(-1).close += value
+    else bars.push({ time, close: value })
+  })
+  // One that began before the window holds only part of its trading.
+  return bars[0].time < times[0] ? bars.slice(1) : bars
 }

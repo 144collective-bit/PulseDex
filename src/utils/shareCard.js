@@ -17,12 +17,11 @@ export function drawableUrl(url, size) {
   return id ? `/api/art?id=${id}&size=${size}` : url
 }
 
+const usable = (candles) =>
+  (candles || []).filter((c) => c.time > 0 && [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0))
+
 /** The newest candles worth drawing, oldest first. */
-export function cardCandles(candles) {
-  return (candles || [])
-    .filter((c) => c.time > 0 && [c.open, c.high, c.low, c.close].every((v) => Number.isFinite(v) && v > 0))
-    .slice(-MOST_BARS)
-}
+export const cardCandles = (candles) => usable(candles).slice(-MOST_BARS)
 
 /** A graduated token shows someone else's chart, so there is no choice to keep. */
 export const GRADUATED_SECONDS = 14_400
@@ -77,12 +76,15 @@ export function pairCard({ pair, seconds, candles }) {
 }
 
 /** A core token from the Home board, by the name and figures shown there. */
-export function coreCard({ asset, seconds, candles }) {
+export function coreCard({ asset, seconds, candles, span }) {
   const known = (value, format) => (value > 0 ? format(value) : '—')
   return {
     ...pairCard({ pair: asset.pair, seconds, candles }),
     symbol: asset.symbol,
     name: asset.name,
+    // The whole window the box shows, not just its newest candles.
+    candles: usable(candles),
+    span,
     stats: [
       ['Market cap', known(asset.marketCap, formatUsd)],
       ['24h volume', known(asset.volume24h, formatUsd)],
@@ -99,7 +101,7 @@ export function metricText(id, value, digits = 2) {
 }
 
 /** One of the Home board's totals, with its history and what it is made of. */
-export function marketCard({ rows, id, series, times, span = '24 hours' }) {
+export function marketCard({ rows, id, points, span = '24 hours' }) {
   const value = metricText(id, metricTotal(rows, id))
   const said = { cap: `${value} combined market cap`, volume: `${value} traded in 24h`, liquidity: `${value} in liquidity`, change: `${value} in 24h` }
   return {
@@ -109,9 +111,8 @@ export function marketCard({ rows, id, series, times, span = '24 hours' }) {
     about: METRICS[id].about,
     accent: id,
     value,
-    chart: series ? METRICS[id].chart : null,
-    series: series || [],
-    times,
+    chart: points ? METRICS[id].chart : null,
+    points: points || [],
     span,
     parts: metricParts(rows, id).map(({ asset, value: own, share, size }) => ({
       symbol: asset.symbol,

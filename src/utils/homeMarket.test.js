@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, metricParts, metricTotal } from './homeMarket'
+import { aggregateSeries, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -54,6 +54,13 @@ describe('home history', () => {
     expect(day.change.at(-1)).toBeCloseTo((100 / 76 - 1) * 100)
   })
 
+  it('adds volume up into whole bars, leaving out one cut short', () => {
+    const times = Array.from({ length: 15 }, (_, i) => (i + 4) * HOUR)
+    const bars = metricPoints('volume', times.map(() => 2), times, 168)
+    expect(bars).toEqual([{ time: 6 * HOUR, close: 12 }, { time: 12 * HOUR, close: 12 }, { time: 18 * HOUR, close: 2 }])
+    expect(metricPoints('cap', null, [], 24)).toBe(null)
+  })
+
   it('draws nothing from a single token', () => {
     expect(aggregateSeries([{ asset: rows[0], candles: [bar(1, 1), bar(2, 1), bar(3, 1)] }]).marketCap).toBe(null)
   })
@@ -68,7 +75,7 @@ describe('home share images', () => {
   })
 
   it('says what a total is in its post', () => {
-    const card = marketCard({ rows, id: 'change', series: null, times: [] })
+    const card = marketCard({ rows, id: 'change', points: null })
     expect(card.value).toBe('-5.00%')
     expect(card.parts[0]).toMatchObject({ symbol: 'B', shown: '-50.0%' })
     expect(shareText(card)).toBe('PulseChain’s core tokens: -5.00% in 24h, on PulseDEX')
