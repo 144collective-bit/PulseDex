@@ -15,6 +15,7 @@ import {
 import { buildPulseXSwapUrl } from '../utils/formatters'
 import PairChart from './PairChart'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { slimHeaderHeight } from '../hooks/useSlimHeader'
 import { loadWithRetry } from '../utils/lazyRetry'
 import '../styles/dex.css'
 import '../styles/chart-phone.css'
@@ -36,7 +37,8 @@ function useFillHeight(on, wrapperRef, frameRef) {
     if (!on) return undefined
     const measure = () => {
       if (!wrapperRef.current || !frameRef.current) return
-      const bar = document.querySelector('.navbar-container')?.offsetHeight ?? 0
+      // Slim, because bringing the chart up to it scrolls the page.
+      const bar = slimHeaderHeight()
       const around = wrapperRef.current.offsetHeight - frameRef.current.offsetHeight
       setHeight(Math.max(420, window.innerHeight - bar - around - 2 * FILL_GAP))
       wrapperRef.current.style.scrollMarginTop = `${bar + FILL_GAP}px`
