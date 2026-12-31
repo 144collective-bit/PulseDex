@@ -1045,3 +1045,13 @@
 /* The ticker keeps its own height at every width. As a shrinkable flex child
    it was the first thing squeezed on a short window, cutting its text in half. */
 .trenches-live-page .trench-ticker { flex-shrink: 0; }
+
+/* The way to the trading desk, which the full-height board hides. */
+.trenches-live-page[hidden] { display: none; }
+.desk-anchor { scroll-margin-top: 175px; min-height: 60px; padding: 0 14px; }
+.tlh-brand .desk-jump { align-self: flex-start; }
+.desk-jump { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border-active); border-radius: var(--radius-sm); background: var(--pulse-green-bg); color: var(--pulse-green); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; }
+@media (max-width: 900px) {
+  .desk-anchor { padding: 0 12px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .desk-jump { width: calc(100% - 24px); min-height: 40px; margin: 10px 12px 0; justify-content: center; }
+}
