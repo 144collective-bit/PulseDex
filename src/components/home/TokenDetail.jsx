@@ -8,7 +8,7 @@ import { useHomeStyle } from '../../hooks/useHomeStyle'
 import { getPoolCandles, INTERVAL_SECONDS } from '../../services/geckoterminal'
 import { formatCompactCount, formatCryptoPrice, formatPercent, formatUsd } from '../../utils/formatters'
 import { pairPath } from '../../utils/pairPath'
-import { brandStops } from '../../utils/homeMarket'
+import { brandStops, largeLogo } from '../../utils/homeMarket'
 import { PULSE, bucket } from '../../utils/pulseChart'
 import { coreCard } from '../../utils/shareCard'
 import { venueName } from '../../utils/poolCompare'
@@ -104,13 +104,14 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
     }
   }
 
+  const emblem = largeLogo(asset)
   const share = () => onShare({
     title: `Share ${asset.symbol}`,
     url: `${window.location.origin}${pairPath(pairAddress) || '/'}`,
     card: {
       ...coreCard({ asset, seconds: INTERVAL_SECONDS[span.interval], candles: inSpan, span: span.words }),
       logos: logoCandidates({ symbol: asset.symbol, address, customUrl: asset.logoUrl }),
-      emblem: asset.logoUrl,
+      emblem,
       edge: brandStops(asset.id),
     },
   })
@@ -138,7 +139,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
       <div className="hb-stage">
         <div className="hb-main">
           <section className="hb-block is-hero">
-            {asset.logoUrl && !bare && <img className="hb-emblem" src={asset.logoUrl} alt="" onError={() => setBare(true)} />}
+            {emblem && !bare && <img className="hb-emblem" src={emblem} alt="" onError={() => setBare(true)} />}
             <div className="hb-block-head">
               <Segments label="Chart style" options={STYLES} value={style} onChange={setStyle} />
               <Segments label="How far back" options={SPANS} value={spanId} onChange={setSpanId} />

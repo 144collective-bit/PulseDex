@@ -204,3 +204,9 @@ export function metricPoints(id, values, times, hours) {
   // One that began before the window holds only part of its trading.
   return bars[0].time < times[0] ? bars.slice(1) : bars
 }
+
+/** Tokens whose own logo is too small to stand large, redrawn at 800px. */
+const REDRAWN = ['plsx', 'hex', 'ehex', 'inc', 'prvx']
+
+/** The logo to stand large behind a token's chart, or undefined for none. */
+export const largeLogo = ({ id, logoUrl }) => (REDRAWN.includes(id) ? `/tokens/large/${id}.webp` : logoUrl)
