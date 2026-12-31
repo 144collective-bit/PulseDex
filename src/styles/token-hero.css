@@ -357,6 +357,11 @@
 
 /* A smaller logo on a phone: its banner is short, and so is its screen. */
 @media (max-width: 768px) {
+  /* Two links fit a row with their names. More become icons, so the price and
+     trade button are not pushed down; the names stay for screen readers. */
+  .is-page .social-links:has(> :nth-child(3)) { gap: 8px 6px; }
+  .is-page .social-links:has(> :nth-child(3)) .social-link { justify-content: center; width: 42px; padding: 0; }
+  .is-page .social-links:has(> :nth-child(3)) .social-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #root .trench-modal .tm-banner.is-ready + .tm-head { padding-top: calc(33.333% - 36px); }
   .tm-head-logo :is(.token-logo-img, .token-logo-fallback) { width: 88px !important; height: 88px !important; min-width: 0 !important; min-height: 0 !important; }
 }
