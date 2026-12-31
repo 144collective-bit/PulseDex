@@ -133,6 +133,38 @@ export function aggregateSeries(loaded, hours = 24) {
   return { times, marketCap: real(marketCap), volume: real(volume), change: real(marketCap) && change }
 }
 
+const DAY = 86_400
+
+/**
+ * The Classic tiles' faint lines: each total over every hour there is, how
+ * many days that is, and which way it went in the last of them.
+ *
+ * Volume is each hour's trailing 24 hours, the same measure as the figure the
+ * line sits behind. A thousand single hours would be a solid block.
+ *
+ * @param {ReturnType<typeof aggregateSeries>} series
+ */
+export function tileLines({ times, marketCap, volume, change }) {
+  const line = (values, at) => {
+    if (!values || values.length < MIN_POINTS) return null
+    const before = values[Math.max(0, at.findIndex((t) => t >= at.at(-1) - DAY))]
+    return { values, days: Math.max(1, Math.round((at.at(-1) - at[0]) / DAY)), rose: values.at(-1) >= before }
+  }
+
+  const [sums, ends] = [[], []]
+  let [sum, tail] = [0, 0]
+  times.forEach((time, i) => {
+    sum += volume?.[i] || 0
+    while (times[tail] <= time - DAY) sum -= volume?.[tail++] || 0
+    // The first day has no whole day behind it yet.
+    if (time - times[0] < DAY - 3600) return
+    sums.push(sum)
+    ends.push(time)
+  })
+
+  return { cap: line(marketCap, times), volume: volume && line(sums, ends), change: line(change, times) }
+}
+
 /** Fewer prints than this is not a trend, and should not be drawn as one. */
 const MIN_POINTS = 8
 

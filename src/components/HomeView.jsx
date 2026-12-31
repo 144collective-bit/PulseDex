@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import CoreAssetCard from './CoreAssetCard'
 import { useCoreAssets } from '../hooks/useCoreAssets'
@@ -8,7 +9,7 @@ import Sparkline from './Sparkline'
 import HomeBox from './home/HomeBox'
 import PulseLine from './home/PulseLine'
 import { CORE_ASSETS } from '../config/coreAssets'
-import { METRICS, brandPaint, metricParts, metricTotal } from '../utils/homeMarket'
+import { METRICS, brandPaint, metricParts, metricTotal, tileLines } from '../utils/homeMarket'
 import { FALLING, FLOW, PULSE } from '../utils/pulseChart'
 import { metricText } from '../utils/shareCard'
 import '../styles/home.css'
@@ -59,33 +60,24 @@ function TileChart({ id, label, series, parts }) {
  * Built as its own glass panel rather than a cell in a strip, so the summary
  * row belongs to the same family as the asset cards below it.
  */
-function SummaryTile({ id, value, tone = '', accent = METRICS[id].accent, live = false, series = null, parts = null, glow, onOpen }) {
+function SummaryTile({ id, value, tone = '', accent = METRICS[id].accent, live = false, series = null, line = null, parts = null, glow, onOpen }) {
   const { label } = METRICS[id]
-  /*
-   * The line follows the figure it sits under: green while the aggregate is
-   * above where it started the day, red below. The tiles are the one place a
-   * directional tint earns its keep - unlike an asset card, they carry no
-   * change pill and no coloured badge, so the line is the only thing saying
-   * which way the day went.
-   */
-  const direction =
-    series && series.length > 1
-      ? series[series.length - 1] >= series[0]
-        ? 'up'
-        : 'down'
-      : 'accent'
-
   return (
     <div className={`home-tile accent-${accent}`} data-box={`metric:${id}`}>
       <button type="button" className="card-hit" aria-haspopup="dialog" aria-label={`${label} ${value}, open details`} onClick={() => onOpen(`metric:${id}`)} />
       {glow && <TileChart id={id} label={label} series={series} parts={parts} />}
-      {!glow && series && (
+      {/*
+        Weeks of it, tinted by the last day: green while the total is above
+        where it was 24 hours ago, red below. Unlike an asset card a tile has
+        no change pill, so the line is all that says which way the day went.
+      */}
+      {!glow && line && (
         <Sparkline
-          values={series}
-          tone={direction}
+          values={line.values}
+          tone={line.rose ? 'up' : 'down'}
           variant="tile"
           showDot={false}
-          label={`${label}, last 24 hours`}
+          label={`${label}, last ${line.days === 1 ? '24 hours' : `${line.days} days`}`}
         />
       )}
 
@@ -113,10 +105,12 @@ export default function HomeView({ onSelectPairForChart }) {
    * so it costs no extra requests. Liquidity is absent because OHLCV carries
    * no record of pool depth and no free source does.
    */
-  const aggregate = useCoreAggregateSeries(rows)
+  const [glow] = useHomeStyle()
+  const aggregate = useCoreAggregateSeries(rows, glow ? 24 : Infinity)
+  const { times, marketCap, volume, change } = aggregate
+  const lines = useMemo(() => (glow ? {} : tileLines({ times, marketCap, volume, change })), [glow, times, marketCap, volume, change])
 
   const box = useHomeBox()
-  const [glow] = useHomeStyle()
   const avgChange = metricTotal(rows, 'change')
   const avgUp = avgChange !== null && avgChange >= 0
   // Six live markets cannot add up to nothing; a zero total is a missing feed,
@@ -132,13 +126,14 @@ export default function HomeView({ onSelectPairForChart }) {
       <header className="home-head">
         {rows.length > 0 && (
           <div className="home-tiles">
-            <SummaryTile id="cap" value={figure('cap')} series={aggregate.marketCap} glow={glow} onOpen={box.open} />
-            <SummaryTile id="volume" value={figure('volume')} series={aggregate.volume} glow={glow} onOpen={box.open} />
+            <SummaryTile id="cap" value={figure('cap')} series={aggregate.marketCap} line={lines.cap} glow={glow} onOpen={box.open} />
+            <SummaryTile id="volume" value={figure('volume')} series={aggregate.volume} line={lines.volume} glow={glow} onOpen={box.open} />
             <SummaryTile id="liquidity" value={figure('liquidity')} parts={metricParts(rows, 'liquidity')} glow={glow} onOpen={box.open} />
             <SummaryTile
               id="change"
               value={figure('change')}
               series={aggregate.change}
+              line={lines.change}
               tone={avgChange === null ? '' : avgUp ? 'is-up' : 'is-down'}
               accent={avgChange === null ? 'neutral' : avgUp ? 'green' : 'red'}
               live={isFetching}

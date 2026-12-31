@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aggregateSeries, brandAt, brandStops, drawnCloses, metricParts, metricPoints, metricTotal } from './homeMarket'
+import { aggregateSeries, brandAt, brandStops, drawnCloses, tileLines, metricParts, metricPoints, metricTotal } from './homeMarket'
 import { coreCard, marketCard, shareText } from './shareCard'
 
 const rows = [
@@ -71,6 +71,19 @@ describe('home history', () => {
     expect(drawnCloses(candles(0))).toBe(null)
     expect(drawnCloses(candles(5).slice(-5))).toBe(null)
     expect(drawnCloses(undefined)).toBe(null)
+  })
+
+  it('draws the tiles over every hour, coloured by the last day', () => {
+    const times = Array.from({ length: 72 }, (_, i) => (i + 1) * HOUR)
+    // Up for two days, then down for one.
+    const marketCap = times.map((_, i) => (i < 48 ? 100 + i : 148 - (i - 48)))
+    const lines = tileLines({ times, marketCap, volume: times.map(() => 10), change: marketCap.map((v) => v - 100) })
+    expect(lines.cap).toMatchObject({ days: 3, rose: false })
+    expect(lines.cap.values).toHaveLength(72)
+    // Every point is a whole day's trading.
+    expect(new Set(lines.volume.values)).toEqual(new Set([240]))
+    expect(lines.volume.values).toHaveLength(49)
+    expect(tileLines(aggregateSeries([]))).toEqual({ cap: null, volume: null, change: null })
   })
 
   it('adds volume up into whole bars, leaving out one cut short', () => {
