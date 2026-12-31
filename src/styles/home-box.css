@@ -117,7 +117,7 @@ html:has(.hb[open]) { overflow: hidden; }
   width: 440px;
   height: 440px;
   object-fit: contain;
-  opacity: 0.36;
+  opacity: 0.22;
   pointer-events: none;
   user-select: none;
   -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), #000 42%, #000 66%, rgba(0, 0, 0, 0.5) 88%), linear-gradient(#000 38%, rgba(0, 0, 0, 0.4) 60%, transparent 92%);
