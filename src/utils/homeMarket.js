@@ -47,6 +47,9 @@ export const brandGlow = (id) => brandOf(id).glow
 /** That gradient as `[at, colour]` stops, for a canvas or a style to use. */
 export const brandStops = (id) => Array.from({ length: 33 }, (_, i) => [i / 32, brandAt(id, i / 32)])
 
+/** And as a CSS background, running left to right. */
+export const brandPaint = (id) => `linear-gradient(90deg, ${brandStops(id).map(([at, color]) => `${color} ${at * 100}%`).join(', ')})`
+
 const add = (rows, field) => rows.reduce((sum, row) => sum + (row[field] || 0), 0)
 const moved = (row) => row.change24h !== null && row.change24h !== undefined && row.marketCap > 0
 
@@ -128,6 +131,24 @@ export function aggregateSeries(loaded, hours = 24) {
 
   const real = (values) => (values.some((v) => v > 0) ? values : null)
   return { times, marketCap: real(marketCap), volume: real(volume), change: real(marketCap) && change }
+}
+
+/** Fewer prints than this is not a trend, and should not be drawn as one. */
+const MIN_POINTS = 8
+
+/**
+ * A token's closes over the 24 hours before `now` (ms), or null when they say
+ * too little to draw.
+ *
+ * A pool can quote a price all day and trade none of it; a line from that says
+ * a market moved when nothing changed hands. Summed over the day, since one
+ * quiet hour inside an active day is ordinary.
+ */
+export function dayCloses(candles, now) {
+  const from = now / 1000 - 24 * 3600
+  const day = (candles || []).filter((c) => c.time > from && Number.isFinite(c.close) && c.close > 0)
+  if (day.length < MIN_POINTS || !day.some((c) => c.volume > 0)) return null
+  return day.map((c) => c.close)
 }
 
 /** How many hours each bar of volume covers, by how far back it goes. */

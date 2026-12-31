@@ -28,3 +28,10 @@ reveal. Growing keeps the reader oriented and is quick enough to use often.
 - Reduced motion gets a plain fade.
 
 **Not included.** Pool lists in the box, and links that open a box directly.
+
+## The board itself
+
+The cards and tiles wear the same look as the boxes they open into.
+
+- **Token card:** lit in its token's brand gradient, with the last 24 hours as a glowing band under the price. Supply, burned and trade count live in the box only. With fewer than 8 prints or no trades in the day, the band says there is no chart rather than drawing one.
+- **Tiles:** cap and average as lines, volume as bars, liquidity as one bar split by token, since no source has its history.

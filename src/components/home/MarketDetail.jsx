@@ -4,7 +4,7 @@ import TokenLogo from '../TokenLogo'
 import RollingFigure from '../RollingFigure'
 import ChartFrame, { Readings, Segments } from './ChartFrame'
 import { useCoreAggregateSeries } from '../../hooks/useCoreAggregateSeries'
-import { METRICS, brandAt, brandGlow, brandStops, metricParts, metricTotal, metricPoints } from '../../utils/homeMarket'
+import { METRICS, brandAt, brandGlow, brandPaint, metricParts, metricTotal, metricPoints } from '../../utils/homeMarket'
 import { formatPercent, formatUsd } from '../../utils/formatters'
 import { FALLING, FLOW, PULSE } from '../../utils/pulseChart'
 import { marketCard, metricText } from '../../utils/shareCard'
@@ -76,8 +76,6 @@ function Ring({ parts, picked, onPick }) {
     </div>
   )
 }
-
-const brandPaint = (id) => `linear-gradient(90deg, ${brandStops(id).map(([at, color]) => `${color} ${at * 100}%`).join(', ')})`
 
 /** One of the four totals: its history, and every token's part in it. */
 export default function MarketDetail({ id, rows, onShare, onOpenToken, onClose }) {
