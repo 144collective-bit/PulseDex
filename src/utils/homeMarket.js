@@ -213,8 +213,19 @@ const REDRAWN = ['plsx', 'hex', 'ehex', 'inc', 'prvx']
 /** The logo to stand large behind a token's chart, or undefined for none. */
 export const largeLogo = ({ id, logoUrl }) => (REDRAWN.includes(id) ? `/tokens/large/${id}.webp` : logoUrl)
 
+const coreAt = (address) => CORE_ASSETS.find((core) => core.address.toLowerCase() === address?.toLowerCase())
+
 /** The same for a pair's chart, by contract: only the core tokens have one. */
 export function chartLogo(address, logoUrl) {
-  const asset = CORE_ASSETS.find((core) => core.address.toLowerCase() === address?.toLowerCase())
+  const asset = coreAt(address)
   return asset && largeLogo({ id: asset.id, logoUrl })
+}
+
+/** Core tokens whose project has uploaded no banner, so we drew one. */
+const DRAWN_BANNERS = ['pls', 'plsx', 'hex', 'ehex', 'inc']
+
+/** Our own banner for a core token, by contract, or null. */
+export function coreBanner(address) {
+  const id = coreAt(address)?.id
+  return DRAWN_BANNERS.includes(id) ? `/tokens/banners/${id}.webp` : null
 }
