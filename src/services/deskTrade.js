@@ -1,5 +1,5 @@
 import { formatUnits, parseAbi, parseEventLogs } from 'viem'
-import { describeTxError, isRejection } from '../utils/walletErrors.js'
+import { Refused, describeTxError, isRejection, refuse } from '../utils/walletErrors.js'
 import { readAllowance } from './allowance.js'
 import { readBalance, readGasPrice } from './balance.js'
 import { buildCurveCall, curveOf, legs, priceMovedPast, quoteCurve } from './curveTrade.js'
@@ -60,10 +60,8 @@ export function received(receipt, token, owner) {
     .reduce((sum, l) => sum + l.args.value, 0n)
 }
 
-class Refused extends Error {}
-const refuse = (message) => { throw new Refused(message) }
 
-async function settle(hash) {
+export async function settle(hash) {
   let cancelled = false
   const receipt = await publicClient.waitForTransactionReceipt({
     hash,

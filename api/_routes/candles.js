@@ -1,3 +1,4 @@
+import { rateLimit } from '../_lib/guard.js'
 /**
  * OHLCV for a PulseChain pool, fetched server-side.
  *
@@ -46,6 +47,12 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET')
     return res.status(405).json({ error: 'Method not allowed' })
+  }
+
+  const limited = rateLimit(req, { key: 'candles', limit: 120, windowMs: 60_000 })
+  if (!limited.ok) {
+    res.setHeader('Retry-After', String(limited.retryAfter))
+    return res.status(429).json({ error: 'Too many requests' })
   }
 
   const url = new URL(req.url, 'http://localhost')

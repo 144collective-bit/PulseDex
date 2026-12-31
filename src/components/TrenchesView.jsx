@@ -54,7 +54,7 @@ const SWIPE_DISTANCE = 56
  * The previous curated link directory lives on in EcosystemDirectory.jsx and is
  * restored by setting FEATURES.trenchesLive to false.
  */
-export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal }) {
+export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal, onOpenLaunch }) {
   const [search, setSearch] = useState('')
   const [phoneDesk, setPhoneDesk] = useState(false)
 
@@ -253,10 +253,16 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal }) {
       {!narrow && <ArrowDown size={13} aria-hidden="true" />}
     </button>
   )
+  const actions = (
+    <div className="desk-jumps">
+      {jump}
+      <button type="button" className="desk-jump is-launch" onClick={onOpenLaunch}>Launch a coin</button>
+    </div>
+  )
 
   return (
     <>
-    {narrow && jump}
+    {narrow && actions}
     <div className="trenches-live-page" hidden={onPhoneDesk}>
       {/* Header: identity, launchpad totals, search. Desktop only - see above. */}
       {!narrow && (
@@ -267,7 +273,7 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal }) {
             <span>THE TRENCHES</span>
             <span className="trenches-live-tag">LIVE</span>
           </div>
-          {jump}
+          {actions}
           <p className="tlh-sub">
             Bonding-curve launches on PulseChain, straight from the pump.tires feed.
           </p>

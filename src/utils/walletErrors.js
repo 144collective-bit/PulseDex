@@ -76,3 +76,7 @@ export function describeTxError(err, { step = 'swap' } = {}) {
   const short = err?.shortMessage
   return short && short.length < 160 ? short : 'The transaction failed. Nothing was traded.'
 }
+
+/** We stopped on purpose, and the message is for the person to read. */
+export class Refused extends Error {}
+export const refuse = (message) => { throw new Refused(message) }

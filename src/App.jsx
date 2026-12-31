@@ -10,6 +10,7 @@ import { TrendingUp, Zap, Layers, Flame } from 'lucide-react'
 
 import HomeView from './components/HomeView'
 import { useTokenRoute } from './hooks/useTokenRoute'
+import { useLaunchRoute } from './hooks/useLaunchRoute'
 import { useProfileRoute } from './hooks/useProfileRoute'
 import { usePlsPrice } from './hooks/usePumpTires'
 import Navbar from './components/Navbar'
@@ -48,6 +49,7 @@ const lazyRoute = (importer) => lazy(() => loadWithRetry(importer))
 
 const TokenPage = lazyRoute(() => import('./components/TokenPage'))
 const TrenchesView = lazyRoute(() => import('./components/TrenchesView'))
+const LaunchView = lazyRoute(() => import('./components/LaunchView'))
 const SocialView = lazyRoute(() => import('./components/SocialView'))
 const ProfilePage = lazyRoute(() => import('./components/social/ProfilePage'))
 const MarketOverview = lazyRoute(() => import('./components/MarketOverview'))
@@ -176,6 +178,8 @@ function MainApp() {
   // the same reason as the first: it is a page people paste to each other.
   const { profileRoute, openProfile, closeProfile } = useProfileRoute()
 
+  const { launching, openLaunch, closeLaunch } = useLaunchRoute()
+
   // Curve prices are PLS-denominated, so the token page needs the live rate.
   const { data: plsPrice } = usePlsPrice()
 
@@ -212,6 +216,7 @@ function MainApp() {
     // Same reasoning for the profile page: it gates the content area too, so
     // leaving it mounted would give a nav that changes state and shows nothing.
     closeProfile()
+    closeLaunch()
     setActiveTab(tab)
     setLinkFailed(false)
     // Every tab lives at "/", so the entry says which one Back should return to.
@@ -381,7 +386,7 @@ function MainApp() {
     <div className="app-shell">
       {/* Top Navbar */}
       <Navbar
-        activeTab={activeTab}
+        activeTab={launching ? 'trenches' : activeTab}
         setActiveTab={selectTab}
         onOpenPublicProfile={FEATURES.social ? openMyProfile : undefined}
         onSelectPair={handleSelectPair}
@@ -401,7 +406,7 @@ function MainApp() {
             rather than unmounting the app and leaving a white screen. Keyed on
             the current view, so moving to another tab clears a failure instead
             of leaving the message in place for every tab. */}
-        <RouteErrorBoundary resetKey={`${activeTab}|${tokenAddress || ''}|${profileRoute?.address || profileRoute?.handle || ''}`}>
+        <RouteErrorBoundary resetKey={`${activeTab}|${launching}|${tokenAddress || ''}|${profileRoute?.address || profileRoute?.handle || ''}`}>
         <Suspense fallback={<TabLoading />}>
         {/* A direct /token/<address> link takes over the content area; the tab
             shell stays mounted underneath so Back returns to it instantly. */}
@@ -416,6 +421,12 @@ function MainApp() {
             address={tokenAddress}
             plsPrice={plsPrice}
             onBack={closeToken}
+          />
+        ) : launching ? (
+          <LaunchView
+            onBack={() => selectTab('trenches')}
+            onOpenToken={(address) => { closeLaunch(); openToken(address) }}
+            onOpenWalletModal={() => setShowWalletModal(true)}
           />
         ) : (
         <>
@@ -539,7 +550,7 @@ function MainApp() {
         )}
 
         {activeTab === 'trenches' && (
-          <TrenchesView onOpenTokenPage={openToken} onOpenWalletModal={() => setShowWalletModal(true)} />
+          <TrenchesView onOpenTokenPage={openToken} onOpenLaunch={openLaunch} onOpenWalletModal={() => setShowWalletModal(true)} />
         )}
 
         {FEATURES.social && activeTab === 'social' && (
@@ -580,7 +591,7 @@ function MainApp() {
       {/* Mobile Native Bottom Navigation */}
       <PriceAlertWatcher />
       <MobileBottomNav
-        activeTab={activeTab}
+        activeTab={launching ? 'trenches' : activeTab}
         setActiveTab={selectTab}
         watchlistCount={watchlist.length}
       />

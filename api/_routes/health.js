@@ -129,6 +129,16 @@ export default async function handler(req, res) {
     checks.push({ name: 'service-role', ok: true, note: 'absent: private tables not checked' })
   }
 
+  // The launch page keeps its pictures and links in the database.
+  if (FEATURES.launchpad) {
+    const launches = serviceClient()
+    if (!launches) checks.push({ name: 'launches-table', ok: !process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'preview' })
+    else {
+      checks.push(await query(launches, 'launches-table', 'launches', 'address'))
+      checks.push(await query(launches, 'hidden-table', 'hidden_tokens', 'address'))
+    }
+  }
+
   const ok = checks.every((check) => check.ok)
 
   /*

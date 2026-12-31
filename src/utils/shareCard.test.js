@@ -55,7 +55,7 @@ describe('/api/art', () => {
     res.status = (code) => { res.code = code; return res }
     res.json = () => res
     res.end = () => res
-    await art({ method: 'GET', url: `/api/router?path=art&${query}` }, res)
+    await art({ method: 'GET', headers: {}, url: `/api/router?path=art&${query}` }, res)
     return { res, fetched }
   }
 

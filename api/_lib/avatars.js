@@ -101,6 +101,14 @@ export async function storeImage(db, { bucket, address, image, maxBytes = MAX_AV
   return db.storage.from(bucket).getPublicUrl(path).data.publicUrl
 }
 
+/** Delete every file kept for an address, whatever else is recorded about it. */
+export async function clearImages(db, { bucket, address }) {
+  const objects = await existingObjects(db, bucket, address)
+  if (!objects.length) return
+  const { error } = await db.storage.from(bucket).remove(objects)
+  if (error) throw new Error(error.message)
+}
+
 /** The avatar case, named, because three callers say it and none of them
  *  should have to remember which bucket avatars live in. */
 export const storeAvatar = (db, address, image) =>

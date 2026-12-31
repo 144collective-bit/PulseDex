@@ -1,3 +1,4 @@
+import { rateLimit } from '../_lib/guard.js'
 import { getTokenData } from '../../src/services/pumptires.js'
 import { getPair, SITE } from '../_lib/market.js'
 
@@ -72,6 +73,12 @@ export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.setHeader('Allow', 'GET, HEAD')
     return res.status(405).json({ error: 'Method not allowed' })
+  }
+
+  const limited = rateLimit(req, { key: 'token-page', limit: 120, windowMs: 60_000 })
+  if (!limited.ok) {
+    res.setHeader('Retry-After', String(limited.retryAfter))
+    return res.status(429).json({ error: 'Too many requests' })
   }
 
   const query = new URL(req.url, 'http://localhost').searchParams
