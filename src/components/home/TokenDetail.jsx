@@ -55,6 +55,8 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
   const [spanId, setSpanId] = useState('7d')
   const [style, setStyle] = useState('line')
   const [copied, setCopied] = useState(false)
+  // Its logo would not load, so the chart goes without one behind it.
+  const [bare, setBare] = useState(false)
   const [glow] = useHomeStyle()
   const colors = useMemo(() => (glow ? brandStops(asset.id).map(([, color]) => color) : PULSE), [glow, asset.id])
   const { pairAddress, address, change24h } = asset
@@ -135,6 +137,7 @@ export default function TokenDetail({ asset, onShare, onOpenChart, onClose }) {
       <div className="hb-stage">
         <div className="hb-main">
           <section className="hb-block is-hero">
+            {asset.logoUrl && !bare && <img className="hb-emblem" src={asset.logoUrl} alt="" onError={() => setBare(true)} />}
             <div className="hb-block-head">
               <Segments label="Chart style" options={STYLES} value={style} onChange={setStyle} />
               <Segments label="How far back" options={SPANS} value={spanId} onChange={setSpanId} />
