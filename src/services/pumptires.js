@@ -214,30 +214,35 @@ export async function getTokenData(address) {
 
 /**
  * OHLC candles for the curve. `interval` is in seconds; the API windows
- * backwards from `to`, so we always anchor to now.
+ * backwards from `to`, so we always anchor to now. Throws when refused.
  */
-export async function getCandles(address, interval = 300, limit = 200) {
+export async function readCandles(address, interval = 300, limit = 200) {
+  const to = Math.floor(Date.now() / 1000)
+  const data = await fetchWithCache(
+    `${PUMP_TIRES_API}/api/candles/${encodeURIComponent(address)}?interval=${interval}&to=${to}&limit=${limit}`
+  )
+  const candles = Array.isArray(data?.candles) ? data.candles : []
+
+  return candles
+    .map((c) => ({
+      time: Number(c.timestamp),
+      open: parseFloat(c.open || 0),
+      high: parseFloat(c.high || 0),
+      low: parseFloat(c.low || 0),
+      close: parseFloat(c.close || 0),
+      buyVolume: parseFloat(c.buyVolume || 0),
+      sellVolume: parseFloat(c.sellVolume || 0),
+    }))
+    .filter((c) => c.time > 0 && c.close > 0)
+    // The chart library rejects unsorted or duplicated timestamps.
+    .sort((a, b) => a.time - b.time)
+}
+
+/** The same, with a failure read as no candles. */
+export async function getCandles(address, interval, limit) {
   if (!address) return []
   try {
-    const to = Math.floor(Date.now() / 1000)
-    const data = await fetchWithCache(
-      `${PUMP_TIRES_API}/api/candles/${encodeURIComponent(address)}?interval=${interval}&to=${to}&limit=${limit}`
-    )
-    const candles = Array.isArray(data?.candles) ? data.candles : []
-
-    return candles
-      .map((c) => ({
-        time: Number(c.timestamp),
-        open: parseFloat(c.open || 0),
-        high: parseFloat(c.high || 0),
-        low: parseFloat(c.low || 0),
-        close: parseFloat(c.close || 0),
-        buyVolume: parseFloat(c.buyVolume || 0),
-        sellVolume: parseFloat(c.sellVolume || 0),
-      }))
-      .filter((c) => c.time > 0 && c.close > 0)
-      // The chart library rejects unsorted or duplicated timestamps.
-      .sort((a, b) => a.time - b.time)
+    return await readCandles(address, interval, limit)
   } catch (err) {
     console.error('getCandles error:', err)
     return []

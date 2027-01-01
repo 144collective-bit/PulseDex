@@ -14,7 +14,7 @@ const canShareImage = (file) =>
 const copyImage = (blob) => navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
 
 /** Said while a card is up without its chart, which joins it if it comes. */
-export const RETRYING = 'The price history is slow to arrive. Still trying.'
+const RETRYING = 'The price history is slow to arrive. Still trying.'
 
 /**
  * The finished image, and the ways to send it.
@@ -22,17 +22,20 @@ export const RETRYING = 'The price history is slow to arrive. Still trying.'
  * @param {object|null} card  What to draw, or null while it is still loading.
  *                            Drawn once each: a snapshot, not a live view.
  * @param {React.ReactNode} [options]  What can be changed about it.
+ * @param {boolean} [waiting]  Its chart is still being asked for, so the picture
+ *                            is shown but cannot be sent yet.
  * @param {string} [hint]     Something to know about the picture.
  * @param {string} [title]    The heading.
  * @param {string} url        The page the post should lead back to.
  */
-export default function ShareDialog({ card, url, title = 'Share this chart', options, hint = '', onClose }) {
+export default function ShareDialog({ card, url, title = 'Share this chart', options, waiting = false, hint = '', onClose }) {
   const dialog = useRef(null)
   const [made, setMade] = useState(null)
   // The card that could not be drawn, so that choosing another tries again.
   const [broken, setBroken] = useState(null)
   // Until the next one is drawn the last stays in view, but cannot be sent.
   const image = card && made?.card === card ? made : null
+  const held = !image || waiting
   const failed = Boolean(card) && broken === card
   // What the last press did: which button, and what to say about it.
   const [done, setDone] = useState({ id: null, note: '' })
@@ -138,36 +141,36 @@ export default function ShareDialog({ card, url, title = 'Share this chart', opt
 
         <div className="share-main">
           {phone && (
-            <button type="button" className="is-lead" onClick={share}>
+            <button type="button" className="is-lead" onClick={share} disabled={held}>
               <Share2 size={18} aria-hidden="true" />Share image
             </button>
           )}
           {!phone && canCopyImage() && (
-            <button type="button" className="is-lead" onClick={copy} disabled={!image}>
+            <button type="button" className="is-lead" onClick={copy} disabled={held}>
               {mark('copy', <Copy size={18} aria-hidden="true" />)}Copy image
             </button>
           )}
           <a
-            className={image ? '' : 'is-off'}
-            href={image?.src}
+            className={held ? 'is-off' : ''}
+            href={held ? undefined : image.src}
             download={image?.file.name}
-            aria-disabled={!image}
+            aria-disabled={held}
           >
             <Download size={18} aria-hidden="true" />Download
           </a>
         </div>
         <div className="share-more">
-          <button type="button" onClick={() => post('x')} disabled={!image}>
+          <button type="button" onClick={() => post('x')} disabled={held}>
             {mark('x', <BrandLogo kind="x" size={16} />)}Post on X
           </button>
-          <button type="button" className="is-telegram" onClick={() => post('telegram')} disabled={!image}>
+          <button type="button" className="is-telegram" onClick={() => post('telegram')} disabled={held}>
             {mark('telegram', <BrandLogo kind="telegram" size={17} />)}Telegram
           </button>
           <button type="button" onClick={copyLink}>
             {mark('link', <Link2 size={17} aria-hidden="true" />)}Copy link
           </button>
         </div>
-        <p className="share-note" role="status">{done.note || hint}</p>
+        <p className="share-note" role="status">{done.note || (waiting ? RETRYING : hint)}</p>
       </div>
     </dialog>
   )

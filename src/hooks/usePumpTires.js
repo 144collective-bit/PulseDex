@@ -3,11 +3,13 @@ import {
   getTokenList,
   getTokenData,
   getCandles,
+  readCandles,
   getTransactions,
   getPlsPrice,
   getProtocolStats,
   getGlobalActivity,
 } from '../services/pumptires'
+import { PATIENT } from './usePairCandles'
 import { getPairsByTokens } from '../services/dexscreener'
 import { loadLaunches, withLaunch } from '../services/launchBook'
 import { POLL_TOKENS, POLL_ACTIVITY, POLL_PRICE } from '../config/pumptires'
@@ -84,6 +86,17 @@ export function useTokenCandles(address, interval = 300) {
     enabled: Boolean(address),
     refetchInterval: POLL_ACTIVITY,
     staleTime: 10000,
+  })
+}
+
+/** The same for a share card, which has to tell a failure from a token with no history. */
+export function useShareCandles(address, interval) {
+  return useQuery({
+    queryKey: ['pumptires', 'shareCandles', address, interval],
+    queryFn: () => readCandles(address, interval),
+    enabled: Boolean(address),
+    staleTime: 10000,
+    ...PATIENT,
   })
 }
 
