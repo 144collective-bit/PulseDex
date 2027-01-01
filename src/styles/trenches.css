@@ -1155,9 +1155,9 @@
 .tm-interval:hover { color: var(--text-primary); }
 
 .tm-interval.active {
-  color: var(--pulse-cyan);
-  background: rgba(0, 229, 255, 0.12);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .tm-chart { width: 100%; height: 260px; }
@@ -1311,10 +1311,11 @@
   font-weight: 600;
   color: var(--text-secondary);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--tr-hairline);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-sm);
   transition: all 0.13s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .tm-link:hover { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.3); }
@@ -1611,7 +1612,7 @@
 .tm-table-scroll { min-height: 200px; max-height: 300px; }
 
 .tm-foot { padding: 11px 20px; }
-.tm-link { padding: 6px 12px; font-size: 11px; }
+.tm-link { padding: 6px 12px; font-size: 11px; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); }
 
 @media (max-width: 900px) {
   .tm-hero { height: 104px; }
@@ -1726,8 +1727,9 @@
 .tm-mode:hover { color: var(--text-primary); }
 
 .tm-mode.active {
-  color: #04070d;
-  background: var(--pulse-cyan);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 /* --------------------------------------------------------------------------
@@ -2045,19 +2047,20 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--tr-hairline);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: all 0.16s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .tm-whale:hover { color: var(--text-primary); }
 
 .tm-whale.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.4);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .tm-link-primary {
@@ -2117,16 +2120,18 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--tr-hairline);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: all 0.16s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .token-page-back:hover {
-  color: var(--text-primary);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: #ffffff;
+  border-color: var(--act-on-edge);
+  background: var(--act-quiet-hover);
 }
 
 .token-page-state {
@@ -2312,19 +2317,19 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
-  color: #04070d;
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: var(--radius-full);
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+  box-shadow: var(--act-main-shadow);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .tm-profile-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.45);
+  box-shadow: var(--act-main-hover);
 }
 
 /* Resolved-but-empty: the address is valid but is not a launchpad token. A

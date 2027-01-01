@@ -24,6 +24,27 @@
   --pulse-red-bg: rgba(244, 63, 94, 0.12);
   --pulse-yellow: #fbbf24;
 
+  /*
+   * Controls. One teal, in three strengths: the action a page is for, whatever
+   * is selected, and everything else. Each is lit from above and sinks into the
+   * dark. Every layer is border-box, or it would repeat under a border.
+   */
+  --act-main:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 34%) border-box,
+    linear-gradient(180deg, transparent 10%, rgba(3, 18, 22, 0.62)) border-box,
+    linear-gradient(112deg, #0b7f8f, #0a7c5c) border-box;
+  --act-main-ink: #f0fffb;
+  --act-main-shadow: inset 0 0 0 1px rgba(63, 189, 170, 0.38), 0 2px 2px #042a28, 0 6px 14px rgba(0, 0, 0, 0.4);
+  --act-main-hover: inset 0 0 0 1px rgba(95, 220, 200, 0.6), 0 2px 2px #042a28, 0 8px 20px rgba(0, 150, 135, 0.24);
+  --act-on: linear-gradient(180deg, rgba(18, 104, 116, 0.55), rgba(10, 58, 62, 0.34) 60%, rgba(6, 26, 32, 0.5)) border-box;
+  --act-on-ink: #eefcfa;
+  --act-on-edge: rgba(38, 160, 160, 0.5);
+  --act-quiet: linear-gradient(180deg, rgba(24, 46, 62, 0.72), rgba(10, 20, 30, 0.72)) border-box;
+  --act-quiet-hover: linear-gradient(180deg, rgba(28, 72, 86, 0.8), rgba(12, 30, 40, 0.8)) border-box;
+  --act-quiet-edge: rgba(30, 150, 160, 0.3);
+  --act-quiet-shadow: inset 0 1px 0 rgba(160, 225, 230, 0.06);
+  --act-tick: #35b5b3;
+
   --brand-blue: #0066ff;
   --brand-purple: #8a2be2;
   --brand-magenta: #d946ef;
@@ -156,14 +177,8 @@ body {
 
 /* Buttons */
 .btn-primary {
-  /*
-   * Cyan to mint, the pair used throughout the screener and the ticker. The
-   * previous blue-to-purple gradient appeared nowhere else in the app and read
-   * as borrowed from another product. Near-black text because both stops are
-   * bright enough that white sits below contrast.
-   */
-  background: linear-gradient(135deg, var(--pulse-cyan) 0%, var(--pulse-green) 100%);
-  color: #04070d;
+  background: var(--act-main);
+  color: var(--act-main-ink);
   font-weight: 700;
   padding: 8px 16px;
   border-radius: var(--radius-md);
@@ -173,12 +188,12 @@ body {
   align-items: center;
   gap: 8px;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 16px rgba(0, 229, 255, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: var(--act-main-shadow);
 }
 
 .btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(0, 229, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: var(--act-main-hover);
 }
 
 .btn-secondary {

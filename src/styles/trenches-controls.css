@@ -111,22 +111,24 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: color 0.13s ease, background 0.13s ease, border-color 0.13s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .tfb-chip:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
 }
 
 .tfb-chip.is-on {
-  color: var(--pulse-cyan);
-  background: rgba(0, 229, 255, 0.12);
-  border-color: rgba(0, 229, 255, 0.36);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .tfb-chip:focus-visible {
@@ -198,10 +200,11 @@
   font-size: 9.5px;
   font-weight: 600;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .trench-sort-btn:hover {
@@ -210,9 +213,9 @@
 }
 
 .trench-sort-btn.is-active {
-  color: var(--pulse-cyan);
-  background: rgba(0, 229, 255, 0.12);
-  border-color: rgba(0, 229, 255, 0.32);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .trench-sort-label {
@@ -302,12 +305,12 @@
 
 @media (max-width: 1250px) {
   .trench-column .tph-agg { display: none; }
-  .trench-sort-btn { max-width: 96px; }
+  .trench-sort-btn { max-width: 96px; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); }
 }
 
 @media (max-width: 1050px) {
   /* Only the icon: at this width the label was eating the column title. */
-  .trench-sort-btn { max-width: none; padding: 3px 5px; }
+  .trench-sort-btn { max-width: none; padding: 3px 5px; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); }
   .trench-sort-label { display: none; }
 }
 
@@ -649,13 +652,14 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    border: 1px solid var(--tr-hairline);
+    border: 1px solid var(--act-quiet-edge);
     border-radius: var(--radius-sm, 6px);
     padding: 4px 8px;
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--act-quiet);
     color: inherit;
     font: inherit;
     cursor: pointer;
+    box-shadow: var(--act-quiet-shadow);
   }
 
   .tfb-lead-btn:hover { border-color: var(--border-active); }
@@ -679,11 +683,12 @@
     flex: 0 0 auto;
     width: 30px;
     height: 26px;
-    border: 1px solid var(--tr-hairline);
+    border: 1px solid var(--act-quiet-edge);
     border-radius: var(--radius-sm, 6px);
-    background: rgba(255, 255, 255, 0.03);
+    background: var(--act-quiet);
     color: var(--text-secondary);
     cursor: pointer;
+    box-shadow: var(--act-quiet-shadow);
   }
 
   .tfb-search-btn:hover { border-color: var(--border-active); }
@@ -691,9 +696,9 @@
   /* A query still filtering while the field is shut has to say so, or the
      board looks short of rows for no reason anyone can see. */
   .tfb-search-btn.is-on {
-    color: var(--pulse-cyan);
-    border-color: rgba(0, 229, 255, 0.45);
-    background: rgba(0, 229, 255, 0.08);
+    color: var(--act-on-ink);
+    border-color: var(--act-on-edge);
+    background: var(--act-on);
   }
 
   /* Its own line: an address is longer than anything else in this row. */
@@ -792,10 +797,11 @@
   gap: 3px;
   padding: 2px 5px;
   color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .trench-quality-btn:hover {
@@ -804,9 +810,9 @@
 }
 
 .trench-quality-btn.is-on {
-  color: var(--pulse-green);
-  background: rgba(0, 255, 157, 0.13);
-  border-color: rgba(0, 255, 157, 0.4);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .trench-quality-btn.is-on svg { fill: rgba(0, 255, 157, 0.18); }
@@ -1050,10 +1056,10 @@
 .trenches-live-page[hidden] { display: none; }
 .desk-anchor { scroll-margin-top: 175px; min-height: 60px; padding: 0 14px; }
 .desk-jumps { display: flex; gap: 8px; }
-.desk-jump.is-launch { border-color: var(--pulse-cyan); background: var(--pulse-cyan-bg); color: var(--pulse-cyan); }
-.desk-jump { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--border-active); border-radius: var(--radius-sm); background: var(--pulse-green-bg); color: var(--pulse-green); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; }
+.desk-jump.is-launch { border-color: var(--act-on-edge); background: var(--act-on); color: var(--act-on-ink); }
+.desk-jump { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--act-quiet-edge); border-radius: var(--radius-sm); background: var(--act-quiet); color: var(--text-primary); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; box-shadow: var(--act-quiet-shadow); }
 @media (max-width: 900px) {
   .desk-anchor { padding: 0 12px var(--dock-room); }
   .desk-jumps { margin: 10px 12px 0; }
-  .desk-jump { flex: 1; min-height: 40px; justify-content: center; }
+  .desk-jump { flex: 1; min-height: 40px; justify-content: center; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); color: var(--text-primary); }
 }

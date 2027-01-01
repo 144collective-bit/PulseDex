@@ -9,7 +9,7 @@
   overscroll-behavior: contain;
   font-family: var(--font-sans);
   color: var(--text-primary);
-  background: linear-gradient(#0b1220, #0b1220) padding-box, linear-gradient(115deg, rgba(0, 229, 255, 0.75), rgba(255, 255, 255, 0.08) 40%, rgba(139, 92, 246, 0.8)) border-box;
+  background: linear-gradient(#0b1220, #0b1220) padding-box, linear-gradient(115deg, #1a8796, rgba(255, 255, 255, 0.08) 40%, #17795c) border-box;
   border: 1px solid transparent;
   border-radius: 26px;
   outline: none;
@@ -47,16 +47,17 @@
   white-space: nowrap;
   color: var(--text-primary);
   text-decoration: none;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: 14px;
   cursor: pointer;
   transition: border-color 0.2s, box-shadow 0.25s, transform 0.2s, opacity 0.2s;
 }
-#root .share :is(.share-main, .share-more) > :hover { border-color: rgba(0, 229, 255, 0.55); box-shadow: 0 0 24px rgba(0, 229, 255, 0.18); }
+#root .share :is(.share-main, .share-more) > :hover:not(.is-lead) { background: var(--act-quiet-hover); border-color: var(--act-on-edge); }
 #root .share :is(.share-main, .share-more) > :active { transform: scale(0.98); }
 #root .share .share-main > * { min-height: 52px; font-size: 15.5px; }
-#root .share .share-main > .is-lead { font-weight: 750; color: #03110f; background: linear-gradient(100deg, #00e5ff, #00ff9d); border-color: transparent; box-shadow: 0 0 30px rgba(0, 255, 200, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+#root .share .share-main > .is-lead { font-weight: 750; color: var(--act-main-ink); background: var(--act-main); border-color: transparent; box-shadow: var(--act-main-shadow); }
+#root .share .share-main > .is-lead:hover { box-shadow: var(--act-main-hover); }
 #root .share .is-telegram svg { color: #26a5e4; }
 #root .share :is(:disabled, .is-off) { opacity: 0.45; pointer-events: none; }
 .share :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
@@ -67,11 +68,11 @@
 .share-times { display: grid; grid-template-columns: repeat(var(--count), minmax(0, 52px)); padding: 3px; background: rgba(10, 17, 30, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 13px; }
 #root .share-times button { min-height: 38px; padding: 0; font: 700 13px var(--font-numeric); color: var(--text-secondary); background: none; border: 0; border-radius: 10px; cursor: pointer; transition: color 0.2s, background-color 0.2s; }
 #root .share-times button:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
-#root .share-times button[aria-pressed='true'] { color: #eafffb; background: linear-gradient(115deg, rgba(0, 229, 255, 0.26), rgba(139, 92, 246, 0.28)); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.42); }
+#root .share-times button[aria-pressed='true'] { color: var(--act-on-ink); background: var(--act-on); box-shadow: inset 0 0 0 1px var(--act-on-edge); }
 .share-switches { display: flex; gap: 6px 20px; }
 #root .share-switch { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0; font: 650 14px var(--font-sans); letter-spacing: 0; color: var(--text-primary); background: none; border: 0; border-radius: 10px; cursor: pointer; }
 .share-switch i { position: relative; flex: none; width: 40px; height: 24px; background: rgba(255, 255, 255, 0.16); border-radius: 12px; transition: background-color 0.2s; }
-.share-switch i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #00e5ff, #00ff9d); border-radius: inherit; opacity: 0; transition: opacity 0.2s; }
+.share-switch i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #14808c, #137a5b); border-radius: inherit; opacity: 0; transition: opacity 0.2s; }
 .share-switch i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: translate 0.25s cubic-bezier(0.3, 1.35, 0.4, 1), background-color 0.2s; }
 .share-switch[aria-checked='true'] i::before { opacity: 1; }
 .share-switch[aria-checked='true'] i::after { translate: 16px 0; background: #03110f; }

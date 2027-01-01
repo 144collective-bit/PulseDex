@@ -71,9 +71,9 @@
 .dex-mode:hover { color: var(--text-primary); }
 
 .dex-mode.active {
-  color: var(--text-primary);
-  background: linear-gradient(180deg, rgba(0, 229, 255, 0.14), rgba(0, 229, 255, 0.04) 70%);
-  border-color: rgba(0, 229, 255, 0.24);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 /* --------------------------------------------------------------------------
@@ -155,9 +155,9 @@
 .swap-gear:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.05); }
 
 .swap-gear.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 /* Settings */
@@ -205,9 +205,9 @@
 }
 
 .swap-slip-btn.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.4);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .swap-slip-input {
@@ -294,17 +294,19 @@
   font-size: 14px;
   font-weight: 700;
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--dx-hairline);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.16s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .swap-token-btn:hover {
-  border-color: rgba(0, 229, 255, 0.35);
-  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--act-on-edge);
+  background: var(--act-quiet-hover);
+  color: #ffffff;
 }
 
 /* Direction flip sits between the two fields. */
@@ -317,11 +319,12 @@
   margin: -14px auto;
   z-index: 1;
   color: var(--pulse-cyan);
-  background: #0d1420;
-  border: 1px solid var(--dx-hairline);
+  background: var(--act-quiet), #0d1420;
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.18s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .swap-flip:hover {
@@ -391,18 +394,20 @@
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.01em;
-  color: #04070d;
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition: all 0.18s ease;
+  box-shadow: var(--act-main-shadow);
 }
 
 .swap-action:disabled {
   color: var(--text-muted);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--dx-hairline);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
@@ -493,10 +498,11 @@
   font-size: 10.5px;
   font-weight: 700;
   color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .dex-token-list {
@@ -1351,9 +1357,9 @@
 .pair-chart-interval:hover { color: var(--text-primary); }
 
 .pair-chart-interval.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .pair-chart-refresh {
@@ -1424,8 +1430,9 @@
 .chart-source-btn:hover { color: var(--text-primary); }
 
 .chart-source-btn.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 /* ==========================================================================
@@ -1472,8 +1479,9 @@
 .chart-type-btn:hover { color: var(--text-primary); background: rgba(255, 255, 255, 0.07); }
 
 .chart-type-btn.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 .chart-log-btn {
@@ -1492,9 +1500,9 @@
 .chart-log-btn:hover { color: var(--text-primary); }
 
 .chart-log-btn.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .chart-menu { position: relative; display: flex; }
@@ -1508,18 +1516,19 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .chart-menu-btn:hover { color: var(--text-primary); }
 
 .chart-menu-btn.active {
-  color: var(--pulse-cyan);
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.3);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
 }
 
 .chart-menu-count {
@@ -1646,7 +1655,7 @@
    * text leaves a caret and a badge, which says nothing. The general studies
    * menu is an icon already and needs no label to lose.
    */
-  .chart-menu-btn { padding: 0 6px; }
+  .chart-menu-btn { padding: 0 6px; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); }
   .chart-menu-caret { display: none; }
 
   /*
@@ -1728,8 +1737,9 @@
 
 /* The repurposed button reads as engaged while the embed is showing. */
 .btn-icon.is-active {
-  background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.3);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1793,6 +1803,9 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
+  background: var(--act-main);
+  color: var(--act-main-ink);
+  box-shadow: var(--act-main-shadow);
 }
 
 /* .dex-spin is cyan, which is invisible on the cyan-to-green gradient this
@@ -1810,6 +1823,7 @@
 .swap-action.is-secondary {
   color: #04070d;
   background: var(--pulse-yellow);
+  box-shadow: none;
 }
 
 /* Submitted transactions. The only proof a user has that anything happened. */
