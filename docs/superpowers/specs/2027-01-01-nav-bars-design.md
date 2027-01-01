@@ -13,6 +13,9 @@ second picture).
 - One raised key marks the section. It glides to the tab that is picked, icons
   lift slightly, and buttons sink when pressed. Nothing moves when untouched.
 - The heartbeat on the key draws itself once per pick, then rests.
+- Tuned after seeing it built: every point softened by about 4px, calmer frames
+  so the key stands out, softer shading, the heartbeat centred under the label,
+  and a slimmer dock.
 - Reduced motion turns all of it off.
 
 **How it is built**
