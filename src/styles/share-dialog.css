@@ -59,6 +59,14 @@
 #root .share .share-main > .is-lead { font-weight: 750; color: var(--act-main-ink); background: var(--act-main); border-color: transparent; box-shadow: var(--act-main-shadow); }
 #root .share .share-main > .is-lead:hover { box-shadow: var(--act-main-hover); }
 #root .share .is-telegram svg { color: #26a5e4; }
+/* Its chart never came: why it cannot be sent, and the way on. */
+.share-stuck { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 10px 10px 16px; background: var(--act-quiet); border: 1px solid var(--act-quiet-edge); border-radius: 14px; }
+.share-stuck p { margin: 0; font-size: 14px; line-height: 1.4; color: var(--text-primary); }
+#root .share-stuck button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-width: 118px; min-height: 44px; padding: 0 16px; font: 700 14px var(--font-sans); letter-spacing: 0; color: var(--act-main-ink); background: var(--act-main); border: 0; border-radius: 12px; box-shadow: var(--act-main-shadow); cursor: pointer; }
+#root .share-stuck button:hover { box-shadow: var(--act-main-hover); }
+#root .share-stuck button[aria-disabled='true'] { opacity: 0.7; cursor: default; }
+.share-stuck button[aria-disabled='true'] svg { animation: share-turn 1s linear infinite; }
+@keyframes share-turn { to { rotate: 1turn; } }
 #root .share :is(:disabled, .is-off) { opacity: 0.45; pointer-events: none; }
 .share :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 .share-note { min-height: 20px; margin: 0; text-align: center; font-size: 13.5px; line-height: 20px; color: #7dfbe0; }
