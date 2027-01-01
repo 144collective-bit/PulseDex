@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, Copy, Download, Link2, Share2, X } from 'lucide-react'
+import { Check, Copy, Download, Link2, RotateCw, Share2, X } from 'lucide-react'
 import { BrandLogo } from '../SocialLinks'
 import { drawShareCard } from '../../utils/drawShareCard'
 import { fileName, postUrl, shareText } from '../../utils/shareCard'
@@ -15,6 +15,7 @@ const copyImage = (blob) => navigator.clipboard.write([new ClipboardItem({ 'imag
 
 /** Said while a card is up without its chart, which joins it if it comes. */
 const RETRYING = 'The price history is slow to arrive. Still trying.'
+const LOST = 'The price history did not arrive, so this picture has no chart yet.'
 
 /**
  * The finished image, and the ways to send it.
@@ -22,20 +23,25 @@ const RETRYING = 'The price history is slow to arrive. Still trying.'
  * @param {object|null} card  What to draw, or null while it is still loading.
  *                            Drawn once each: a snapshot, not a live view.
  * @param {React.ReactNode} [options]  What can be changed about it.
- * @param {boolean} [waiting]  Its chart is still being asked for, so the picture
- *                            is shown but cannot be sent yet.
+ * @param {object} [chart]    From `chartState`. Until its chart is in, the picture
+ *                            is shown but cannot be sent.
  * @param {string} [hint]     Something to know about the picture.
  * @param {string} [title]    The heading.
  * @param {string} url        The page the post should lead back to.
  */
-export default function ShareDialog({ card, url, title = 'Share this chart', options, waiting = false, hint = '', onClose }) {
+export default function ShareDialog({ card, url, title = 'Share this chart', options, chart, hint = '', onClose }) {
   const dialog = useRef(null)
   const [made, setMade] = useState(null)
   // The card that could not be drawn, so that choosing another tries again.
   const [broken, setBroken] = useState(null)
   // Until the next one is drawn the last stays in view, but cannot be sent.
   const image = card && made?.card === card ? made : null
-  const held = !image || waiting
+  const waiting = Boolean(card && chart?.waiting)
+  const lost = Boolean(chart?.lost)
+  const held = !image || waiting || lost
+  // The button stays while it tries, so a keyboard does not lose its place.
+  const [retried, setRetried] = useState(false)
+  const stuck = lost || (retried && Boolean(chart?.waiting))
   const failed = Boolean(card) && broken === card
   // What the last press did: which button, and what to say about it.
   const [done, setDone] = useState({ id: null, note: '' })
@@ -67,6 +73,15 @@ export default function ShareDialog({ card, url, title = 'Share this chart', opt
     return () => clearTimeout(timer)
   }, [done])
 
+  // The chart came, and the button that fetched it has gone: on to sending it.
+  useEffect(() => {
+    if (!retried || stuck || held) return
+    setRetried(false)
+    if (!dialog.current.contains(document.activeElement) || document.activeElement === dialog.current) {
+      dialog.current.querySelector('.share-main > *')?.focus()
+    }
+  }, [retried, stuck, held])
+
   const text = card ? shareText(card) : ''
 
   const share = async () => {
@@ -75,6 +90,12 @@ export default function ShareDialog({ card, url, title = 'Share this chart', opt
     } catch (err) {
       if (err?.name !== 'AbortError') setDone({ id: 'share', note: 'Your phone would not share it. Download it instead.' })
     }
+  }
+
+  const retry = () => {
+    if (!lost) return
+    setRetried(true)
+    chart.retry()
   }
 
   const copy = async () => {
@@ -139,6 +160,15 @@ export default function ShareDialog({ card, url, title = 'Share this chart', opt
           )}
         </div>
 
+        {stuck && (
+          <div className="share-stuck">
+            <p role="status">{lost ? LOST : RETRYING}</p>
+            <button type="button" onClick={retry} aria-disabled={!lost}>
+              <RotateCw size={16} aria-hidden="true" />{lost ? 'Try again' : 'Trying'}
+            </button>
+          </div>
+        )}
+
         <div className="share-main">
           {phone && (
             <button type="button" className="is-lead" onClick={share} disabled={held}>
@@ -170,7 +200,7 @@ export default function ShareDialog({ card, url, title = 'Share this chart', opt
             {mark('link', <Link2 size={17} aria-hidden="true" />)}Copy link
           </button>
         </div>
-        <p className="share-note" role="status">{done.note || (waiting ? RETRYING : hint)}</p>
+        <p className="share-note" role="status">{done.note || (stuck ? '' : waiting ? RETRYING : hint)}</p>
       </div>
     </dialog>
   )

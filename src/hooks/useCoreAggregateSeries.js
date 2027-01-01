@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { getPoolCandles } from '../services/geckoterminal'
 import { aggregateSeries } from '../utils/homeMarket'
+import { chartState } from '../utils/chartState'
 
 /**
  * History for the Home board's summary tiles.
@@ -47,5 +48,5 @@ export function useCoreAggregateSeries(assets, hours = 24) {
   const seriesKey = results.map((r) => r.dataUpdatedAt).join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const series = useMemo(() => aggregateSeries(loaded, hours), [seriesKey, withPools, hours])
-  return { ...series, failed, isPending: results.some((r) => r.isPending) }
+  return { ...series, failed, isPending: results.some((r) => r.isPending), chart: chartState(results) }
 }

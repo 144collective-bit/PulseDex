@@ -105,6 +105,20 @@ describe('getPoolCandles', () => {
     expect(fetchWithTimeout.mock.calls[1][0]).toContain('geckoterminal.com')
   })
 
+  it('says when the source does not know the pool, and does not ask twice', async () => {
+    fetchWithTimeout.mockResolvedValue({ ok: false, status: 502, json: async () => ({ error: 'Upstream returned 404' }) })
+
+    await expect(getPoolCandles(nextPool(), '1h')).rejects.toMatchObject({ noHistory: true })
+    expect(fetchWithTimeout).toHaveBeenCalledOnce()
+  })
+
+  it('does not take an outage for a pool without history', async () => {
+    fetchWithTimeout.mockResolvedValue({ ok: false, status: 502, json: async () => ({ error: 'Upstream returned 503' }) })
+
+    const error = await getPoolCandles(nextPool(), '1h').catch((err) => err)
+    expect(error.noHistory).toBeUndefined()
+  })
+
   it('asks the proxy first, not the provider', async () => {
     fetchWithTimeout.mockResolvedValue(proxyOk(rows(10)))
 

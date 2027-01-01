@@ -53,6 +53,9 @@ export const DEFAULT_INTERVAL = '1h'
 
 export const INTERVAL_SECONDS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14_400, '1d': 86_400 }
 
+/** The source does not know this pool, so asking again will not help. */
+const unknownPool = () => Object.assign(new Error('Chart data unavailable (404)'), { noHistory: true })
+
 /**
  * The raw OHLCV tuples, from our proxy or - failing that - from the source.
  *
@@ -77,7 +80,11 @@ async function readCandleRows(proxyUrl, directUrl) {
     if (res.status === 400) {
       throw new Error('Chart data unavailable (bad request)')
     }
-    // 404 (no such function), 502, 504: the proxy cannot help. Fall through.
+    // A 404 from our own origin means there is no such function; this is the
+    // source's own, which the proxy passes on as a 502.
+    const answer = await res.json?.().catch(() => null)
+    if (answer?.error === 'Upstream returned 404') throw unknownPool()
+    // 404, 502, 504: the proxy cannot help. Fall through.
   } catch (err) {
     // A message we already composed is a real answer, not a reason to retry.
     if (err?.message?.startsWith('Chart data')) throw err
@@ -109,6 +116,7 @@ async function readDirect(url) {
   if (res.status === 429) {
     throw new Error('Chart data is rate limited right now. Try again in a moment.')
   }
+  if (res.status === 404) throw unknownPool()
   if (!res.ok) throw new Error(`Chart data unavailable (${res.status})`)
 
   const json = await res.json()

@@ -146,18 +146,17 @@ body::before {
 
 /* The selected tab is the raised thing inside a well. */
 #root :is(.pf-switch-btn.active, .btn-portfolio-tab.active) {
-  background: linear-gradient(180deg, rgba(0, 229, 255, 0.24), rgba(0, 229, 255, 0.08));
-  border-color: rgba(0, 229, 255, 0.38);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.2),
-    0 4px 14px -4px rgba(0, 229, 255, 0.35);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
+  color: var(--act-on-ink);
 }
 
 /* Secondary buttons get an edge, so they read as pressable. */
 #root .btn-secondary {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04));
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.3);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
+  box-shadow: var(--act-quiet-shadow);
 }
 
 @media (min-width: 769px) {
@@ -187,7 +186,9 @@ body::before {
   }
 
   #root .btn-secondary:hover {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.07));
+    background: var(--act-quiet-hover);
+    border-color: var(--act-on-edge);
+    color: #ffffff;
   }
 }
 
@@ -361,9 +362,10 @@ body::before {
 #root .trench-modal :is(.tm-tabs, .tm-table-labels) { background: #111828; }
 
 #root .trench-modal .tm-mode.active {
-  color: #fff;
-  background: linear-gradient(180deg, rgba(0, 229, 255, 0.3), rgba(0, 229, 255, 0.12));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  box-shadow: none;
+  border-color: var(--act-on-edge);
 }
 
 @media (max-width: 768px) {

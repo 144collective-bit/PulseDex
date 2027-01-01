@@ -14,8 +14,8 @@
   --glass: linear-gradient(180deg, rgba(27, 37, 56, 0.97), rgba(10, 14, 23, 0.98));
   --glass-edge: rgba(160, 195, 240, 0.17);
   --glass-shadow: 0 18px 44px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --lit: linear-gradient(150deg, rgba(0, 229, 255, 0.24), rgba(167, 139, 250, 0.2));
-  --lit-edge: inset 0 0 0 1px rgba(0, 229, 255, 0.42);
+  --lit: var(--act-on);
+  --lit-edge: inset 0 0 0 1px var(--act-on-edge);
 }
 
 /* --------------------------------------------------------------------------
@@ -24,7 +24,7 @@
 .pair-chart-stage {
   background:
     radial-gradient(90% 70% at 12% 0%, rgba(0, 170, 255, 0.085), transparent 70%),
-    radial-gradient(80% 80% at 100% 100%, rgba(139, 92, 246, 0.1), transparent 70%),
+    radial-gradient(80% 80% at 100% 100%, rgba(30, 150, 120, 0.1), transparent 70%),
     linear-gradient(180deg, #0a101b, #06090f);
 }
 
@@ -131,7 +131,7 @@
 .cdr-btn.active {
   color: #fff;
   background: var(--lit);
-  box-shadow: var(--lit-edge), 0 0 16px rgba(0, 229, 255, 0.2);
+  box-shadow: var(--lit-edge);
 }
 .cdr-btn:disabled { opacity: 0.3; cursor: default; }
 .cdr-more {

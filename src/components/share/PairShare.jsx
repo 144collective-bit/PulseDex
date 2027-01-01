@@ -6,6 +6,7 @@ import { useSnapshot } from '../../hooks/useSnapshot'
 import { studyColors } from '../../config/chartTools'
 import { CHART_INTERVALS, INTERVAL_SECONDS } from '../../services/geckoterminal'
 import { normalizeDrawings } from '../../utils/chartDrawings'
+import { chartState } from '../../utils/chartState'
 import { drawingsName } from '../../utils/chartLayoutStore'
 import { pairPath } from '../../utils/pairPath'
 import { readScoped, writeScoped } from '../../utils/profileStorage'
@@ -42,14 +43,15 @@ export default function PairShare({ pair, onClose }) {
     () => normalizeDrawings(readScoped(drawingsName(pairAddress, layoutId), account, null)?.items),
     [pairAddress, layoutId, account]
   )
-  const { data, isPending, failureCount } = usePairCandles(pairAddress, base?.address, interval, PATIENT)
+  const query = usePairCandles(pairAddress, base?.address, interval, PATIENT)
+  const { data, isPending, failureCount } = query
   // Without candles, this only says which studies are on.
   const studies = useMemo(() => studyShapes([], settings, interval), [settings, interval])
   const hasStudies = Boolean(studies.overlays.length || studies.panes.length || studies.profile)
   const withDrawings = choices.drawings && drawings.length > 0
   const withStudies = choices.indicators && hasStudies
 
-  // One failed try is enough to go without a chart, rather than wait for more.
+  // One failed try is enough to show it without a chart, which it waits for to be sent.
   const card = useSnapshot([interval, Boolean(data), withDrawings, withStudies].join('|'), !isPending || failureCount > 0, () => {
     const history = usable(data)
     const candles = studyColors('candles', settings)
@@ -75,7 +77,7 @@ export default function PairShare({ pair, onClose }) {
     <ShareDialog
       card={card}
       url={`${window.location.origin}${pairPath(pairAddress) || '/'}`}
-      waiting={isPending && failureCount > 0}
+      chart={chartState([query])}
       hint={outside ? 'Your drawings are outside what this timeframe shows. Try another one.' : ''}
       options={
         <>

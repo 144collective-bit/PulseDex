@@ -63,7 +63,7 @@
 .launch-page .launch-test { padding: 10px; border-radius: var(--radius-sm); background: rgba(251, 191, 36, 0.1); color: var(--pulse-yellow); }
 .launch-page .desk-status.is-done { border: 1px solid var(--pulse-green); background: var(--pulse-green-bg); }
 .launch-page .desk-status.is-done span { font-size: 14px; font-weight: 600; }
-.launch-page .desk-status.is-done .launch-open { flex: 1 1 100%; min-height: 40px; border-radius: var(--radius-sm); background: var(--pulse-green); color: #04121a; font-size: 13px; }
+.launch-page .desk-status.is-done .launch-open { flex: 1 1 100%; min-height: 40px; border-radius: var(--radius-sm); background: var(--act-main); color: var(--act-main-ink); font-size: 13px; box-shadow: var(--act-main-shadow); }
 .launch-moderate { margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
 .launch-moderate summary { width: fit-content; padding: 6px 0; cursor: pointer; }
 .launch-moderate .launch-hide { margin-top: 6px; }

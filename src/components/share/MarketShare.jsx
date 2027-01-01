@@ -13,7 +13,9 @@ export default function MarketShare({ id, rows, from, onClose }) {
   const [hours, setHours] = useState(from)
   const metric = METRICS[id]
   const history = useCoreAggregateSeries(rows, hours)
-  const points = metricPoints(id, metric.series && history[metric.series], history.times, hours)
+  const { chart } = history
+  // A total missing a token is not the total, so that is no chart at all.
+  const points = chart.lost ? null : metricPoints(id, metric.series && history[metric.series], history.times, hours)
 
   // Every token has to answer first, or the total would be of only some of them.
   const ready = !metric.series || !history.isPending
@@ -35,6 +37,7 @@ export default function MarketShare({ id, rows, from, onClose }) {
       url={`${window.location.origin}/`}
       // Liquidity has no history to choose from.
       options={metric.series && <Timeframes options={MARKET_SPANS} value={hours} onChange={setHours} />}
+      chart={metric.series ? chart : undefined}
       onClose={onClose}
     />
   )

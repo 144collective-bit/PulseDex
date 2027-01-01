@@ -32,9 +32,9 @@
 }
 #root .pl-tabs button:hover { color: #fff; }
 #root .pl-tabs button[aria-pressed='true'] {
-  color: #fff;
-  background: linear-gradient(180deg, rgba(120, 165, 235, 0.3), rgba(90, 130, 200, 0.16));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 3px 8px rgba(0, 0, 0, 0.35);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 #root .pl-tabs .is-saved[aria-pressed='true'] { color: var(--pulse-yellow); }
 #root .pl .sidebar-collapse-btn { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; color: #93a4bf; border-radius: 9px; }
@@ -62,7 +62,7 @@
 .pl-exchanges { display: flex; gap: 2px; margin: 8px 12px 0; }
 #root .pl-exchanges button { flex: 1 1 auto; min-height: 28px; padding: 0 6px; font-size: 12px; font-weight: 500; color: #8495b1; border-radius: 8px; }
 #root .pl-exchanges button:hover { color: #fff; }
-#root .pl-exchanges button[aria-pressed='true'] { color: var(--pulse-cyan); background: rgba(0, 229, 255, 0.1); }
+#root .pl-exchanges button[aria-pressed='true'] { color: var(--act-on-ink); background: var(--act-on); box-shadow: inset 0 0 0 1px var(--act-on-edge); }
 
 .pl-caption { display: flex; justify-content: space-between; margin-top: 10px; padding: 8px 16px; font-size: 11.5px; color: #8495b1; border-top: 1px solid rgba(160, 195, 240, 0.09); }
 
@@ -75,10 +75,9 @@
 .pl-row.is-selected {
   z-index: 1;
   background:
-    radial-gradient(80% 150% at 0% 50%, rgba(0, 229, 255, 0.2), transparent 70%),
-    radial-gradient(70% 150% at 100% 50%, rgba(167, 139, 250, 0.2), transparent 70%),
+    linear-gradient(180deg, rgba(10, 70, 80, 0.55), rgba(8, 22, 32, 0.75)),
     #0c1424;
-  box-shadow: 0 0 22px rgba(0, 229, 255, 0.16), 0 8px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 .pl-row:is(.is-selected, :hover)::before, .pl-row:is(.is-selected, :hover) + .pl-row::before { opacity: 0; }
 

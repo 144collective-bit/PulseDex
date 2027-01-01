@@ -402,10 +402,10 @@
 .chat-jump {
   margin: 0 0 8px;
   padding: 5px 14px;
-  color: var(--bg-main);
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.35);
+  box-shadow: var(--act-main-shadow);
 }
 
 .chat-presence {
@@ -1469,14 +1469,14 @@
 /* Not following yet: the filled, brand-gradient state, because this is the
    one thing on the page we are inviting somebody to do. */
 .xp-btn.is-follow {
-  color: var(--bg-main);
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border-color: transparent;
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.25);
+  box-shadow: var(--act-main-shadow);
 }
 
 .xp-btn.is-follow:hover:not(:disabled) {
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+  box-shadow: var(--act-main-hover);
 }
 
 .xp-btn.is-danger {

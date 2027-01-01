@@ -842,8 +842,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   color: var(--text-secondary);
   padding: 4px 8px;
   border-radius: var(--radius-sm);
@@ -853,12 +853,14 @@
   text-decoration: none;
   transition: all 0.15s ease;
   line-height: 1;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .btn-icon:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: var(--text-primary);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
+  color: #ffffff;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .btn-icon.text-pulse-cyan:hover {
@@ -874,17 +876,17 @@
 }
 
 .btn-icon.chart-trade-btn {
-  background: rgba(0, 255, 157, 0.08);
-  border-color: rgba(0, 255, 157, 0.25);
-  color: var(--pulse-green);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
   font-weight: 700;
 }
 
 .btn-icon.chart-trade-btn:hover {
-  background: rgba(0, 255, 157, 0.18);
-  border-color: var(--pulse-green);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
   color: #ffffff;
-  box-shadow: 0 0 10px rgba(0, 255, 157, 0.3);
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .btn-icon-label {
@@ -1010,8 +1012,9 @@
 }
 
 .trade-main-tab.active {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-primary);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 .trade-controls {
@@ -1040,9 +1043,10 @@
 }
 
 .size-filter-btn.active {
-  background: rgba(0, 229, 255, 0.15);
-  color: var(--pulse-cyan);
+  background: var(--act-on);
+  color: var(--act-on-ink);
   font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 .trade-filters {
@@ -1065,8 +1069,9 @@
 }
 
 .trade-filter-btn.active {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  box-shadow: inset 0 0 0 1px var(--act-on-edge);
 }
 
 .trade-filter-btn.filter-buy.active {
@@ -1231,9 +1236,9 @@
 }
 
 .slippage-pill.active {
-  background: var(--pulse-green-bg);
-  border-color: var(--pulse-green);
-  color: var(--pulse-green);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
   font-weight: 700;
 }
 
@@ -1442,9 +1447,9 @@
 }
 
 .market-cat-btn.active {
-  background: rgba(0, 255, 157, 0.12);
-  border-color: rgba(0, 255, 157, 0.4);
-  color: var(--pulse-green);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
   font-weight: 700;
 }
 
@@ -1477,9 +1482,9 @@
 }
 
 .dex-tab-btn.active {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.15);
-  color: var(--text-primary);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
   font-weight: 700;
 }
 
@@ -1653,9 +1658,9 @@
 }
 
 .wallet-pill.active {
-  background: rgba(0, 229, 255, 0.12);
-  border-color: var(--pulse-cyan);
-  color: var(--text-primary);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
   font-weight: 700;
 }
 
@@ -2470,8 +2475,8 @@
 }
 
 .dex-control-icon-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   color: #94a3b8;
   border-radius: 6px;
   width: 30px;
@@ -2481,12 +2486,14 @@
   justify-content: center;
   cursor: pointer;
   transition: all 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .dex-control-icon-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--act-quiet-hover);
   color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: var(--act-on-edge);
+  box-shadow: var(--act-quiet-shadow);
 }
 
 /* Token Intro */
@@ -2890,8 +2897,8 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: 8px;
   padding: 10px 14px;
   font-size: 12.5px;
@@ -2899,11 +2906,14 @@
   color: #ffffff;
   cursor: pointer;
   transition: all 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .dex-action-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(255, 255, 255, 0.18);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
+  color: #ffffff;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .dex-action-pill-btn.starred {
@@ -2913,9 +2923,9 @@
 }
 
 .dex-action-pill-btn.active {
-  border-color: rgba(0, 229, 255, 0.4);
-  background: rgba(0, 229, 255, 0.12);
-  color: var(--pulse-cyan);
+  border-color: var(--act-on-edge);
+  background: var(--act-on);
+  color: var(--act-on-ink);
 }
 
 .dex-action-counter-chip {
@@ -3009,10 +3019,10 @@
 }
 
 .btn-portfolio-tab.active {
-  background: rgba(0, 229, 255, 0.12);
-  color: #ffffff;
-  border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 0 0 15px rgba(0, 229, 255, 0.12);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 .tab-pill-count {
@@ -3574,9 +3584,9 @@
 }
 
 .spam-toggle-btn.active {
-  background: rgba(0, 255, 157, 0.1);
-  border-color: rgba(0, 255, 157, 0.3);
-  color: #00ff9d;
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
 }
 
 .spam-badge {
@@ -4049,10 +4059,10 @@
 }
 
 .market-cat-btn.active {
-  background: rgba(0, 229, 255, 0.12);
-  color: #ffffff;
-  border-color: rgba(0, 229, 255, 0.35);
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.12);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 .markets-controls-right {
@@ -5067,10 +5077,10 @@
 }
 
 .slippage-pill.active {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 .slippage-tip {
@@ -5143,13 +5153,14 @@
   gap: 6px;
   padding: 7px 14px;
   border-radius: var(--radius-md);
-  background: rgba(0, 229, 255, 0.12);
+  background: var(--act-quiet);
   color: #00e5ff;
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  border: 1px solid var(--act-quiet-edge);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
   transition: all 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .btn-add-custom-tool:hover {
@@ -5184,10 +5195,10 @@
 }
 
 .cat-tab.active {
-  background: rgba(245, 158, 11, 0.15);
-  color: #fbbf24;
-  border-color: rgba(245, 158, 11, 0.35);
-  box-shadow: 0 0 10px rgba(245, 158, 11, 0.2);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 /* Directory Cards Grid */
@@ -5529,10 +5540,10 @@
 }
 
 .mobile-switcher-btn.active {
-  background: rgba(0, 229, 255, 0.15);
-  color: #ffffff;
-  border: 1px solid rgba(0, 229, 255, 0.35);
-  box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border: 1px solid var(--act-on-edge);
+  box-shadow: none;
 }
 
 /* ==========================================================================
@@ -5744,6 +5755,9 @@
   .btn-icon {
     padding: 4px 6px;
     font-size: 10px;
+    background: var(--act-quiet);
+    border-color: var(--act-quiet-edge);
+    box-shadow: var(--act-quiet-shadow);
   }
 
   .btn-icon-label {
@@ -6245,8 +6259,8 @@
 }
 
 .wallet-connect-cta-btn {
-  background: rgba(0, 229, 255, 0.12);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   color: var(--pulse-cyan);
   font-size: 11px;
   font-weight: 800;
@@ -6254,11 +6268,13 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: all 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .wallet-connect-cta-btn:hover {
-  background: var(--pulse-cyan);
-  color: #000;
+  background: var(--act-main);
+  color: var(--act-main-ink);
+  box-shadow: var(--act-main-shadow);
 }
 
 .wallet-install-link {
@@ -8119,10 +8135,10 @@
 }
 
 .dex-tab-btn.active {
-  color: #ffffff;
-  background: rgba(0, 255, 157, 0.12);
-  border-color: rgba(0, 255, 157, 0.35);
-  box-shadow: 0 0 12px rgba(0, 255, 157, 0.2);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 .dex-subnav-stats {
@@ -8203,9 +8219,9 @@
 }
 
 .slippage-pill.active {
-  background: var(--pulse-green);
-  color: #000000;
-  border-color: var(--pulse-green);
+  background: var(--act-on);
+  color: var(--act-on-ink);
+  border-color: var(--act-on-edge);
 }
 
 .custom-slippage-input-wrap {
@@ -9692,10 +9708,10 @@
 }
 
 .cat-tab.active {
-  background: rgba(0, 229, 255, 0.15);
-  border-color: var(--pulse-cyan);
-  color: #fff;
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  color: var(--act-on-ink);
+  box-shadow: none;
 }
 
 .directory-cards-grid {
@@ -10069,10 +10085,10 @@
   }
 
   .mobile-switcher-btn.active {
-    background: rgba(0, 229, 255, 0.15);
-    border-color: rgba(0, 229, 255, 0.35);
-    color: #ffffff;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.2);
+    background: var(--act-on);
+    border-color: var(--act-on-edge);
+    color: var(--act-on-ink);
+    box-shadow: none;
   }
 
   .screener-pro-layout.mobile-tab-pairs .screener-sidebar-wrapper {
@@ -11686,11 +11702,9 @@
   border: none;
 }
 .btn-glow-pulse {
-  /* Brand cyan-to-mint. The hardcoded blue-to-purple here overrode the themed
-     .btn-primary because App.css loads after theme.css. */
-  background: linear-gradient(135deg, var(--pulse-cyan) 0%, var(--pulse-green) 100%);
-  color: #04070d;
-  box-shadow: 0 0 18px rgba(0, 229, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background: var(--act-main);
+  color: var(--act-main-ink);
+  box-shadow: var(--act-main-shadow);
 }
 
 
@@ -11963,16 +11977,14 @@
 }
 
 .btn-glow-pulse {
-  /* Brand cyan-to-mint. The hardcoded blue-to-purple here overrode the themed
-     .btn-primary because App.css loads after theme.css. */
-  background: linear-gradient(135deg, var(--pulse-cyan) 0%, var(--pulse-green) 100%);
-  color: #04070d;
-  box-shadow: 0 0 18px rgba(0, 229, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  background: var(--act-main);
+  color: var(--act-main-ink);
+  box-shadow: var(--act-main-shadow);
 }
 
 .btn-glow-pulse:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0 28px rgba(217, 70, 239, 0.6), 0 0 16px rgba(0, 102, 255, 0.5);
+  box-shadow: var(--act-main-hover);
 }
 
 .btn-glow-pulse:active {
@@ -12088,15 +12100,15 @@
   gap: 8px;
   cursor: pointer;
   transition: all 0.2s ease;
-  background: linear-gradient(135deg, var(--pulse-cyan) 0%, var(--pulse-green) 100%);
-  color: #04070d;
+  background: var(--act-main);
+  color: var(--act-main-ink);
   border: none;
-  box-shadow: 0 0 16px rgba(0, 102, 255, 0.4);
+  box-shadow: var(--act-main-shadow);
 }
 
 .profile-save-btn:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 0 28px rgba(217, 70, 239, 0.6);
+  box-shadow: var(--act-main-hover);
 }
 
 .profile-save-btn:disabled {
@@ -12200,10 +12212,10 @@
 }
 
 .profile-slippage-pill.active {
-  color: #080b11;
-  background: linear-gradient(135deg, #00ff9d 0%, #00e5ff 100%);
-  border-color: transparent;
-  box-shadow: 0 0 12px rgba(0, 255, 157, 0.45);
+  color: var(--act-on-ink);
+  background: var(--act-on);
+  border-color: var(--act-on-edge);
+  box-shadow: none;
 }
 
 /* ── Toggle Switch ── */
@@ -12223,9 +12235,8 @@
 }
 
 .profile-toggle-switch.active {
-  background: linear-gradient(135deg, #00ff9d 0%, #00e5ff 100%);
+  background: linear-gradient(100deg, #14808c, #137a5b);
   border-color: transparent;
-  box-shadow: 0 0 14px rgba(0, 255, 157, 0.5);
 }
 
 .profile-toggle-thumb {
@@ -13107,17 +13118,18 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  color: #04070d;
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: 2px solid var(--bg-primary, #0b1220);
   border-radius: 50%;
   cursor: pointer;
   transition: transform 0.16s ease, box-shadow 0.16s ease;
+  box-shadow: var(--act-main-shadow);
 }
 
 .profile-avatar-edit:hover:not(:disabled) {
   transform: scale(1.08);
-  box-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+  box-shadow: var(--act-main-hover);
 }
 
 .profile-avatar-edit:focus-visible {
@@ -13196,15 +13208,19 @@
   font-size: 10.5px;
   font-weight: 600;
   color: var(--pulse-cyan);
-  background: rgba(0, 229, 255, 0.1);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .profile-publish-btn:hover:not(:disabled) {
-  background: rgba(0, 229, 255, 0.18);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
+  color: #ffffff;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 /* Live: the green the app uses everywhere else for "this is on". */
@@ -13280,6 +13296,9 @@
     height: 40px;
     right: -4px;
     bottom: -4px;
+    background: var(--act-main);
+    color: var(--act-main-ink);
+    box-shadow: var(--act-main-shadow);
   }
 }
 
@@ -13470,15 +13489,19 @@ a.wallet-option-item {
   font-size: 10.5px;
   font-weight: 600;
   color: var(--pulse-cyan);
-  background: rgba(0, 229, 255, 0.1);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-full);
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .banner-upload-btn:hover:not(:disabled) {
-  background: rgba(0, 229, 255, 0.18);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
+  color: #ffffff;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .banner-upload-btn:disabled {
@@ -13544,9 +13567,9 @@ a.wallet-option-item {
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: 8px;
-  background: rgba(0, 229, 255, 0.08);
+  background: var(--act-quiet);
   color: var(--pulse-cyan);
   font-family: var(--font-mono);
   font-size: 11.5px;
@@ -13554,11 +13577,14 @@ a.wallet-option-item {
   letter-spacing: 0.02em;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .route-error-btn:hover {
-  background: rgba(0, 229, 255, 0.14);
-  border-color: rgba(0, 229, 255, 0.55);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
+  color: #ffffff;
+  box-shadow: var(--act-quiet-shadow);
 }
 
 .route-error-btn.is-quiet {

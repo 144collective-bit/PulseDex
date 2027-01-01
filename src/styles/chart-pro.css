@@ -33,7 +33,7 @@
   border-radius: 6px;
   cursor: pointer;
 }
-.chart-unit button.active { color: #04121a; background: var(--pulse-cyan); }
+.chart-unit button.active { color: var(--act-on-ink); background: var(--act-on); box-shadow: inset 0 0 0 1px var(--act-on-edge); }
 .chart-unit button:disabled { opacity: 0.35; cursor: default; }
 
 .chart-menu-label { gap: 5px; }
@@ -47,10 +47,11 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid transparent;
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-sm);
   cursor: pointer;
+  box-shadow: var(--act-quiet-shadow);
 }
 .chart-switch i {
   position: relative;
@@ -69,9 +70,9 @@
   border-radius: 50%;
   transition: transform 0.16s ease, background 0.16s ease;
 }
-.chart-switch[aria-checked='true'] { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.28); }
-.chart-switch[aria-checked='true'] i { background: rgba(0, 229, 255, 0.35); }
-.chart-switch[aria-checked='true'] i::after { background: var(--pulse-cyan); transform: translateX(10px); }
+.chart-switch[aria-checked='true'] { color: var(--act-on-ink); border-color: var(--act-on-edge); }
+.chart-switch[aria-checked='true'] i { background: rgba(38, 160, 160, 0.45); }
+.chart-switch[aria-checked='true'] i::after { background: #8fe0d8; transform: translateX(10px); }
 
 :is(.chart-unit button, .chart-switch, .chart-menu-btn, .chart-latest):focus-visible {
   outline: 2px solid var(--pulse-cyan);
@@ -184,7 +185,7 @@
   border-radius: 5px;
   cursor: pointer;
 }
-.cmp-choice button.active { color: #04121a; font-weight: 700; background: var(--pulse-cyan); }
+.cmp-choice button.active { color: var(--act-on-ink); font-weight: 700; background: var(--act-on); box-shadow: inset 0 0 0 1px var(--act-on-edge); }
 .cmp-add { display: flex; gap: 3px; grid-column: span 2; padding: 2px 4px; }
 .cmp-add input { flex: 1; width: 0; text-align: left; }
 .cmp-add input::placeholder { font-size: 11px; font-family: inherit; }
@@ -192,11 +193,12 @@
   display: grid;
   place-items: center;
   width: 26px;
-  color: #04121a;
-  background: var(--pulse-cyan);
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  box-shadow: var(--act-main-shadow);
 }
 .cmp-add button:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); cursor: default; }
 
@@ -262,11 +264,12 @@
   align-items: center;
   justify-content: center;
   width: 36px;
-  color: #04121a;
-  background: var(--pulse-cyan);
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: 8px;
   cursor: pointer;
+  box-shadow: var(--act-main-shadow);
 }
 .price-alert-error { margin: 6px 2px 0; font-size: 11px; color: var(--pulse-red); }
 .price-alert-row { display: flex; align-items: center; gap: 7px; padding: 7px 2px; font-size: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
@@ -302,7 +305,7 @@
   border-radius: 6px;
 }
 .price-alert-panel .price-alert-repeat:hover { color: var(--text-primary); }
-.price-alert-panel .price-alert-repeat[aria-pressed='true'] { color: var(--pulse-cyan); background: rgba(0, 229, 255, 0.12); box-shadow: inset 0 0 0 1px rgba(0, 229, 255, 0.35); }
+.price-alert-panel .price-alert-repeat[aria-pressed='true'] { color: var(--act-on-ink); background: var(--act-on); box-shadow: inset 0 0 0 1px var(--act-on-edge); }
 .study-alert button:disabled { opacity: 0.4; cursor: default; }
 
 .dex-alert-wrap { display: flex; }
@@ -349,7 +352,7 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   #root .chart-switch :is(i, svg) { display: none; }
   #root .chart-layer-bar .chart-menu-btn { justify-content: center; min-width: 36px; }
   #root .chart-label-tight { display: none; }
-  #root .chart-switch[aria-checked='true'] { background: var(--pulse-cyan-bg); }
+  #root .chart-switch[aria-checked='true'] { background: var(--act-on); }
   #root .chart-label-wide { display: none; }
 
   .cmp-item { min-height: 36px; font-size: 13px; }
@@ -360,7 +363,7 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   :is(.cmp-field, .cmp-add, .study-alert) input, body .price-alert-panel .study-alert input { height: 36px; font-size: 16px; }
   .cmp-field { font-size: 12.5px; }
   :is(.cmp-choice, .study-alert) button { min-height: 36px; font-size: 12px; }
-  .cmp-add button { width: 36px; }
+  .cmp-add button { width: 36px; background: var(--act-main); color: var(--act-main-ink); box-shadow: var(--act-main-shadow); }
   /* Above the tab bar, and only the newest two: the rest follow as these go. */
   .price-alert-toasts { bottom: var(--dock-room); width: auto; right: 14px; }
   .price-alert-toast:nth-last-child(n + 3) { display: none; }
@@ -439,9 +442,10 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   display: grid;
   place-items: center;
   width: 34px;
-  color: #04121a;
-  background: var(--pulse-cyan);
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border-radius: 7px;
+  box-shadow: var(--act-main-shadow);
 }
 .layout-confirm { display: flex; align-items: center; gap: 6px; padding: 7px 8px; }
 .layout-confirm p { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
