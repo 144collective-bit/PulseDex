@@ -7,7 +7,7 @@ vi.mock('./rpc.js', () => ({ publicClient: rpc }))
 vi.mock('./balance.js', () => ({ readGasPrice: async () => 10n ** 15n, readBalance: vi.fn() }))
 const made = vi.hoisted(() => ({ coin: { address: '0x' + 'c'.repeat(40) } }))
 vi.mock('../utils/launchRules.js', () => ({ launchIn: () => made.coin }))
-const { firstBuyOut, runLaunch } = await import('./launchTrade.js')
+const { curvePrice, firstBuyOut, runLaunch } = await import('./launchTrade.js')
 
 describe('firstBuyOut', () => {
   it('is what the contract really paid for 30M PLS', () => {
@@ -17,6 +17,14 @@ describe('firstBuyOut', () => {
   it('says no to more than is for sale', () => {
     expect(firstBuyOut(parseEther('150000000'))).toBeGreaterThan(0n)
     expect(firstBuyOut(parseEther('300000000'))).toBeNull()
+  })
+})
+
+describe('curvePrice', () => {
+  it('starts where every new coin does and agrees with what a small buy costs', () => {
+    expect(curvePrice(0)).toBeCloseTo(0.0571, 4)
+    const coins = Number(firstBuyOut(parseEther('1000'))) / 1e18
+    expect((1000 * 0.99) / coins).toBeCloseTo(curvePrice(0), 4)
   })
 })
 

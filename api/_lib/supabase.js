@@ -15,6 +15,23 @@ import { createClient } from '@supabase/supabase-js'
  * `api/`, which the client never imports.
  */
 
+/**
+ * A request, sent once more if the database's web layer misread the time.
+ *
+ * After a quiet spell PostgREST can check the first request against a clock it
+ * stopped updating, and refuse it with "JWT issued at future" (fixed in their
+ * #5196, not yet on our project). It refuses before running anything, so asking
+ * again cannot do a write twice.
+ */
+export async function steadyFetch(url, options) {
+  const res = await fetch(url, options)
+  if (res.status !== 401) return res
+  const { code, message } = await res.clone().json().catch(() => ({}))
+  if (code !== 'PGRST303' || !/issued at future/i.test(message)) return res
+  await new Promise((done) => setTimeout(done, 1000))
+  return fetch(url, options)
+}
+
 let cached = null
 
 /**
@@ -38,6 +55,7 @@ export function serviceClient() {
     // invocation is its own. Holding a realtime socket open here would be a
     // connection nobody is listening to.
     realtime: { params: { eventsPerSecond: 0 } },
+    global: { fetch: steadyFetch },
   })
   return cached
 }
@@ -72,6 +90,7 @@ export function anonClient() {
   cachedAnon = createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     realtime: { params: { eventsPerSecond: 0 } },
+    global: { fetch: steadyFetch },
   })
   return cachedAnon
 }

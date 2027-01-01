@@ -1,6 +1,6 @@
 /* The launch page. Panels, chips and the button come from desk.css. */
 .launch-page { max-width: 1040px; margin: 0 auto; padding: 18px 14px 40px; }
-.launch-page header { margin: 14px 0 18px; }
+.launch-page header { margin: 16px 0 20px; }
 .launch-page h1 { margin: 0; font-size: 26px; }
 .launch-page header p { margin: 4px 0 0; color: var(--text-secondary); }
 .launch-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 12px; align-items: start; }
@@ -9,6 +9,7 @@
 .launch-form { display: grid; gap: 14px; }
 .launch-top { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; }
 .launch-top > div { display: grid; gap: 14px; align-content: start; }
+.launch-form > .desk-note { margin: 0; }
 .launch-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .launch-picture { position: relative; display: grid; place-content: center; justify-items: center; gap: 8px; width: 148px; height: 148px; border: 1px dashed var(--lvl-line-lit); border-radius: var(--radius-md); background: var(--bg-input); color: var(--text-secondary); font-size: 12px; overflow: hidden; cursor: pointer; }
 .launch-picture:hover { border-color: var(--pulse-cyan); color: var(--text-primary); }
@@ -24,16 +25,60 @@
 .launch-page .is-bad { margin: 6px 0 0; font-size: 12px; }
 .launch-page .desk-ticket .is-bad { margin: 0; }
 .launch-promise { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.5; color: var(--text-secondary); cursor: pointer; }
-.launch-promise input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--pulse-green); }
+.launch-promise input { appearance: none; flex: none; display: grid; place-content: center; width: 20px; height: 20px; margin: 0; border: 1px solid var(--lvl-line-lit); border-radius: 4px; background: var(--bg-input); cursor: pointer; }
+.launch-promise input:checked { border-color: var(--pulse-green); background: var(--pulse-green); }
+.launch-promise input:checked::before { content: ''; width: 5px; height: 10px; margin-top: -3px; border: solid #04121a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.launch-promise input:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 .launch-grid > .launch-recent { grid-column: 1 / -1; }
 .launch-recent ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; margin-top: 10px; }
 .launch-recent li { display: flex; align-items: center; gap: 6px; }
 .launch-hide { display: flex; gap: 8px; max-width: 520px; margin-top: 12px; }
 .launch-page :is(button, a):focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 
+
+/* The coin as it will look, and the price it will follow. */
+.launch-grid > .launch-preview { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: 32px; align-items: center; padding: 20px; }
+.launch-coin { display: flex; gap: 18px; align-items: center; min-width: 0; }
+.launch-coin > div { min-width: 0; }
+.launch-coin-art { flex: none; display: grid; place-items: center; width: 92px; height: 92px; border-radius: 50%; background: var(--bg-input); color: var(--text-muted); overflow: hidden; }
+.launch-coin-art img { width: 100%; height: 100%; object-fit: cover; }
+.launch-coin h2 { margin: 0; font-size: 30px; line-height: 1.1; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.launch-coin .is-blank { color: var(--text-muted); }
+.launch-coin p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.launch-coin-name { color: var(--text-secondary); font-size: 15px; }
+.launch-coin-words { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 13px; line-height: 1.5; }
+.launch-coin ul { display: flex; gap: 14px; margin-top: 6px; color: var(--pulse-cyan); font-size: 12px; font-weight: 600; }
+.launch-curve { margin: 0; }
+.launch-curve svg { display: block; width: 100%; height: 96px; }
+.launch-curve polyline { fill: none; stroke: var(--lvl-line-lit); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.launch-curve polyline.is-yours { stroke: var(--pulse-green); stroke-width: 3; }
+.launch-curve polygon { fill: var(--pulse-green-bg); }
+.launch-curve figcaption { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+.launch-curve figcaption b { display: block; margin-top: 2px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.launch-curve figcaption .is-yours b { color: var(--pulse-green); }
+.launch-curve figcaption span:last-child { text-align: right; }
+
+.launch-swap { position: absolute; inset: auto 0 0; padding: 6px; background: rgba(4, 7, 13, 0.72); color: var(--text-primary); text-align: center; opacity: 0; }
+.launch-picture:is(:hover, :focus-within) .launch-swap { opacity: 1; }
+.launch-page .launch-test { padding: 10px; border-radius: var(--radius-sm); background: rgba(251, 191, 36, 0.1); color: var(--pulse-yellow); }
+.launch-page .desk-status.is-done { border: 1px solid var(--pulse-green); background: var(--pulse-green-bg); }
+.launch-page .desk-status.is-done span { font-size: 14px; font-weight: 600; }
+.launch-page .desk-status.is-done .launch-open { flex: 1 1 100%; min-height: 40px; border-radius: var(--radius-sm); background: var(--pulse-green); color: #04121a; font-size: 13px; }
+.launch-moderate { margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+.launch-moderate summary { width: fit-content; padding: 6px 0; cursor: pointer; }
+.launch-moderate .launch-hide { margin-top: 6px; }
+
 @media (max-width: 900px) {
   .launch-page { padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px)); }
   .launch-grid { grid-template-columns: minmax(0, 1fr); }
+  /* The form comes first here, and the coin it makes right before the button. */
+  .launch-form { order: 1; }
+  .launch-grid > .launch-preview { order: 2; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 16px; }
+  .launch-page .desk-ticket { order: 3; }
+  .launch-recent { order: 4; }
+  .launch-coin-art { width: 72px; height: 72px; }
+  .launch-coin h2 { font-size: 24px; }
+  .launch-swap { opacity: 1; }
   .launch-top { grid-template-columns: 104px minmax(0, 1fr); gap: 12px; }
   .launch-picture, .launch-picture img { width: 104px; height: 104px; }
   .launch-picture { text-align: center; }
