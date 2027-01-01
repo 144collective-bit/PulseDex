@@ -12,7 +12,9 @@
    reach past #root because the phone's search screen is attached to the body.
    ========================================================================== */
 :root {
-  --cut-brand: linear-gradient(112deg, #00e5ff, #00eecf 52%, #00ff9d);
+  /* Lit from above: every coloured edge and face sinks into the dark. */
+  --cut-fade: linear-gradient(180deg, transparent 15%, rgba(4, 14, 20, 0.78));
+  --cut-brand: var(--cut-fade), linear-gradient(112deg, #14b4c8, #12b39c 52%, #12b07a);
   --cut-grid:
     repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.022) 0 1px, transparent 1px 14px),
     repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.018) 0 1px, transparent 1px 14px);
@@ -128,9 +130,10 @@
 #root .nav-key {
   --rim: var(--cut-brand);
   --face:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 30%, transparent 62%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 34%),
+    linear-gradient(180deg, transparent, rgba(4, 12, 18, 0.62) 58%, rgba(4, 12, 18, 0.9)),
     repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
-    linear-gradient(112deg, #07688a, #075a70 48%, #07694f);
+    linear-gradient(112deg, #0a5a70, #0a5560 48%, #0a5a48);
   position: absolute;
   top: var(--key-top);
   left: 0;
@@ -141,7 +144,7 @@
   filter:
     drop-shadow(0 2px 1px #04292f)
     drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5))
-    drop-shadow(0 0 8px rgba(0, 240, 200, 0.26));
+    drop-shadow(0 0 6px rgba(0, 220, 190, 0.13));
   transition: transform var(--nav-glide), width var(--nav-glide), translate 0.12s ease-out;
 }
 
@@ -152,7 +155,7 @@
   width: 60%;
   height: 8px;
   fill: none;
-  stroke: #6dffdc;
+  stroke: #3fbfa8;
   stroke-width: 1.15;
   stroke-linejoin: round;
   /* The line fades in and out at its ends. */
@@ -168,8 +171,8 @@
 /* Cut away from the right rather than drawn with dashes, which
    non-scaling-stroke would measure in screen pixels. */
 @keyframes navBeat {
-  from { clip-path: inset(-20px 100% -20px 0); stroke: #ffffff; }
-  70% { stroke: #ffffff; }
+  from { clip-path: inset(-20px 100% -20px 0); stroke: #b9f5e8; }
+  70% { stroke: #b9f5e8; }
   to { clip-path: inset(-20px 0 -20px 0); }
 }
 
@@ -211,9 +214,9 @@
 }
 
 #root :where(.nav-tabs .btn-tab, .mobile-nav-item).active svg {
-  color: #eafdff;
+  color: #d3f0f0;
   translate: 0 -1px;
-  filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.6));
+  filter: drop-shadow(0 0 4px rgba(0, 229, 255, 0.28));
 }
 
 #root :where(.nav-tabs .btn-tab, .mobile-nav-item):active { translate: 0 2px; }
@@ -244,13 +247,13 @@
   inset: auto 0 -1px;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, #00e5ff, #00eecf 50%, #00ff9d);
+  background: linear-gradient(90deg, rgba(0, 229, 255, 0.08), #14a9bb 24%, #129c7c 62%, rgba(0, 255, 157, 0.06));
   opacity: 0.7;
 }
 
 #root .nav-tabs {
   --cut: 12px;
-  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.36), rgba(90, 150, 180, 0.18) 38%, rgba(0, 255, 157, 0.3));
+  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.26), rgba(90, 150, 180, 0.1) 42%, rgba(0, 255, 157, 0.15));
   --face: linear-gradient(180deg, #03050b, #0a101e);
   --key-top: calc(6px - 3px * var(--nav-slim));
   --key-h: calc(100% - 14px + 6px * var(--nav-slim));
@@ -266,19 +269,19 @@
 #root .nav-tabs .nav-key svg { height: 6px; bottom: 1px; }
 
 :is(#root .main-nav, body .mobile-search-overlay) .search-bar-wrapper {
-  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.34), rgba(90, 150, 180, 0.2) 40%, rgba(0, 255, 157, 0.28));
+  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.24), rgba(90, 150, 180, 0.12) 44%, rgba(0, 255, 157, 0.14));
   --face: linear-gradient(180deg, #03050b, #0a101e);
   padding-block: 8px;
 }
 
-:is(#root .main-nav, body .mobile-search-overlay) .search-bar-wrapper:focus-within { --rim: var(--cut-brand); filter: drop-shadow(0 0 7px rgba(0, 190, 255, 0.35)); }
+:is(#root .main-nav, body .mobile-search-overlay) .search-bar-wrapper:focus-within { --rim: var(--cut-brand); filter: drop-shadow(0 0 6px rgba(0, 200, 220, 0.18)); }
 
 #root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn) {
-  --rim: linear-gradient(112deg, #1795b0, #2b5a72 52%, #14986e);
+  --rim: var(--cut-fade), linear-gradient(112deg, #1a7f94, #28495c 52%, #1a7a5e);
   --face:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 40%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 45%),
     linear-gradient(180deg, #172b40, #0a1622);
-  color: #bfefff;
+  color: #a9cfd8;
   filter: drop-shadow(0 2px 1px #04161d) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
   transition: translate 0.12s ease-out, filter 0.18s ease, color 0.18s ease;
 }
@@ -290,14 +293,15 @@
 
 #root .main-nav .account-btn.is-signin {
   --cut: 10px;
-  --rim: linear-gradient(112deg, #b8fbff, #7dffd0);
+  --rim: var(--cut-fade), linear-gradient(112deg, #4cc3cd, #3fbd94);
   --face:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 42%),
-    linear-gradient(112deg, #00d9f5, #00f59a);
-  color: #02110f;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent 34%),
+    linear-gradient(180deg, transparent 10%, rgba(3, 18, 22, 0.62)),
+    linear-gradient(112deg, #0b7f8f, #0a7c5c);
+  color: #f0fffb;
   font-weight: 800;
   transform: none;
-  filter: drop-shadow(0 2px 1px #00705f) drop-shadow(0 4px 9px rgba(0, 229, 200, 0.24));
+  filter: drop-shadow(0 2px 1px #042a28) drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
 }
 
 /* Pressed, a button gives up its thickness. */
@@ -315,7 +319,7 @@
   #root .nav-tabs .btn-tab:hover svg { translate: 0 -1px; }
   #root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn.is-account):hover { --rim: var(--cut-brand); color: #ffffff; }
   #root .main-nav .account-btn.is-signin:hover:not(:disabled) {
-    filter: brightness(1.07) drop-shadow(0 2px 1px #00705f) drop-shadow(0 5px 12px rgba(0, 229, 200, 0.38));
+    filter: brightness(1.12) drop-shadow(0 2px 1px #042a28) drop-shadow(0 4px 10px rgba(0, 200, 175, 0.2));
   }
 }
 
@@ -329,7 +333,7 @@
 
   #root .mobile-bottom-nav {
     --cut: 14px;
-    --rim: linear-gradient(112deg, #14a5c0, #22566f 30%, #1e4a58 62%, #139a70);
+    --rim: var(--cut-fade), linear-gradient(112deg, #17808f, #1f4c60 32%, #1b4250 62%, #17795c);
     --face:
       linear-gradient(180deg, rgba(150, 190, 255, 0.13), transparent 50%),
       var(--cut-grid),

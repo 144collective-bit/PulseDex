@@ -18,6 +18,8 @@ second picture).
   and a slimmer dock.
 - Recoloured after going live: PulseDex's own cyan into green, in place of the
   cyan-to-purple edges. The logo keeps its purple.
+- Then faded: muted colour at the top of every key, edge and button, sinking
+  into near-black, with a smaller glow and a softer heartbeat.
 - Reduced motion turns all of it off.
 
 **How it is built**
