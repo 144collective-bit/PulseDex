@@ -73,9 +73,10 @@ import { UserProfileProvider, useUserProfile } from './context/UserProfileContex
 import { FEATURES } from './config/features'
 
 import './App.css'
-// After App.css: the shared light, elevation levels and bottom bar.
+// After App.css: the shared light and elevation levels, then the two bars.
 import './styles/depth.css'
 import './styles/header.css'
+import './styles/nav-bars.css'
 import { pairPath, readPairPath } from './utils/pairPath'
 import { readScoped, subscribeScoped, writeScoped } from './utils/profileStorage'
 

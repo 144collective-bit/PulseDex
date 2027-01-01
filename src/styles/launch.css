@@ -69,7 +69,7 @@
 .launch-moderate .launch-hide { margin-top: 6px; }
 
 @media (max-width: 900px) {
-  .launch-page { padding: 12px 12px calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .launch-page { padding: 12px 12px var(--dock-room); }
   .launch-grid { grid-template-columns: minmax(0, 1fr); }
   /* The form comes first here, and the coin it makes right before the button. */
   .launch-form { order: 1; }

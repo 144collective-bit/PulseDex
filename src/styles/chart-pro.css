@@ -362,7 +362,7 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
   :is(.cmp-choice, .study-alert) button { min-height: 36px; font-size: 12px; }
   .cmp-add button { width: 36px; }
   /* Above the tab bar, and only the newest two: the rest follow as these go. */
-  .price-alert-toasts { bottom: calc(80px + env(safe-area-inset-bottom)); width: auto; right: 14px; }
+  .price-alert-toasts { bottom: var(--dock-room); width: auto; right: 14px; }
   .price-alert-toast:nth-last-child(n + 3) { display: none; }
   .price-alert-toast button { min-width: 44px; min-height: 44px; align-items: center; justify-content: center; }
   .price-alert-panel .price-alert-repeat { min-height: 34px; padding: 0 10px; font-size: 11.5px; }

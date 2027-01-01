@@ -1,0 +1,393 @@
+/* ==========================================================================
+   THE TWO BARS
+
+   The header, and the phone's floating dock.
+
+   Both are built from one part, a plate: a shape with two opposite corners cut
+   away like the letters of the wordmark and every point softened to a curve. ::before is its rim and ::after its
+   face, clipped alike. Clipping also cuts off a box-shadow, so a plate's
+   thickness and its shadow are drop-shadows on the element that holds them.
+
+   The shared rules use :where() so that each part's own can override them, and
+   reach past #root because the phone's search screen is attached to the body.
+   ========================================================================== */
+:root {
+  --cut-brand: linear-gradient(112deg, #00e5ff, #2f8bff 48%, #8b3dff 78%, #d946ef);
+  --cut-grid:
+    repeating-linear-gradient(90deg, rgba(120, 170, 255, 0.022) 0 1px, transparent 1px 14px),
+    repeating-linear-gradient(0deg, rgba(120, 170, 255, 0.018) 0 1px, transparent 1px 14px);
+  --nav-round: 4px;
+  --nav-glide: 0.36s cubic-bezier(0.3, 1.18, 0.4, 1);
+
+  /* What a page leaves free at its foot, so the dock covers none of it. */
+  --dock-room: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+:is(#root, body) :where(
+  .nav-key,
+  .nav-tabs,
+  .mobile-bottom-nav,
+  :is(.main-nav, .mobile-search-overlay) .search-bar-wrapper,
+  .main-nav .nav-style-btn,
+  .main-nav .mobile-search-trigger-btn,
+  .main-nav .account-btn
+) {
+  --cut: 9px;
+  position: relative;
+  isolation: isolate;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:is(#root, body) :where(
+  .nav-key,
+  .nav-tabs,
+  .mobile-bottom-nav,
+  :is(.main-nav, .mobile-search-overlay) .search-bar-wrapper,
+  .main-nav .nav-style-btn,
+  .main-nav .mobile-search-trigger-btn,
+  .main-nav .account-btn
+)::before,
+:is(#root, body) :where(
+  .nav-key,
+  .nav-tabs,
+  .mobile-bottom-nav,
+  :is(.main-nav, .mobile-search-overlay) .search-bar-wrapper,
+  .main-nav .nav-style-btn,
+  .main-nav .mobile-search-trigger-btn,
+  .main-nav .account-btn
+)::after,
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--rim);
+  --c: var(--cut);
+  --r: var(--nav-round);
+  clip-path: polygon(
+    /* the cut, top left */
+    0 calc(var(--c) + var(--r)),
+    calc(0.044 * var(--r)) calc(var(--c) + 0.518 * var(--r)),
+    calc(0.177 * var(--r)) calc(var(--c) + 0.073 * var(--r)),
+    calc(0.398 * var(--r)) calc(var(--c) - 0.335 * var(--r)),
+    calc(0.707 * var(--r)) calc(var(--c) - 0.707 * var(--r)),
+    calc(var(--c) - 0.707 * var(--r)) calc(0.707 * var(--r)),
+    calc(var(--c) - 0.335 * var(--r)) calc(0.398 * var(--r)),
+    calc(var(--c) + 0.073 * var(--r)) calc(0.177 * var(--r)),
+    calc(var(--c) + 0.518 * var(--r)) calc(0.044 * var(--r)),
+    calc(var(--c) + var(--r)) 0,
+    /* top right */
+    calc(100% - var(--r)) 0,
+    calc(100% - 0.617 * var(--r)) calc(0.076 * var(--r)),
+    calc(100% - 0.293 * var(--r)) calc(0.293 * var(--r)),
+    calc(100% - 0.076 * var(--r)) calc(0.617 * var(--r)),
+    100% var(--r),
+    /* the cut, bottom right */
+    100% calc(100% - var(--c) - var(--r)),
+    calc(100% - 0.044 * var(--r)) calc(100% - var(--c) - 0.518 * var(--r)),
+    calc(100% - 0.177 * var(--r)) calc(100% - var(--c) - 0.073 * var(--r)),
+    calc(100% - 0.398 * var(--r)) calc(100% - var(--c) + 0.335 * var(--r)),
+    calc(100% - 0.707 * var(--r)) calc(100% - var(--c) + 0.707 * var(--r)),
+    calc(100% - var(--c) + 0.707 * var(--r)) calc(100% - 0.707 * var(--r)),
+    calc(100% - var(--c) + 0.335 * var(--r)) calc(100% - 0.398 * var(--r)),
+    calc(100% - var(--c) - 0.073 * var(--r)) calc(100% - 0.177 * var(--r)),
+    calc(100% - var(--c) - 0.518 * var(--r)) calc(100% - 0.044 * var(--r)),
+    calc(100% - var(--c) - var(--r)) 100%,
+    /* bottom left */
+    var(--r) 100%,
+    calc(0.617 * var(--r)) calc(100% - 0.076 * var(--r)),
+    calc(0.293 * var(--r)) calc(100% - 0.293 * var(--r)),
+    calc(0.076 * var(--r)) calc(100% - 0.617 * var(--r)),
+    0 calc(100% - var(--r))
+  );
+}
+
+:is(#root, body) :where(
+  .nav-key,
+  .nav-tabs,
+  .mobile-bottom-nav,
+  :is(.main-nav, .mobile-search-overlay) .search-bar-wrapper,
+  .main-nav .nav-style-btn,
+  .main-nav .mobile-search-trigger-btn,
+  .main-nav .account-btn
+)::after {
+  /* Drawn in from the rim by the same pixel on every side, the cuts included. */
+  inset: 1px;
+  --c: calc(var(--cut) - 0.6px);
+  --r: calc(var(--nav-round) - 0.6px);
+  background: var(--face);
+}
+
+/* --------------------------------------------------------------------------
+   The selected key
+   -------------------------------------------------------------------------- */
+#root .nav-key {
+  --rim: var(--cut-brand);
+  --face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.06) 30%, transparent 62%),
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(112deg, #086079, #123a86 52%, #3f1f8c);
+  position: absolute;
+  top: var(--key-top);
+  left: 0;
+  width: var(--key-w);
+  height: var(--key-h);
+  pointer-events: none;
+  transform: translateX(var(--key-x));
+  filter:
+    drop-shadow(0 2px 1px #0c1a3d)
+    drop-shadow(0 5px 7px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 8px rgba(0, 190, 255, 0.28));
+  transition: transform var(--nav-glide), width var(--nav-glide), translate 0.12s ease-out;
+}
+
+.nav-key svg {
+  position: absolute;
+  bottom: 2px;
+  left: 20%;
+  width: 60%;
+  height: 8px;
+  fill: none;
+  stroke: #00e5ff;
+  stroke-width: 1.15;
+  stroke-linejoin: round;
+  /* The line fades in and out at its ends. */
+  mask-image: linear-gradient(90deg, transparent, #000 30% 70%, transparent);
+}
+
+/* One beat as the key arrives, and then it rests. */
+.nav-key path {
+  vector-effect: non-scaling-stroke;
+  animation: navBeat 0.75s 0.12s ease-in-out backwards;
+}
+
+/* Cut away from the right rather than drawn with dashes, which
+   non-scaling-stroke would measure in screen pixels. */
+@keyframes navBeat {
+  from { clip-path: inset(-20px 100% -20px 0); stroke: #ffffff; }
+  70% { stroke: #ffffff; }
+  to { clip-path: inset(-20px 0 -20px 0); }
+}
+
+/* Pressing the selected tab pushes its key in. */
+:is(.nav-tabs, .mobile-bottom-nav):has(.active:active) .nav-key { translate: 0 2px; }
+
+/* --------------------------------------------------------------------------
+   Tabs, in either bar
+   -------------------------------------------------------------------------- */
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item) {
+  --cut: 9px;
+  --rim: linear-gradient(180deg, rgba(140, 180, 255, 0.1), rgba(140, 180, 255, 0.03));
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: 0;
+  color: #93a4c0;
+  font-family: var(--font-sans);
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s ease, translate 0.12s ease-out;
+}
+
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item)::before { transition: opacity 0.2s ease; }
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item).active::before { opacity: 0; }
+
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item).active {
+  color: #ffffff;
+  text-shadow: 0 1px 3px #000011;
+}
+
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item) svg {
+  opacity: 1;
+  transition: translate 0.26s cubic-bezier(0.3, 1.2, 0.4, 1), color 0.2s ease;
+}
+
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item).active svg {
+  color: #eafdff;
+  translate: 0 -1px;
+  filter: drop-shadow(0 0 5px rgba(0, 229, 255, 0.6));
+}
+
+#root :where(.nav-tabs .btn-tab, .mobile-nav-item):active { translate: 0 2px; }
+
+#root :is(.nav-tabs .btn-tab, .mobile-nav-item, .main-nav .nav-style-btn, .main-nav .mobile-search-trigger-btn, .main-nav .account-btn):focus-visible {
+  outline: 2px solid var(--pulse-cyan);
+  outline-offset: 1px;
+}
+
+/* --------------------------------------------------------------------------
+   The header
+   -------------------------------------------------------------------------- */
+#root .navbar-container {
+  background:
+    linear-gradient(180deg, rgba(150, 190, 255, 0.1), transparent 50%),
+    var(--cut-grid),
+    linear-gradient(180deg, rgba(18, 26, 45, 0.97), rgba(8, 12, 22, 0.97));
+  border-bottom-color: transparent;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 2px 3px rgba(18, 15, 44, 0.9),
+    0 14px 28px -8px rgba(0, 0, 0, 0.75);
+}
+
+#root .navbar-container::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, #00e5ff, #2f8bff 35%, #8b3dff 72%, #d946ef);
+  opacity: 0.7;
+}
+
+#root .nav-tabs {
+  --cut: 12px;
+  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.34), rgba(90, 120, 190, 0.18) 35%, rgba(139, 61, 255, 0.36));
+  --face: linear-gradient(180deg, #03050b, #0a101e);
+  --key-top: calc(6px - 3px * var(--nav-slim));
+  --key-h: calc(100% - 14px + 6px * var(--nav-slim));
+  gap: 5px;
+  padding: var(--key-top) 7px calc(8px - 3px * var(--nav-slim));
+  overflow: visible;
+}
+
+/* Under the tabs' own plates, which share this layer. */
+#root .nav-tabs::before, #root .nav-tabs::after { z-index: -2; }
+
+#root .nav-tabs .btn-tab { font-size: 12px; border-radius: 0; }
+#root .nav-tabs .nav-key svg { height: 6px; bottom: 1px; }
+
+:is(#root .main-nav, body .mobile-search-overlay) .search-bar-wrapper {
+  --rim: linear-gradient(112deg, rgba(0, 229, 255, 0.32), rgba(90, 120, 190, 0.2) 40%, rgba(139, 61, 255, 0.34));
+  --face: linear-gradient(180deg, #03050b, #0a101e);
+  padding-block: 8px;
+}
+
+:is(#root .main-nav, body .mobile-search-overlay) .search-bar-wrapper:focus-within { --rim: var(--cut-brand); filter: drop-shadow(0 0 7px rgba(0, 190, 255, 0.35)); }
+
+#root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn) {
+  --rim: linear-gradient(112deg, #1687a3, #35477f 55%, #6439b4);
+  --face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 40%),
+    linear-gradient(180deg, #1b2745, #0d1426);
+  color: #bfefff;
+  filter: drop-shadow(0 2px 1px #110e2b) drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  transition: translate 0.12s ease-out, filter 0.18s ease, color 0.18s ease;
+}
+
+#root .main-nav :is(.nav-style-btn[aria-pressed='true'], .account-btn.is-open) { --rim: var(--cut-brand); color: #ffffff; }
+
+#root .main-nav .account-btn.is-account { padding-inline: 10px 14px; }
+#root .main-nav .account-btn.is-placeholder { opacity: 0.5; }
+
+#root .main-nav .account-btn.is-signin {
+  --cut: 10px;
+  --rim: linear-gradient(112deg, #b8fbff, #7dffd0);
+  --face:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), transparent 42%),
+    linear-gradient(112deg, #00d9f5, #00f59a);
+  color: #02110f;
+  font-weight: 800;
+  transform: none;
+  filter: drop-shadow(0 2px 1px #00705f) drop-shadow(0 4px 9px rgba(0, 229, 200, 0.24));
+}
+
+/* Pressed, a button gives up its thickness. */
+#root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn):active:not(:disabled) {
+  transform: none;
+  translate: 0 2px;
+  filter: drop-shadow(0 1px 1px #110e2b) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+@media (hover: hover) {
+  #root .nav-tabs .btn-tab:not(.active):hover {
+    --rim: linear-gradient(180deg, rgba(0, 229, 255, 0.2), rgba(139, 61, 255, 0.14));
+    color: #ffffff;
+  }
+  #root .nav-tabs .btn-tab:hover svg { translate: 0 -1px; }
+  #root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn.is-account):hover { --rim: var(--cut-brand); color: #ffffff; }
+  #root .main-nav .account-btn.is-signin:hover:not(:disabled) {
+    filter: brightness(1.07) drop-shadow(0 2px 1px #00705f) drop-shadow(0 5px 12px rgba(0, 229, 200, 0.38));
+  }
+}
+
+/* --------------------------------------------------------------------------
+   The phone's dock
+   -------------------------------------------------------------------------- */
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 768px) {
+  :root { --dock-room: calc(86px + env(safe-area-inset-bottom, 0px)); }
+
+  #root .mobile-bottom-nav {
+    --cut: 14px;
+    --rim: linear-gradient(112deg, #1298b4, #27406f 28%, #2a2f58 62%, #5f3aa8 90%, #8a3fa6);
+    --face:
+      linear-gradient(180deg, rgba(150, 190, 255, 0.13), transparent 50%),
+      var(--cut-grid),
+      linear-gradient(180deg, #141d33, #080c17);
+    --pad: 7px;
+    --key-w: calc((100% - 2 * var(--pad)) / var(--nav-count));
+    position: fixed;
+    /* A home indicator already leaves most of the gap. */
+    inset: auto 10px max(12px, calc(env(safe-area-inset-bottom, 0px) - 6px));
+    z-index: 1000;
+    display: flex;
+    height: 60px;
+    padding: 6px var(--pad);
+    filter: drop-shadow(0 2px 1px #110e2b) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.65));
+  }
+
+  #root .mobile-bottom-nav::before, #root .mobile-bottom-nav::after { z-index: -2; }
+
+  #root .mobile-bottom-nav .nav-key {
+    --cut: 11px;
+    top: 6px;
+    left: calc(var(--pad) + 2px);
+    width: calc(var(--key-w) - 4px);
+    height: 48px;
+    transform: translateX(calc((100% + 4px) * var(--nav-index)));
+  }
+
+  #root .mobile-nav-item {
+    --cut: 11px;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 0 7px;
+    font-size: 9.5px;
+  }
+
+  #root .mobile-nav-item::before { inset-inline: 2px; }
+  #root .mobile-nav-item:focus-visible { outline-offset: -3px; }
+
+  .mobile-nav-icon-wrapper { position: relative; display: grid; place-items: center; height: 22px; }
+  #root .mobile-nav-item svg { width: 20px; height: 20px; }
+  .mobile-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* The slim header is 42px, so its buttons and their thickness fit inside. */
+  #root .main-nav .nav-right { margin-top: -3px; }
+  #root .main-nav :is(.nav-style-btn, .mobile-search-trigger-btn, .account-btn) { height: 36px; }
+  #root .main-nav .account-btn.is-account { padding-inline: 8px; }
+}
+
+@media (max-width: 350px) {
+  #root .mobile-nav-item { font-size: 9px; letter-spacing: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #root :is(.nav-key, .btn-tab, .btn-tab svg, .mobile-nav-item, .mobile-nav-item svg) { transition: none; }
+  .nav-key path { animation: none; }
+}

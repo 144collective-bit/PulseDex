@@ -1349,7 +1349,7 @@
      * viewport-height sum, and without it the last rows of the movers rail sat
      * behind the nav bar.
      */
-    padding: 8px 9px calc(78px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 9px var(--dock-room);
   }
 
   .trenches-live-head { padding: 9px 11px; gap: 9px; }
