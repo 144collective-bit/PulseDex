@@ -60,31 +60,6 @@ body::before {
     radial-gradient(58vmax 38vmax at -8% 88%, rgba(0, 102, 255, 0.16), transparent 70%);
 }
 
-/* --------------------------------------------------------------------------
-   Header - raised, with the brand's colours along its lower edge
-   -------------------------------------------------------------------------- */
-#root .navbar-container {
-  background: linear-gradient(180deg, rgba(13, 18, 30, 0.9), rgba(8, 11, 19, 0.78));
-  border-bottom-color: rgba(255, 255, 255, 0.06);
-  box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.7);
-}
-
-#root .navbar-container::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(0, 229, 255, 0.55) 22%,
-    rgba(138, 43, 226, 0.6) 55%,
-    rgba(217, 70, 239, 0.4) 78%,
-    transparent
-  );
-}
-
 #root .top-stats-bar { background: rgba(5, 8, 14, 0.55); }
 
 #root .ticker-marquee-container {
@@ -153,7 +128,6 @@ body::before {
    Wells
    -------------------------------------------------------------------------- */
 #root :is(
-  .nav-tabs,
   .pf-switch,
   .dex-metric-card,
   .dex-timeframes-bar,
@@ -171,7 +145,7 @@ body::before {
 }
 
 /* The selected tab is the raised thing inside a well. */
-#root :is(.btn-tab.active, .pf-switch-btn.active, .btn-portfolio-tab.active) {
+#root :is(.pf-switch-btn.active, .btn-portfolio-tab.active) {
   background: linear-gradient(180deg, rgba(0, 229, 255, 0.24), rgba(0, 229, 255, 0.08));
   border-color: rgba(0, 229, 255, 0.38);
   box-shadow:
@@ -225,109 +199,7 @@ body::before {
   transform: scale(0.97);
 }
 
-/* --------------------------------------------------------------------------
-   Phone bottom bar
-
-   Edge to edge. The marker is a light on the bar's top rim with its glow
-   falling onto the tab beneath, and it travels between tabs.
-   -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
-  #root .mobile-bottom-nav {
-    --nav-pad: 8px;
-    height: calc(68px + env(safe-area-inset-bottom, 0px));
-    padding: 0 var(--nav-pad) env(safe-area-inset-bottom, 0px);
-    align-items: stretch;
-    gap: 0;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 38%),
-      linear-gradient(180deg, rgba(19, 26, 43, 0.86), rgba(7, 10, 18, 0.95));
-    -webkit-backdrop-filter: blur(26px) saturate(170%);
-    backdrop-filter: blur(26px) saturate(170%);
-    border-top: 0;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.05),
-      0 -1px 0 rgba(0, 0, 0, 0.6),
-      0 -18px 40px -6px rgba(0, 0, 0, 0.7);
-  }
-
-  /* The lit rim. */
-  #root .mobile-bottom-nav::before {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      rgba(0, 229, 255, 0.35),
-      rgba(255, 255, 255, 0.24) 35%,
-      rgba(138, 43, 226, 0.5) 75%,
-      rgba(217, 70, 239, 0.35)
-    );
-  }
-
-  #root .mobile-nav-marker {
-    position: absolute;
-    top: 0;
-    left: var(--nav-pad);
-    width: calc((100% - 2 * var(--nav-pad)) / var(--nav-count));
-    height: 68px;
-    pointer-events: none;
-    transform: translateX(calc(100% * var(--nav-index)));
-    transition: transform 0.34s cubic-bezier(0.3, 1.2, 0.4, 1);
-    background: radial-gradient(56% 88% at 50% 0%, rgba(0, 229, 255, 0.32), rgba(0, 229, 255, 0.07) 62%, transparent);
-  }
-
-  #root .mobile-nav-marker::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 38px;
-    height: 3px;
-    margin-left: -19px;
-    border-radius: 0 0 4px 4px;
-    background: linear-gradient(90deg, var(--pulse-cyan), var(--pulse-green));
-    box-shadow: 0 0 14px 1px rgba(0, 229, 255, 0.75);
-  }
-
-  #root .mobile-nav-item {
-    position: relative;
-    gap: 5px;
-    padding: 4px 0 0;
-    color: #8391a7;
-    font-family: var(--font-sans);
-    transition: color 0.2s ease;
-  }
-
-  #root .mobile-nav-item.active { color: #ffffff; }
-
-  #root .mobile-nav-icon-wrapper {
-    height: 24px;
-    transition: transform 0.26s cubic-bezier(0.3, 1.2, 0.4, 1), color 0.2s ease;
-  }
-
-  #root .mobile-nav-item.active .mobile-nav-icon-wrapper {
-    color: var(--pulse-cyan);
-    transform: translateY(-1px) scale(1.08);
-    filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.55));
-  }
-
-  #root .mobile-nav-item:active .mobile-nav-icon-wrapper { transform: scale(0.9); }
-
-  #root .mobile-nav-label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-  }
-
-  #root .mobile-nav-item.active .mobile-nav-label { font-weight: 700; }
-
-  #root .mobile-nav-item:focus-visible {
-    outline: 2px solid var(--pulse-cyan);
-    outline-offset: -4px;
-    border-radius: 12px;
-  }
-
   /* ---- Loose ends on a phone -------------------------------------------- */
 
   /* Two tabs of equal width. Each label was wrapping to three lines to make
@@ -404,7 +276,6 @@ body::before {
 
 @media (prefers-reduced-motion: reduce) {
   #root :is(.home-page, .screener-view-wrapper, .trenches-live-page, .portfolio-section) { animation: none; }
-  #root :is(.mobile-nav-marker, .mobile-nav-icon-wrapper) { transition: none; }
 }
 
 /* As many cells as there are windows. Curve tokens report only 5M, which sat
@@ -549,7 +420,6 @@ body::before {
     width: 38px;
     height: 38px;
     min-width: 38px;
-    border-radius: 12px;
   }
 
   #root .account-btn.is-signin { height: 38px; padding: 0 14px; }

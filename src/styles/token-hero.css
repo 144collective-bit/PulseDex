@@ -343,8 +343,8 @@
   .tm-actions .tm-act { flex: 1; justify-content: center; }
   /* The app's shell is its own scroller on a phone, which sticky cannot see
      past, so the page's dock is fixed, clear of the tab bar. */
-  .is-page .tm-dock { position: fixed; inset: auto 12px calc(80px + env(safe-area-inset-bottom, 0px)); width: auto; margin: 0; }
-  .trench-modal.is-page .tm-foot { padding-bottom: 88px; }
+  .is-page .tm-dock { position: fixed; inset: auto 12px var(--dock-room); width: auto; margin: 0; }
+  .trench-modal.is-page .tm-foot { padding-bottom: var(--dock-room); }
   .trench-modal .tm-flow { width: 100%; min-width: 0; }
   #root .trench-modal .tm-flow-track { flex: 1; width: auto; min-width: 0; }
   .trench-modal .tm-flow-pct { flex: none; }

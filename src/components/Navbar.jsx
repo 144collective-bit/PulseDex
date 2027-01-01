@@ -3,18 +3,14 @@ import { createPortal } from 'react-dom'
 import { useAccount, useDisconnect } from 'wagmi'
 import AccountButton from './AccountButton'
 import {
-  Home,
   Search,
   Flame,
   Wallet,
-  TrendingUp,
   PieChart,
   ExternalLink,
   ChevronDown,
   LogOut,
   Zap,
-  MessagesSquare,
-  Radio,
   User,
   UserPlus,
   Sparkles,
@@ -25,7 +21,7 @@ import { searchPulsePairs, getNativePlsPrice, getPulseGasPrice } from '../servic
 import TokenLogo from './TokenLogo'
 import { formatCompactCount, formatCryptoPrice } from '../utils/formatters'
 import { useUserProfile } from '../context/UserProfileContext'
-import { FEATURES } from '../config/features'
+import NavTabs from './NavTabs'
 export default function Navbar({
   activeTab,
   setActiveTab,
@@ -180,61 +176,8 @@ export default function Navbar({
             <img src="/PulseDex.png" alt="PulseDex" className="brand-text-img" />
           </div>
 
-          {/* Desktop Navigation Tabs (Hidden on mobile <768px, shown in bottom nav) */}
-          <nav className="nav-tabs desktop-only-nav">
-            <button
-              className={`btn-tab ${activeTab === 'home' ? 'active' : ''}`}
-              aria-current={activeTab === 'home' ? 'page' : undefined}
-              onClick={() => setActiveTab('home')}
-            >
-              <Home size={16} />
-              <span>Home</span>
-            </button>
-            <button
-              className={`btn-tab ${activeTab === 'screener' ? 'active' : ''}`}
-              aria-current={activeTab === 'screener' ? 'page' : undefined}
-              onClick={() => setActiveTab('screener')}
-            >
-              <TrendingUp size={16} />
-              <span>Screener</span>
-            </button>
-            <button
-              className={`btn-tab ${activeTab === 'trenches' ? 'active' : ''}`}
-              aria-current={activeTab === 'trenches' ? 'page' : undefined}
-              onClick={() => setActiveTab('trenches')}
-            >
-              <Flame size={16} />
-              <span>Trenches</span>
-            </button>
-            {FEATURES.social && (
-              <button
-                className={`btn-tab ${activeTab === 'social' ? 'active' : ''}`}
-                aria-current={activeTab === 'social' ? 'page' : undefined}
-                onClick={() => setActiveTab('social')}
-              >
-                <MessagesSquare size={16} />
-                <span>Chat</span>
-              </button>
-            )}
-            {FEATURES.markets && (
-              <button
-                className={`btn-tab ${activeTab === 'markets' ? 'active' : ''}`}
-              aria-current={activeTab === 'markets' ? 'page' : undefined}
-                onClick={() => setActiveTab('markets')}
-              >
-                <Radio size={16} />
-                <span>Markets</span>
-              </button>
-            )}
-            <button
-              className={`btn-tab ${activeTab === 'portfolio' ? 'active' : ''}`}
-              aria-current={activeTab === 'portfolio' ? 'page' : undefined}
-              onClick={() => setActiveTab('portfolio')}
-            >
-              <PieChart size={16} />
-              <span>Portfolio</span>
-            </button>
-          </nav>
+          {/* Hidden on a phone, where the bottom dock takes over. */}
+          <NavTabs activeTab={activeTab} setActiveTab={setActiveTab} />
         </div>
 
         {/* Desktop Global Search Bar */}
