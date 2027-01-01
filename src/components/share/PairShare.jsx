@@ -14,7 +14,7 @@ import { tokenBanner } from '../../utils/tokenBanner'
 import { logoCandidates } from '../../utils/tokenLogos'
 import { studyShapes } from '../chart/studies'
 import { paintSetup, reaches } from './paintSetup'
-import ShareDialog, { RETRYING } from './ShareDialog'
+import ShareDialog from './ShareDialog'
 import { Switch, Timeframes } from './ShareOptions'
 
 const CHOICES = 'share_card'
@@ -75,7 +75,8 @@ export default function PairShare({ pair, onClose }) {
     <ShareDialog
       card={card}
       url={`${window.location.origin}${pairPath(pairAddress) || '/'}`}
-      hint={isPending && failureCount > 0 ? RETRYING : outside ? 'Your drawings are outside what this timeframe shows. Try another one.' : ''}
+      waiting={isPending && failureCount > 0}
+      hint={outside ? 'Your drawings are outside what this timeframe shows. Try another one.' : ''}
       options={
         <>
           <Timeframes options={TIMES} value={interval} onChange={setInterval} />

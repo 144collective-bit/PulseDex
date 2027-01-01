@@ -7,7 +7,7 @@ import { brandStops, largeLogo } from '../../utils/homeMarket'
 import { pairPath } from '../../utils/pairPath'
 import { coreCard } from '../../utils/shareCard'
 import { logoCandidates } from '../../utils/tokenLogos'
-import ShareDialog, { RETRYING } from './ShareDialog'
+import ShareDialog from './ShareDialog'
 import { Timeframes } from './ShareOptions'
 
 /** Share a core token from its box on Home, over the stretch its chart was on. */
@@ -34,7 +34,7 @@ export default function CoreShare({ asset, from, onClose }) {
       card={card}
       title={`Share ${symbol}`}
       url={`${window.location.origin}${pairPath(pairAddress) || '/'}`}
-      hint={isPending && failureCount > 0 ? RETRYING : ''}
+      waiting={isPending && failureCount > 0}
       options={<Timeframes options={TOKEN_SPANS} value={spanId} onChange={setSpanId} />}
       onClose={onClose}
     />

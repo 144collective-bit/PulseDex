@@ -15,7 +15,8 @@ export default function MarketShare({ id, rows, from, onClose }) {
   const history = useCoreAggregateSeries(rows, hours)
   const points = metricPoints(id, metric.series && history[metric.series], history.times, hours)
 
-  const ready = Boolean(points) || !metric.series || !history.isPending || history.failed.length > 0
+  // Every token has to answer first, or the total would be of only some of them.
+  const ready = !metric.series || !history.isPending
   const card = useSnapshot(`${hours}|${Boolean(points)}`, ready, () => {
     const made = marketCard({ rows, id, points, span: MARKET_SPANS.find((s) => s.id === hours).words })
     const tokens = metricParts(rows, id).map((part) => part.asset)
