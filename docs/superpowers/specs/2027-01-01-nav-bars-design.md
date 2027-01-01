@@ -16,6 +16,8 @@ second picture).
 - Tuned after seeing it built: every point softened by about 4px, calmer frames
   so the key stands out, softer shading, the heartbeat centred under the label,
   and a slimmer dock.
+- Recoloured after going live: PulseDex's own cyan into green, in place of the
+  cyan-to-purple edges. The logo keeps its purple.
 - Reduced motion turns all of it off.
 
 **How it is built**
