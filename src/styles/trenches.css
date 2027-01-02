@@ -149,7 +149,7 @@
 }
 
 .tlh-search-input::placeholder { color: var(--text-muted); }
-.tlh-search-input:focus { border-color: rgba(0, 229, 255, 0.4); }
+.tlh-search-input:focus { border-color: rgba(60, 194, 189, 0.4); }
 
 .tlh-search-clear {
   position: absolute;
@@ -248,7 +248,7 @@
   width: 100%;
   min-height: 0;
   background:
-    radial-gradient(120% 70% at 0% 0%, rgba(0, 229, 255, 0.04), transparent 62%),
+    radial-gradient(120% 70% at 0% 0%, rgba(60, 194, 189, 0.04), transparent 62%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 26%),
     var(--tr-panel);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -474,7 +474,7 @@
 
 .trench-row:hover {
   background: var(--tr-row-hover);
-  border-left-color: rgba(0, 229, 255, 0.55);
+  border-left-color: rgba(60, 194, 189, 0.55);
 }
 
 .trench-row:focus-visible {
@@ -899,7 +899,7 @@
 
 .tm-badge.is-grad { color: var(--tr-up); background: rgba(0, 224, 138, 0.13); }
 .tm-badge.is-curve { color: var(--pulse-yellow); background: rgba(251, 191, 36, 0.13); }
-.tm-badge.is-lock { color: var(--pulse-cyan); background: rgba(0, 229, 255, 0.12); }
+.tm-badge.is-lock { color: var(--pulse-cyan); background: rgba(60, 194, 189, 0.12); }
 
 .tm-address {
   display: inline-flex;
@@ -1280,7 +1280,7 @@
 .tm-holder-bar {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgba(0, 229, 255, 0.16);
+  background: rgba(60, 194, 189, 0.16);
   z-index: 0;
 }
 
@@ -1318,7 +1318,7 @@
   box-shadow: var(--act-quiet-shadow);
 }
 
-.tm-link:hover { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.3); }
+.tm-link:hover { color: var(--pulse-cyan); border-color: rgba(60, 194, 189, 0.3); }
 
 /* --------------------------------------------------------------------------
    Responsive
@@ -1414,8 +1414,8 @@
 .tr-logo .token-logo-fallback,
 .tape-token img,
 .tape-token .token-logo-fallback {
-  border: 1px solid rgba(0, 229, 255, 0.26) !important;
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.05);
+  border: 1px solid rgba(60, 194, 189, 0.26) !important;
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.05);
 }
 
 .tr-logo .token-logo-fallback {
@@ -1440,7 +1440,7 @@
 }
 
 .heat-cool .tr-bond-fill {
-  box-shadow: 0 0 6px rgba(0, 229, 255, 0.4);
+  box-shadow: 0 0 6px rgba(60, 194, 189, 0.4);
 }
 
 /* ==========================================================================
@@ -1462,7 +1462,7 @@
   height: 132px;
   flex-shrink: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, rgba(0, 229, 255, 0.1), rgba(217, 70, 239, 0.08));
+  background: linear-gradient(135deg, rgba(60, 194, 189, 0.1), rgba(217, 70, 239, 0.08));
 }
 
 /* --- Header -------------------------------------------------------------- */
@@ -2064,11 +2064,12 @@
 }
 
 .tm-link-primary {
-  color: #04070d;
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border-color: transparent;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: var(--act-main-shadow);
 }
 
 /* New trades slide in rather than the table silently re-rendering. */
@@ -2171,7 +2172,7 @@
   border-radius: 50%;
   object-fit: cover;
   flex-shrink: 0;
-  border: 1px solid rgba(0, 229, 255, 0.28);
+  border: 1px solid rgba(60, 194, 189, 0.28);
   background: #0d131e;
 }
 
@@ -2201,7 +2202,7 @@
   font-weight: 700;
   color: var(--pulse-cyan);
   background: var(--pulse-cyan-bg);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  border: 1px solid rgba(60, 194, 189, 0.3);
   border-radius: var(--radius-full);
   text-decoration: none;
 }

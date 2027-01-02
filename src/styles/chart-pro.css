@@ -396,7 +396,7 @@ body:has(.fullscreen-chart) :is(.chart-menu-panel, .cdr-style-menu) { z-index: 1
 .layout-panel { width: 252px; }
 .layout-row { display: flex; align-items: center; border-radius: 7px; }
 .layout-row:hover { background: rgba(255, 255, 255, 0.06); }
-.layout-row.is-on { background: rgba(0, 229, 255, 0.08); }
+.layout-row.is-on { background: rgba(60, 194, 189, 0.08); }
 .layout-panel button { font-family: inherit; cursor: pointer; background: none; border: none; }
 .layout-pick {
   flex: 1;

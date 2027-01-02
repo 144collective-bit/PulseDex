@@ -51,7 +51,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 340px;
-  background: radial-gradient(50% 90% at 50% 0%, rgba(0, 229, 255, 0.2), transparent), radial-gradient(40% 80% at 78% 10%, rgba(167, 139, 250, 0.24), transparent);
+  background: radial-gradient(50% 90% at 50% 0%, rgba(60, 194, 189, 0.2), transparent), radial-gradient(40% 80% at 78% 10%, rgba(167, 139, 250, 0.24), transparent);
 }
 #root .trench-modal.is-page .tm-hero { height: 460px; }
 #root .trench-modal .tm-head {
@@ -91,7 +91,7 @@
   inset: -34%;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 229, 255, 0.5), rgba(167, 139, 250, 0.26) 58%, transparent);
+  background: radial-gradient(closest-side, rgba(60, 194, 189, 0.5), rgba(167, 139, 250, 0.26) 58%, transparent);
   box-shadow: none;
   animation: th-breathe 4.5s ease-in-out infinite alternate;
 }
@@ -121,7 +121,7 @@
   border: 0;
   box-shadow: none;
 }
-.trench-modal .tm-price { z-index: 0; font-size: 42px; font-weight: 800; line-height: 1.15; color: #fff; filter: drop-shadow(0 0 22px rgba(0, 229, 255, 0.35)); }
+.trench-modal .tm-price { z-index: 0; font-size: 42px; font-weight: 800; line-height: 1.15; color: #fff; filter: drop-shadow(0 0 22px rgba(60, 194, 189, 0.35)); }
 .trench-modal .tm-price-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .trench-modal .tm-price-pls { font-family: var(--font-numeric); font-size: 14px; color: var(--text-secondary); }
 #root .trench-modal .tm-chip { display: inline-flex; flex-direction: row; align-items: baseline; gap: 6px; padding: 4px 11px; border-radius: 999px; box-shadow: none; }
@@ -143,14 +143,14 @@
 
 .tm-description p.is-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .trench-modal .tm-description button { min-height: 36px; padding: 0 12px; font-family: var(--font-sans); font-size: 13px; font-weight: 650; color: var(--pulse-cyan); background: none; border: 0; border-radius: 10px; cursor: pointer; }
-.tm-description button:hover { background: rgba(0, 229, 255, 0.1); }
+.tm-description button:hover { background: rgba(60, 194, 189, 0.1); }
 
 /* Where the price sits in its life so far. */
 .trench-modal .tm-range { position: relative; width: min(640px, 100%); margin-inline: auto; padding: 12px 20px; }
 .trench-modal .tm-range-cap { font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: 0; white-space: nowrap; color: var(--text-secondary); }
 .trench-modal .tm-range-track { height: 5px; }
-.trench-modal .tm-range-fill { background: linear-gradient(90deg, rgba(167, 139, 250, 0.35), #00e5ff); transform-origin: left; animation: th-fill 1.2s 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-.trench-modal .tm-range-marker { box-shadow: 0 0 0 4px rgba(0, 229, 255, 0.2), 0 0 18px #00e5ff; transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.trench-modal .tm-range-fill { background: linear-gradient(90deg, rgba(23, 145, 111, 0.35), var(--pulse-cyan)); transform-origin: left; animation: th-fill 1.2s 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.trench-modal .tm-range-marker { box-shadow: 0 0 0 4px rgba(60, 194, 189, 0.2), 0 0 14px rgba(60, 194, 189, 0.6); transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes th-fill { from { scale: 0 1; } }
 
 /* --- Stat tiles ---------------------------------------------------------- */
@@ -173,7 +173,7 @@
 .trench-modal .tm-stat-label { font-family: var(--font-sans); font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
 #root .trench-modal .tm-stat-val { font-family: var(--font-numeric); font-size: 21px; }
 @media (hover: hover) {
-  #root .trench-modal .tm-stat:hover { transform: translateY(-3px); border-color: rgba(0, 229, 255, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 28px rgba(0, 229, 255, 0.2); }
+  #root .trench-modal .tm-stat:hover { transform: translateY(-3px); border-color: rgba(60, 194, 189, 0.4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 28px rgba(60, 194, 189, 0.2); }
 }
 
 /* --- Trade, save, share --------------------------------------------------- */
@@ -238,8 +238,8 @@
 .tm-sides-bar i { display: block; height: 100%; background: #00ff9d; box-shadow: 2px 0 0 #0e1626; transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* --- Bonding curve: energy filling a tube -------------------------------- */
-.trench-modal { --energy-a: #00e5ff; --energy-b: #a78bfa; }
-.trench-modal .tm-bond.is-done { --energy-a: #00e5ff; --energy-b: #00ff9d; }
+.trench-modal { --energy-a: #1fa3ae; --energy-b: #3cc2bd; }
+.trench-modal .tm-bond.is-done { --energy-a: #1fa3ae; --energy-b: #1fb583; }
 #root .trench-modal .tm-bond { display: grid; gap: 10px; margin: 0 20px 18px; padding: 16px 18px; flex-shrink: 0; }
 .trench-modal .tm-bond-head { align-items: center; }
 .trench-modal .tm-bond-title { font-family: var(--font-sans); font-size: 14px; font-weight: 650; letter-spacing: 0; color: var(--text-primary); }
@@ -321,7 +321,7 @@
 /* --- Page chrome --------------------------------------------------------- */
 .token-page-back { min-height: 40px; }
 .token-page-loading { display: grid; justify-items: center; gap: 22px; padding: 110px 20px; font-size: 14px; color: var(--text-secondary); }
-.token-page-loading-mark { position: relative; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 229, 255, 0.16), rgba(167, 139, 250, 0.07)); }
+.token-page-loading-mark { position: relative; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 194, 189, 0.16), rgba(167, 139, 250, 0.07)); }
 .token-page-loading-mark .glow { padding: 3px; }
 
 @media (max-width: 1000px) { #root .trench-modal .tm-stat { flex-basis: 30%; } }

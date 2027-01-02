@@ -54,7 +54,7 @@
 
 .social-head-icon {
   color: var(--pulse-cyan);
-  filter: drop-shadow(0 0 7px rgba(0, 229, 255, 0.5));
+  filter: drop-shadow(0 0 7px rgba(60, 194, 189, 0.5));
 }
 
 .social-head-lede {
@@ -118,8 +118,8 @@
 
 .room-item.active {
   color: var(--pulse-cyan);
-  border-color: rgba(0, 229, 255, 0.35);
-  background: linear-gradient(90deg, rgba(0, 229, 255, 0.14), rgba(0, 229, 255, 0.03) 70%);
+  border-color: rgba(60, 194, 189, 0.35);
+  background: linear-gradient(90deg, rgba(60, 194, 189, 0.14), rgba(60, 194, 189, 0.03) 70%);
 }
 
 /* A lit bar down the active room's leading edge - the same device the app
@@ -148,7 +148,7 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(0, 229, 255, 0.05), transparent 60%),
+    radial-gradient(120% 70% at 100% 0%, rgba(60, 194, 189, 0.05), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 26%),
     var(--ch-surface);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -391,7 +391,7 @@
 
 .chat-older:hover:not(:disabled) {
   color: var(--text-primary);
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: rgba(60, 194, 189, 0.35);
 }
 
 .chat-older:disabled {
@@ -442,8 +442,8 @@
 
 .chat-input:focus {
   outline: none;
-  border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1);
+  border-color: rgba(60, 194, 189, 0.45);
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.1);
 }
 
 .chat-composer-foot {
@@ -479,17 +479,17 @@
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
-  color: var(--bg-main);
-  background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: var(--radius-md);
   cursor: pointer;
-  box-shadow: 0 0 14px rgba(0, 229, 255, 0.28);
+  box-shadow: var(--act-main-shadow);
   transition: box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 .chat-send:hover:not(:disabled) {
-  box-shadow: 0 0 20px rgba(0, 229, 255, 0.45);
+  box-shadow: 0 0 20px rgba(60, 194, 189, 0.45);
 }
 
 .chat-send:disabled {
@@ -631,7 +631,7 @@
 
 .chat-avatar-button:hover {
   transform: scale(1.08);
-  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.35);
+  box-shadow: 0 0 0 2px rgba(60, 194, 189, 0.35);
 }
 
 .chat-avatar-button:focus-visible {
@@ -793,7 +793,7 @@
 
 .chat-profile-link:hover {
   color: var(--ch-accent);
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: rgba(60, 194, 189, 0.35);
 }
 
 .chat-profile-note {
@@ -892,8 +892,8 @@
 
 .feed-input:focus {
   outline: none;
-  border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1);
+  border-color: rgba(60, 194, 189, 0.45);
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.1);
 }
 
 .feed-composer-foot {
@@ -1032,7 +1032,7 @@
   border: 1px solid var(--ch-hairline);
   border-radius: var(--radius-lg);
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(0, 229, 255, 0.06), transparent 60%),
+    radial-gradient(120% 70% at 100% 0%, rgba(60, 194, 189, 0.06), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
     var(--ch-surface);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -1093,15 +1093,15 @@
   gap: 6px;
   padding: 8px 12px;
   border-radius: var(--radius-md);
-  border: 1px solid rgba(0, 229, 255, 0.3);
-  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(60, 194, 189, 0.3);
+  background: rgba(60, 194, 189, 0.1);
   color: var(--pulse-cyan);
   font-size: 11.5px;
   cursor: pointer;
 }
 
 .chat-profile-open:hover {
-  background: rgba(0, 229, 255, 0.18);
+  background: rgba(60, 194, 189, 0.18);
 }
 
 @media (max-width: 720px) {
@@ -1158,7 +1158,7 @@
 
 .profile-public-edit:hover {
   color: var(--text-primary);
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: rgba(60, 194, 189, 0.35);
 }
 
 /*
@@ -1172,8 +1172,8 @@
   margin: 0;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  border: 1px dashed rgba(0, 229, 255, 0.3);
-  background: rgba(0, 229, 255, 0.05);
+  border: 1px dashed rgba(60, 194, 189, 0.3);
+  background: rgba(60, 194, 189, 0.05);
   font-size: 11.5px;
   line-height: 1.55;
   color: var(--text-secondary);
@@ -1241,8 +1241,8 @@
  * pressing it again takes it back rather than adding another.
  */
 .chat-reaction.is-mine {
-  border-color: rgba(0, 229, 255, 0.45);
-  background: rgba(0, 229, 255, 0.12);
+  border-color: rgba(60, 194, 189, 0.45);
+  background: rgba(60, 194, 189, 0.12);
 }
 
 .chat-reaction-count {
@@ -1332,7 +1332,7 @@
   width: 100%;
   resize: vertical;
   background: rgba(8, 11, 17, 0.75);
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  border: 1px solid rgba(60, 194, 189, 0.35);
   border-radius: var(--radius-sm, 7px);
   padding: 7px 9px;
   color: var(--text-primary);
@@ -1343,7 +1343,7 @@
 
 .chat-edit-input:focus {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.12);
 }
 
 .chat-edit-tools {
@@ -1679,8 +1679,8 @@
 
 .feed-tool.is-reply.is-open {
   color: var(--pulse-cyan);
-  border-color: rgba(0, 229, 255, 0.35);
-  background: rgba(0, 229, 255, 0.1);
+  border-color: rgba(60, 194, 189, 0.35);
+  background: rgba(60, 194, 189, 0.1);
 }
 
 .feed-tool-count {
@@ -1876,8 +1876,8 @@
 
 .discover-input:focus {
   outline: none;
-  border-color: rgba(0, 229, 255, 0.45);
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.1);
+  border-color: rgba(60, 194, 189, 0.45);
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.1);
 }
 
 .discover-search .chat-send {
@@ -2078,7 +2078,7 @@
    readable as every other one, and a list where half the rows are a different
    colour reads as two lists. */
 .notif-row.is-unread {
-  background: rgba(0, 229, 255, 0.045);
+  background: rgba(60, 194, 189, 0.045);
   box-shadow: inset 2px 0 0 var(--pulse-cyan);
 }
 

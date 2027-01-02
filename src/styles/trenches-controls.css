@@ -180,7 +180,7 @@
 
 .tfb-reset:hover {
   color: var(--pulse-cyan);
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: rgba(60, 194, 189, 0.35);
 }
 
 /* --------------------------------------------------------------------------
@@ -512,7 +512,7 @@
 }
 
 @keyframes trenchArrive {
-  0% { background: rgba(0, 229, 255, 0.16); }
+  0% { background: rgba(60, 194, 189, 0.16); }
   100% { background: transparent; }
 }
 

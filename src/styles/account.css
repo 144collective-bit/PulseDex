@@ -32,12 +32,12 @@
   color: #04070d;
   background: linear-gradient(135deg, var(--pulse-cyan), var(--pulse-green));
   border: 1px solid transparent;
-  box-shadow: 0 2px 14px rgba(0, 229, 255, 0.28);
+  box-shadow: 0 2px 14px rgba(60, 194, 189, 0.28);
 }
 
 .account-btn.is-signin:hover:not(:disabled) {
   transform: translateY(-1px);
-  box-shadow: 0 6px 22px rgba(0, 229, 255, 0.38);
+  box-shadow: 0 6px 22px rgba(60, 194, 189, 0.38);
 }
 
 .account-btn.is-signin:disabled {
@@ -58,7 +58,7 @@
 .account-btn.is-account:hover,
 .account-btn.is-account.is-open {
   background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(0, 229, 255, 0.35);
+  border-color: rgba(60, 194, 189, 0.35);
 }
 
 /* Holds the header's shape while the session is being restored, so the bar
@@ -176,7 +176,7 @@
 /* Home's Glow style, on or off. */
 .nav-style-btn { display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px; padding: 0; color: var(--text-secondary); background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 50%; cursor: pointer; transition: color 0.18s, border-color 0.18s; }
 .nav-style-btn:hover { color: var(--text-primary); }
-.nav-style-btn[aria-pressed='true'] { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.4); }
+.nav-style-btn[aria-pressed='true'] { color: var(--pulse-cyan); border-color: rgba(60, 194, 189, 0.4); }
 .nav-style-btn:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 
 @media (max-width: 640px) {

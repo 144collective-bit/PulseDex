@@ -160,7 +160,7 @@
 .pf-section .glass-panel,
 .pf-section .portfolio-card {
   background:
-    radial-gradient(130% 90% at 0% 0%, rgba(0, 229, 255, 0.04), transparent 62%),
+    radial-gradient(130% 90% at 0% 0%, rgba(60, 194, 189, 0.04), transparent 62%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 30%),
     var(--pf-surface);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -178,7 +178,7 @@
 }
 
 .pf-section .portfolio-card:hover {
-  border-color: rgba(0, 229, 255, 0.22);
+  border-color: rgba(60, 194, 189, 0.22);
   transform: translateY(-4px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
@@ -259,8 +259,8 @@
   width: 42px !important;
   height: 42px !important;
   min-width: 42px !important;
-  border: 1px solid rgba(0, 229, 255, 0.28) !important;
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.06);
+  border: 1px solid rgba(60, 194, 189, 0.28) !important;
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.06);
 }
 
 /* Ticker leads, full name recedes beneath it. */

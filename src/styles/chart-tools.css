@@ -86,7 +86,7 @@
 .tool-icon .ti-faint { opacity: 0.4; }
 .tool-icon .ti-gain { fill: rgba(0, 255, 157, 0.2); stroke: #2fdc9c; }
 .tool-icon .ti-loss { fill: rgba(244, 63, 94, 0.22); stroke: #f0627b; }
-:is(.cdr-btn:hover:not(:disabled), .cdr-btn.active, .cmp-tool:hover, .cmp-tool.is-on, .chart-hint) .tool-icon { --accent: #00e5ff; }
+:is(.cdr-btn:hover:not(:disabled), .cdr-btn.active, .cmp-tool:hover, .cmp-tool.is-on, .chart-hint) .tool-icon { --accent: var(--pulse-cyan); }
 
 /* --------------------------------------------------------------------------
    The rail

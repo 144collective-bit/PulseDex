@@ -11,7 +11,7 @@
   font-family: var(--font-sans);
   text-align: left;
   color: var(--text-primary);
-  background: linear-gradient(#0e1626, #0e1626) padding-box, linear-gradient(120deg, #ffb547, rgba(0, 229, 255, 0.8)) border-box;
+  background: linear-gradient(#0e1626, #0e1626) padding-box, linear-gradient(120deg, #ffb547, rgba(60, 194, 189, 0.8)) border-box;
   border: 1px solid transparent;
   border-radius: 18px;
   outline: none;
@@ -32,7 +32,7 @@
 .leaving-address b { font-size: 19px; font-weight: 750; color: var(--text-primary); }
 .leaving-note { font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
 .leaving-skip { display: flex; align-items: center; gap: 9px; min-height: 32px; font-size: 13px; cursor: pointer; }
-.leaving-skip input { width: 17px; height: 17px; margin: 0; accent-color: #00e5ff; color-scheme: dark; }
+.leaving-skip input { width: 17px; height: 17px; margin: 0; accent-color: var(--pulse-cyan); color-scheme: dark; }
 .leaving-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .leaving-actions > * { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; font: 650 14px var(--font-sans); color: var(--text-primary); text-decoration: none; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; cursor: pointer; transition: border-color 0.2s, background 0.2s; }
 #root .leaving-actions > button { font-family: var(--font-sans); }

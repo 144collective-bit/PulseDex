@@ -18,8 +18,11 @@
   --pulse-purple: #d946ef;
   --pulse-magenta: #d946ef;
   --pulse-purple-bg: rgba(217, 70, 239, 0.12);
-  --pulse-cyan: #00e5ff;
-  --pulse-cyan-bg: rgba(0, 229, 255, 0.12);
+  /* The teal that links, icons, dots and small bars wear. */
+  --pulse-cyan: #3cc2bd;
+  /* Price lines are data and keep the brighter cyan. */
+  --line-cyan: #00e5ff;
+  --pulse-cyan-bg: rgba(60, 194, 189, 0.12);
   --pulse-red: #f43f5e;
   --pulse-red-bg: rgba(244, 63, 94, 0.12);
   --pulse-yellow: #fbbf24;
@@ -154,7 +157,7 @@ body {
 .badge-pulse {
   background: linear-gradient(135deg, rgba(0, 102, 255, 0.15), rgba(138, 43, 226, 0.15));
   border: 1px solid rgba(0, 102, 255, 0.4);
-  color: #00e5ff;
+  color: var(--pulse-cyan);
 }
 
 .badge-green {
