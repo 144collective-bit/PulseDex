@@ -6,6 +6,7 @@ import { isRejection } from '../utils/walletErrors'
 import { getAccount } from 'wagmi/actions'
 import { buildSiweMessage } from '../utils/siwe'
 import { fetchWithTimeout } from '../utils/http'
+import { isPhoneBrowser, onPageConnectors } from '../utils/walletTargets'
 
 const SiweAuthContext = createContext(null)
 
@@ -36,17 +37,6 @@ export const AUTH_STATUS = {
  * on the page - ours or anyone else's - can read it.
  */
 /**
- * Is this a phone browser, where no extension can exist?
- *
- * Coarse pointer and a narrow viewport, rather than a user agent string: a
- * touch laptop is a desktop and should keep the desktop advice.
- */
-function isMobileBrowser() {
-  if (typeof window === 'undefined') return false
-  return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches) && window.innerWidth < 1024
-}
-
-/**
  * How long to wait for a wallet to answer before giving up.
  *
  * Extensions answer in milliseconds; a phone has to switch apps, show the
@@ -62,7 +52,7 @@ function connectWithDeadline(connectAsync, connector) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
       const err = new Error(
-        isMobileBrowser()
+        isPhoneBrowser()
           ? 'No answer from your wallet app. If it is installed, open pulsedex.net inside its own browser; otherwise install it first.'
           : 'No answer from your wallet. Unlock it and try again.'
       )
@@ -167,7 +157,7 @@ export function SiweAuthProvider({ children }) {
          * in a misleading error.
          */
         const available = []
-        for (const connector of connectors) {
+        for (const connector of onPageConnectors(connectors)) {
           const provider = await connector.getProvider().catch(() => undefined)
           if (provider) available.push(connector)
         }
@@ -185,7 +175,7 @@ export function SiweAuthProvider({ children }) {
            * would break the first time somebody reworded it.
            */
           const err = new Error(
-            isMobileBrowser()
+            isPhoneBrowser()
               ? 'No wallet found on this device.'
               : 'No wallet extension detected. Install Rabby, Internet Money, OKX or ZKX, then try again.'
           )
@@ -254,12 +244,19 @@ export function SiweAuthProvider({ children }) {
     } catch (err) {
       // Declining the wallet prompt is a decision, not a failure worth
       // shouting about - the button simply returns to its resting state.
-      setError(isRejection(err) ? null : err?.message || 'Sign-in failed.')
-      setNeedsWallet(err?.code === 'NO_WALLET')
+      //
+      // Nor is having no wallet on a phone: no phone browser has one, so it is
+      // where everybody starts. The list of ways in opens instead (App.jsx).
+      const noWallet = err?.code === 'NO_WALLET'
+      const quiet = isRejection(err) || (noWallet && isPhoneBrowser())
+      setError(quiet ? null : err?.message || 'Sign-in failed.')
+      setNeedsWallet(noWallet)
       setStatus(AUTH_STATUS.signedOut)
       return null
     }
   }, [address, config, connectAsync, connectors, signMessageAsync])
+
+  const clearNeedsWallet = useCallback(() => setNeedsWallet(false), [])
 
   const signOut = useCallback(async () => {
     await fetchWithTimeout('/api/auth/logout', {
@@ -280,6 +277,7 @@ export function SiweAuthProvider({ children }) {
         // True only after a sign-in that failed for want of a wallet, which is
         // the one failure here with somewhere else to send the person.
         needsWallet,
+        clearNeedsWallet,
         signIn,
         signOut,
         isSignedIn: status === AUTH_STATUS.signedIn,

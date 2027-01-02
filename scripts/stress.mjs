@@ -198,9 +198,9 @@ async function wire(page, { fixture = 'healthy', signedIn = true, apiStatus = 20
 const results = []
 
 /** Open the app in one configuration, drive it, and collect every failure. */
-async function run(name, { viewport = DESKTOP, path = '/', steps, ...opts } = {}) {
+async function run(name, { viewport = DESKTOP, touch = false, path = '/', steps, ...opts } = {}) {
   if (ONLY && !name.includes(ONLY)) return
-  const page = await browser.newPage({ viewport })
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch })
   const errors = []
 
   page.on('pageerror', (e) => errors.push(`UNCAUGHT: ${e.message}`.slice(0, 200)))
@@ -473,12 +473,13 @@ if (FEATURES.social) {
  *
  * The commonest way anybody reaches this app from a phone, and it used to end
  * at a sentence telling the reader to open the page inside their wallet app
- * with nothing to tap that would do it: the links that do live in the wallet
- * modal, and nothing on a phone opened that. A dead end describing the way out
- * is still a dead end.
+ * with nothing to tap that would do it. Pressing sign in now opens the list of
+ * ways in directly.
  */
 await run('phone / no wallet has a way out', {
   viewport: PHONE,
+  // A narrow window is not a phone: the app asks for a touch screen as well.
+  touch: true,
   signedIn: false,
   steps: async (page) => {
     const btn = page.locator('.account-btn').first()
@@ -486,13 +487,9 @@ await run('phone / no wallet has a way out', {
     await btn.click()
     await page.waitForTimeout(2500)
 
-    const route = page.locator('.account-wallet-route').first()
-    if (!(await route.count())) throw new Error('no wallet found, and no way offered to get one')
-    await route.click()
-    await page.waitForTimeout(1200)
-
     const offers = await page.locator('.wallet-option-item').count()
     if (offers === 0) throw new Error('the way out opens on an empty list')
+    if (!(await page.locator('a.wallet-option-item').count())) throw new Error('no link into a wallet app')
   },
 })
 

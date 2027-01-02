@@ -5,6 +5,9 @@ import {
   walletHandoffLink,
   providerIsWallet,
   otherInjectedWallets,
+  isPhoneBrowser,
+  onPageConnectors,
+  hasWalletOnPage,
 } from './walletTargets'
 
 /*
@@ -249,7 +252,7 @@ describe('walletHandoffLink, the routes off a phone', () => {
 
   it('hands MetaMask the address without its scheme, which is the format it takes', () => {
     expect(walletHandoffLink('metamask-app', page)).toBe(
-      'https://metamask.app.link/dapp/pulsedex.net/u/0xabc?tab=posts'
+      'https://link.metamask.io/dapp/pulsedex.net/u/0xabc?tab=posts'
     )
   })
 
@@ -262,5 +265,41 @@ describe('walletHandoffLink, the routes off a phone', () => {
       expect(walletHandoffLink(id, 'file:///etc/passwd')).toBe(null)
       expect(walletHandoffLink(id, '')).toBe(null)
     }
+  })
+})
+
+describe('isPhoneBrowser', () => {
+  const win = (coarse, innerWidth) => ({ innerWidth, matchMedia: () => ({ matches: coarse }) })
+
+  it('is a narrow touch screen', () => {
+    expect(isPhoneBrowser(win(true, 390))).toBe(true)
+  })
+
+  it('is not a touch laptop, nor a narrow desktop window', () => {
+    expect(isPhoneBrowser(win(true, 1440))).toBe(false)
+    expect(isPhoneBrowser(win(false, 390))).toBe(false)
+  })
+})
+
+describe('onPageConnectors', () => {
+  it('leaves out WalletConnect, which answers whether or not a wallet is here', () => {
+    const list = [
+      { id: 'rabby', type: 'injected' },
+      { id: 'io.metamask', type: 'injected' },
+      { id: 'walletConnect', type: 'walletConnect' },
+    ]
+    expect(onPageConnectors(list).map((c) => c.id)).toEqual(['rabby', 'io.metamask'])
+    expect(onPageConnectors()).toEqual([])
+  })
+})
+
+describe('hasWalletOnPage', () => {
+  it('accepts either way a wallet shows itself', () => {
+    expect(hasWalletOnPage([], { ethereum: {} })).toBe(true)
+    expect(hasWalletOnPage([{ id: 'io.metamask' }], {})).toBe(true)
+  })
+
+  it('is not fooled by the connectors this app always has', () => {
+    expect(hasWalletOnPage([{ id: 'rabby' }, { id: 'injected' }, { id: 'walletConnect' }], {})).toBe(false)
   })
 })
