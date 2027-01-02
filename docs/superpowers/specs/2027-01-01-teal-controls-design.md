@@ -58,3 +58,20 @@ to say there were no trades before they had anything to look up. Errors keep the
   a mistake keeps its red edge under the pointer.
 - The curve is a faded teal line, and the buyer's own part stays bright green.
 - A switched-off `.desk-go` is quiet teal, here and on the trading desk.
+
+## The trading desk
+
+- The dark well (`--well*` in `theme.css`) and the quiet chips are now shared
+  by the desk and the launch page, so neither page restyles the other's parts.
+- Amount chips share the row evenly, three or four of them. Slippage, filters
+  and candle lengths stay compact.
+- Buy stays green and sell stays red. The chart and the launchpads' colours are
+  as they were.
+
+## The Trenches board
+
+- The star sits on the coin's picture, so figures reach the panel's edge.
+  On phones it keeps its own column, sized for a thumb.
+- No dash where a coin has not traded in five minutes.
+- Buttons and figures use the app's face. The typewriter face stays on small
+  caps labels and addresses.

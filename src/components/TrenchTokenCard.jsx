@@ -179,12 +179,12 @@ export default function TrenchTokenCard({
           </span>
         )}
 
-        {changeLabel ? (
+        {/* Most coins have no trade in the last five minutes. An empty place
+            says that; a dash on every row only read as clutter. */}
+        {changeLabel && (
           <span className={`tr-change font-mono ${isUp ? 'is-up' : 'is-down'}`}>
             {changeLabel}
           </span>
-        ) : (
-          <span className="tr-change font-mono is-flat">—</span>
         )}
 
         {isGraduated && (

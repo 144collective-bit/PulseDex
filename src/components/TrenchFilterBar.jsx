@@ -97,7 +97,7 @@ export default function TrenchFilterBar({
       {narrow ? (
         <button
           type="button"
-          className="tfb-lead tfb-lead-btn font-mono"
+          className="tfb-lead tfb-lead-btn"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           title={open ? 'Hide filters' : 'Show filters'}
@@ -124,7 +124,7 @@ export default function TrenchFilterBar({
             <button
               key={value}
               type="button"
-              className={`tfb-chip font-mono ${filters.minMcap === value ? 'is-on' : ''}`}
+              className={`tfb-chip ${filters.minMcap === value ? 'is-on' : ''}`}
               onClick={() => set({ minMcap: value })}
               aria-pressed={filters.minMcap === value}
             >
@@ -141,7 +141,7 @@ export default function TrenchFilterBar({
             <button
               key={value}
               type="button"
-              className={`tfb-chip font-mono ${filters.minVolume === value ? 'is-on' : ''}`}
+              className={`tfb-chip ${filters.minVolume === value ? 'is-on' : ''}`}
               onClick={() => set({ minVolume: value })}
               aria-pressed={filters.minVolume === value}
             >
@@ -158,7 +158,7 @@ export default function TrenchFilterBar({
             <button
               key={preset.label}
               type="button"
-              className={`tfb-chip font-mono ${bondingActive === i ? 'is-on' : ''}`}
+              className={`tfb-chip ${bondingActive === i ? 'is-on' : ''}`}
               onClick={() => set({ bondingMin: preset.min, bondingMax: preset.max })}
               aria-pressed={bondingActive === i}
               title={preset.label}
@@ -173,7 +173,7 @@ export default function TrenchFilterBar({
 
       <button
         type="button"
-        className={`tfb-chip tfb-star font-mono ${filters.watchlistOnly ? 'is-on' : ''}`}
+        className={`tfb-chip tfb-star ${filters.watchlistOnly ? 'is-on' : ''}`}
         onClick={() => set({ watchlistOnly: !filters.watchlistOnly })}
         aria-pressed={filters.watchlistOnly}
         title={
@@ -192,8 +192,8 @@ export default function TrenchFilterBar({
           <Search size={13} className="tfb-search-icon" aria-hidden="true" />
           <input
             type="text"
-            className="tfb-search-input font-mono"
-            placeholder="Search name, symbol or address…"
+            className="tfb-search-input"
+            placeholder="Name, symbol or address"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             aria-label="Search launchpad tokens"
@@ -212,7 +212,7 @@ export default function TrenchFilterBar({
         </div>
       )}
 
-      <div className="tfb-tail font-mono">
+      <div className="tfb-tail">
         {/* Says "of what is loaded", because that is all it can honestly be. */}
         <span className="tfb-showing" title="Filters apply to the rows each column has loaded">
           {shown} / {loaded} <span className="tfb-showing-word">loaded</span>

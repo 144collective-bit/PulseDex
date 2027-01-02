@@ -53,10 +53,14 @@
  * tabular-nums never reaches them by inheritance. Restated explicitly, or every
  * price on the board jitters sideways as digits change width.
  */
-.trenches-live-page .font-mono,
 .trenches-live-page button,
 .trench-row,
-.tape-row,
+.tape-row {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.trenches-live-page .font-mono,
 .trench-modal .font-mono,
 .trench-modal button {
   font-family: var(--font-mono);
@@ -148,15 +152,17 @@
   font-family: var(--font-sans);
   font-size: 13px;
   color: var(--text-primary);
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--tr-hairline);
+  background: var(--well);
+  border: 1px solid var(--well-edge);
   border-radius: var(--radius-md);
   outline: none;
-  transition: border-color 0.16s ease;
+  box-shadow: var(--well-shadow);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.tlh-search-input::placeholder { color: var(--text-muted); }
-.tlh-search-input:focus { border-color: rgba(60, 194, 189, 0.4); }
+.tlh-search-input::placeholder { color: #64768a; }
+.tlh-search-input:hover:not(:focus) { border-color: var(--well-edge-lit); }
+.tlh-search-input:focus { border-color: var(--pulse-cyan); box-shadow: var(--well-focus); }
 
 .tlh-search-clear {
   position: absolute;
@@ -638,7 +644,6 @@
 
 .tr-change.is-up, .tr-change-chip.is-up { color: var(--pulse-green); }
 .tr-change.is-down, .tr-change-chip.is-down { color: var(--pulse-red); }
-.tr-change.is-flat { color: var(--text-muted); }
 
 
 /* Bonding progress cell */
@@ -2643,8 +2648,7 @@
    a long name ran into its price. That face is for the small capital labels
    and for addresses, here as on every other page.
    -------------------------------------------------------------------------- */
-.trenches-live-page :is(.tr-symbol, .tr-price-cell, .tr-price, .tr-meta, .tr-change, .tr-change-chip, .tr-ath, .tr-bond-pct, .tr-vel, .tr-eta, .trench-more),
-.trench-tabs.font-mono {
+.trenches-live-page :is(.tr-symbol, .tr-price-cell, .tr-price, .tr-meta, .tr-change, .tr-change-chip, .tr-ath, .tr-bond-pct, .tr-vel, .tr-eta, .trench-more, .tape-symbol, .tape-value, .tape-age, .tph-count, .tph-agg) {
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
@@ -2652,3 +2656,7 @@
 .trenches-live-page .tr-symbol { flex: 0 1 auto; min-width: 0; max-width: 100%; letter-spacing: -0.01em; }
 .trenches-live-page .tr-name { flex: 1 1 0; min-width: 0; font-family: var(--font-sans); }
 .trenches-live-page :is(.desk-jump, .tlh-search-input) { font-family: var(--font-sans); }
+/* The narrow movers rail: room for the volume figure to finish. */
+@media (min-width: 901px) and (max-width: 1700px) {
+  .trench-movers .tr-meta { gap: 4px; font-size: 11px; letter-spacing: -0.01em; }
+}

@@ -99,21 +99,22 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 4px;
 }
 
 .tfb-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 8px;
-  font-size: 10px;
+  min-height: 26px;
+  padding: 0 9px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-secondary);
   background: var(--act-quiet);
   border: 1px solid var(--act-quiet-edge);
-  border-radius: var(--radius-full);
+  border-radius: 8px;
   cursor: pointer;
   transition: color 0.13s ease, background 0.13s ease, border-color 0.13s ease;
   box-shadow: var(--act-quiet-shadow);
@@ -155,7 +156,9 @@
   gap: 10px;
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 10px;
+  font-family: var(--font-numeric);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -195,14 +198,15 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  max-width: 128px;
-  padding: 2px 6px;
-  font-size: 9.5px;
+  max-width: 138px;
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 10.5px;
   font-weight: 600;
   color: var(--text-muted);
   background: var(--act-quiet);
   border: 1px solid var(--act-quiet-edge);
-  border-radius: var(--radius-full);
+  border-radius: 8px;
   cursor: pointer;
   box-shadow: var(--act-quiet-shadow);
 }
@@ -708,12 +712,13 @@
     gap: 7px;
     flex: 1 0 100%;
     padding: 5px 9px;
-    border: 1px solid var(--tr-hairline);
-    border-radius: var(--radius-sm, 6px);
-    background: var(--bg-input, rgba(0, 0, 0, 0.25));
+    border: 1px solid var(--well-edge);
+    border-radius: var(--radius-md);
+    background: var(--well);
+    box-shadow: var(--well-shadow);
   }
 
-  .tfb-search:focus-within { border-color: var(--border-active); }
+  .tfb-search:focus-within { border-color: var(--pulse-cyan); box-shadow: var(--well-focus); }
 
   .tfb-search-icon { color: var(--text-muted); flex: 0 0 auto; }
 
@@ -795,11 +800,12 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 5px;
+  min-height: 24px;
+  padding: 0 6px;
   color: var(--text-muted);
   background: var(--act-quiet);
   border: 1px solid var(--act-quiet-edge);
-  border-radius: var(--radius-full);
+  border-radius: 8px;
   cursor: pointer;
   box-shadow: var(--act-quiet-shadow);
 }
@@ -972,17 +978,17 @@
   .trench-column .sk-rank { display: none; }
 
   .trench-column .trench-row {
-    grid-template-columns: 46px minmax(0, 1fr) minmax(0, auto) 18px;
+    grid-template-columns: 46px minmax(0, 1fr) minmax(0, auto);
     grid-template-areas:
-      'logo ident price star'
-      'logo meta  side  star'
-      'logo bond  bond  star';
+      'logo ident price'
+      'logo meta  side '
+      'logo bond  bond ';
   }
 
   .trench-column .trench-row.is-grad {
     grid-template-areas:
-      'logo ident price star'
-      'logo meta  side  star';
+      'logo ident price'
+      'logo meta  side ';
   }
 }
 
@@ -999,6 +1005,39 @@
   }
 }
 
+@media (min-width: 901px) {
+  /* The star sits on the coin's picture, so the figures reach the panel's
+     edge instead of stopping short of a column that is empty until hovered. */
+  .trench-column .tr-star {
+    grid-area: logo;
+    place-self: center end;
+    width: 22px;
+    height: 22px;
+    transform: translate(6px, 14px);
+    color: var(--text-secondary);
+    background: #0b131d;
+    border: 1px solid var(--act-quiet-edge);
+    border-radius: 50%;
+  }
+  .trench-column .tr-star.is-on { color: var(--pulse-yellow); border-color: rgba(251, 191, 36, 0.45); }
+}
+
+@media (min-width: 1701px) {
+  .trench-column .trench-row {
+    grid-template-columns: 30px 52px minmax(0, 1fr) minmax(0, auto);
+    grid-template-areas:
+      'rank logo ident price'
+      'rank logo meta  side'
+      'rank logo bond  bond';
+  }
+
+  .trench-column .trench-row.is-grad {
+    grid-template-areas:
+      'rank logo ident price'
+      'rank logo meta  side';
+  }
+}
+
 /* The running total is the first thing a heading drops: below this it was
    costing King of the Hill the end of its own name. */
 @media (min-width: 901px) and (max-width: 1500px) {
@@ -1006,7 +1045,7 @@
 }
 
 @media (min-width: 901px) and (max-width: 1150px) {
-  .trench-column .trench-row { grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto) 16px; }
+  .trench-column .trench-row { grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto); }
 }
 
 /*
