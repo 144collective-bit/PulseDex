@@ -37,3 +37,15 @@ medallion with what is missing and, where there is one, the way out. Placeholder
 
 A panel whose question has not been asked yet is waiting, not empty: Live Trades and the swaps table used
 to say there were no trades before they had anything to look up. Errors keep their red.
+
+## Balance pass
+
+- Names and figures use the app's own face. The typewriter face is for small
+  capital labels, addresses and hashes.
+- In a trade row the chip, the wash and (on the Screener) the dollar figure
+  carry the side. Amounts are white, addresses grey.
+- In a Trenches row the ticker keeps its width and the longer name gives way.
+- Portfolio, Trenches, the desk and the token page share Home's page edge.
+- Purple is left to token, exchange and logo colours. A link with no colour of
+  its own is teal rather than the browser's default.
+- Chat and the dashboard use `Waiting` and `Blank`. Both are hidden today.

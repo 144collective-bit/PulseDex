@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { AtSign, MessageSquare, UserPlus, Smile, Loader2, BellOff } from 'lucide-react'
+import { AtSign, MessageSquare, UserPlus, Smile, Bell } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import ChatAvatar from './ChatAvatar'
 import { useNotifications } from '../../context/NotificationsContext'
 import { formatAddress } from '../../utils/formatters'
@@ -65,21 +66,19 @@ export default function NotificationsPanel({ onOpenProfile }) {
       )}
 
       {loading && items.length === 0 && (
-        <p className="xp-empty">
-          <Loader2 size={14} className="tch-spin" /> Loading
-        </p>
+        <div className="chat-notice"><Waiting label="Loading notifications" /></div>
       )}
 
       {!loading && !error && items.length === 0 && (
-        <div className="xp-empty">
-          <BellOff size={18} />
-          <p>Nothing yet.</p>
+        <div className="chat-empty">
+          <Blank small icon={Bell} title="Nothing yet">
           {/* An empty inbox on a new account is the ordinary state, not a
               failure, so it says what would fill it rather than apologising. */}
-          <p className="xp-empty-hint">
+          <p>
             When somebody mentions you, replies to you, follows you or reacts to something you
             wrote, it turns up here.
           </p>
+          </Blank>
         </div>
       )}
 

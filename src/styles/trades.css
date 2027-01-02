@@ -6,7 +6,7 @@
    treatment and both apply it, so a change here moves both together.
 
    The design is the hybrid: the screener's chips, whale markers and copyable
-   maker, plus the token panel's row wash and side-coloured figures.
+   maker, plus the token panel's row wash.
 
    The wash is a background gradient driven by --wash rather than an extra
    element, so it works identically on a <tr> and on a grid row.
@@ -83,35 +83,31 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Everything else is instrumentation, tinted by side so direction reads
-   without having to find the chip. */
+/* Everything else supports it. */
+.trade-amount,
+.trade-price,
+.tm-trade-fig { font-family: var(--font-numeric); }
+
+.tm-trade-maker,
+.maker-chip { font-family: var(--font-instrument); }
+
 .trade-amount,
 .trade-price,
 .tm-trade-fig,
 .tm-trade-maker,
 .maker-chip {
-  font-family: var(--font-instrument);
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.trade-row.row-buy .trade-amount,
-.trade-row.row-buy .maker-chip,
-.tm-trade.is-buy .tm-trade-fig,
-.tm-trade.is-buy .tm-trade-maker {
-  color: var(--pulse-green);
-}
+/* The chip, the wash and the dollar figure say which way it went. With every
+   cell tinted as well, nothing in the row stood out. */
+.trade-amount,
+.tm-trade-fig { color: var(--text-primary); }
 
-.trade-row.row-sell .trade-amount,
-.trade-row.row-sell .maker-chip,
-.tm-trade.is-sell .tm-trade-fig,
-.tm-trade.is-sell .tm-trade-maker {
-  color: var(--pulse-red);
-}
-
-.trade-row .maker-chip,
-.tm-trade .tm-trade-maker { opacity: 0.85; }
+.maker-chip,
+.tm-trade-maker { color: var(--text-secondary); }
 
 /* Price stays neutral - it is a level, not a direction. */
 .trade-price {
@@ -248,6 +244,8 @@
    -------------------------------------------------------------------------- */
 .trade-age, .trade-unit { display: none; }
 .trade-clock, .trade-tx .tx-link { white-space: nowrap; }
+.trade-tx .tx-link { color: var(--text-secondary); text-decoration: none; }
+.trade-tx .tx-link:hover { color: var(--pulse-cyan); }
 
 button.maker-chip { padding: 0; background: none; border: none; }
 

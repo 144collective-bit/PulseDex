@@ -323,3 +323,6 @@ body {
 .tracking-wider { letter-spacing: 0.05em; }
 .uppercase { text-transform: uppercase; }
 
+
+/* A link with no colour of its own took the browser's lilac. */
+:where(a) { color: var(--pulse-cyan); }

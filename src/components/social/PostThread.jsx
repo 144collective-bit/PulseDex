@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, CornerDownRight } from 'lucide-react'
+import { CornerDownRight } from 'lucide-react'
+import { Waiting } from '../States'
 import PostCard from './PostCard'
 import PostComposer from './PostComposer'
 import { fetchReplies } from '../../services/posts'
@@ -62,10 +63,7 @@ export default function PostThread({ post, onOpenProfile, onRemove, onReport, on
   return (
     <div className="post-thread">
       {status === 'loading' && (
-        <p className="chat-notice">
-          <Loader2 size={14} className="chat-spin" />
-          <span>Loading replies</span>
-        </p>
+        <div className="chat-notice"><Waiting small label="Loading replies" /></div>
       )}
 
       {status === 'failed' && (

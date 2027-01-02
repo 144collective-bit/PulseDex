@@ -1,3 +1,5 @@
+import { LayoutDashboard } from 'lucide-react'
+import { Blank } from '../../components/States'
 import { useState } from 'react'
 import { DashboardProvider, useDashboardState } from '../state/DashboardProvider'
 import DashboardToolbar from './DashboardToolbar'
@@ -38,7 +40,7 @@ function DashboardInner() {
         <div className="dash-canvas-main">
           {empty ? (
             <div className="dash-empty">
-              <h2>This dashboard is empty</h2>
+              <Blank icon={LayoutDashboard} heading="h2" title="This dashboard is empty">
               <p>Add a module to start building, or apply a preset from the toolbar.</p>
               <button
                 type="button"
@@ -47,6 +49,7 @@ function DashboardInner() {
               >
                 Add module
               </button>
+              </Blank>
             </div>
           ) : (
             <DashboardGrid onConfigure={setConfiguringId} />

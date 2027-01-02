@@ -156,7 +156,7 @@ export default function Navbar({
           </div>
 
           <div className="stat-pill">
-            <Flame size={13} className="text-pulse-purple" />
+            <Flame size={13} className="text-pulse-cyan" />
             <span className="stat-label">Gas:</span>
             <span className="stat-value font-mono">{gasPrice ? `${formatCompactCount(Number(gasPrice), 0)} Gwei` : '—'}</span>
           </div>

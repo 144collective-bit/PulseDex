@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Loader2 } from 'lucide-react'
+import { AlertTriangle, ArrowLeft } from 'lucide-react'
+import { Waiting } from '../States'
 import FeedPanel from './FeedPanel'
 import ProfileHeader from './ProfileHeader'
 import { fetchPublicProfile, fetchProfileByHandle, removeAvatar, removeBanner } from '../../services/profile'
@@ -136,10 +137,7 @@ export default function ProfilePage({ route, onOpenProfile, onClose, embedded = 
   if (status === 'loading') {
     return (
       <Frame onClose={onClose} embedded={embedded}>
-        <p className="chat-notice">
-          <Loader2 size={15} className="chat-spin" />
-          <span>Loading profile</span>
-        </p>
+        <div className="chat-notice"><Waiting label="Loading profile" /></div>
       </Frame>
     )
   }

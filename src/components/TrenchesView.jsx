@@ -34,7 +34,7 @@ import '../styles/trenches-phone.css'
  */
 const PANEL_TABS = [
   ...TRENCH_COLUMNS.map((col) => ({ id: col.id, label: col.shortTitle, accent: col.accent })),
-  { id: 'activity', label: 'Trades', accent: 'purple' },
+  { id: 'activity', label: 'Trades', accent: 'cyan' },
   { id: 'movers', label: 'Movers', accent: 'green' },
 ]
 
@@ -273,7 +273,6 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal, onOpe
             <span>THE TRENCHES</span>
             <span className="trenches-live-tag">LIVE</span>
           </div>
-          {actions}
           <p className="tlh-sub">
             Bonding-curve launches on PulseChain, straight from the pump.tires feed.
           </p>
@@ -297,7 +296,7 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal, onOpe
             </div>
             <div className="tlh-stat">
               <span className="tlh-stat-label">Fees Burned</span>
-              <span className="tlh-stat-val text-pulse-purple">
+              <span className="tlh-stat-val">
                 {formatUsd(stats.feesBurnedUsd)}
               </span>
             </div>
@@ -325,6 +324,7 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal, onOpe
             </button>
           )}
         </div>
+        {actions}
       </header>
       )}
 

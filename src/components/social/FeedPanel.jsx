@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, AlertTriangle, ChevronDown } from 'lucide-react'
+import { Loader2, AlertTriangle, ChevronDown, PenLine } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import PostCard from './PostCard'
 import PostComposer from './PostComposer'
 import PostThread from './PostThread'
@@ -138,11 +139,7 @@ export default function FeedPanel({ author = null, authors = null, replies = fal
   }
 
   if (status === FEED_STATUS.loading) {
-    return (
-      <Notice icon={Loader2} spinning>
-        Loading posts
-      </Notice>
-    )
+    return <div className="chat-notice"><Waiting label="Loading posts" /></div>
   }
 
   if (status === FEED_STATUS.failed) {
@@ -163,9 +160,9 @@ export default function FeedPanel({ author = null, authors = null, replies = fal
       )}
 
       {posts.length === 0 ? (
-        <p className="chat-empty">
-          {author ? 'Nothing posted yet.' : 'Nobody has posted yet. Go first.'}
-        </p>
+        <div className="chat-empty">
+          <Blank small icon={PenLine} title={author ? 'Nothing posted yet' : 'Nobody has posted yet. Go first.'} />
+        </div>
       ) : (
         posts.map((post) => (
           <div key={post.id} className="feed-item">
@@ -219,11 +216,11 @@ function noteAlreadyReported() {
   window.alert('You have already reported this post. A moderator will look at it.')
 }
 
-/** The three states that are not a feed, said the same way the chat says them. */
-function Notice({ icon: Icon, spinning = false, children }) {
+/** Why there is no feed to show. */
+function Notice({ icon: Icon, children }) {
   return (
     <p className="chat-notice">
-      <Icon size={15} className={spinning ? 'chat-spin' : undefined} />
+      <Icon size={15} />
       <span>{children}</span>
     </p>
   )

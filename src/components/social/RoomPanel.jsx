@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Loader2, AlertTriangle, ChevronUp, Users } from 'lucide-react'
+import { Loader2, MessagesSquare, AlertTriangle, ChevronUp, Users } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import ChatMessageRow from './ChatMessageRow'
 import ChatComposer from './ChatComposer'
 import ChatProfileCard from './ChatProfileCard'
@@ -184,11 +185,7 @@ export default function RoomPanel({ room, onOpenProfile }) {
   }
 
   if (status === CHAT_STATUS.loading) {
-    return (
-      <Notice icon={Loader2} spinning>
-        Loading the conversation
-      </Notice>
-    )
+    return <div className="chat-notice"><Waiting label="Loading the conversation" /></div>
   }
 
   if (status === CHAT_STATUS.failed) {
@@ -215,7 +212,7 @@ export default function RoomPanel({ room, onOpenProfile }) {
         )}
 
         {messages.length === 0 ? (
-          <p className="chat-empty">Nobody has said anything here yet. Go first.</p>
+          <div className="chat-empty"><Blank small icon={MessagesSquare} title="Nobody has said anything here yet. Go first." /></div>
         ) : (
           messages.map((message) => (
             <ChatMessageRow
@@ -271,11 +268,11 @@ export default function RoomPanel({ room, onOpenProfile }) {
   )
 }
 
-/** The three states that are not a conversation, said the same way. */
-function Notice({ icon: Icon, spinning = false, children }) {
+/** Why there is no conversation to show. */
+function Notice({ icon: Icon, children }) {
   return (
     <p className="chat-notice">
-      <Icon size={15} className={spinning ? 'chat-spin' : undefined} />
+      <Icon size={15} />
       <span>{children}</span>
     </p>
   )

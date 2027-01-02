@@ -105,3 +105,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tp-card * { transition: none; }
 }
+
+/* Figures in the app's own face; the typewriter one is for labels and addresses. */
+#root .tp-card :is(.dex-metric-card, .dex-timeframes-bar, .dex-activity-section) :is(.font-mono, span, strong) { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+#root .swap-panel .swap-head-title { font-family: var(--font-sans); letter-spacing: 0; }

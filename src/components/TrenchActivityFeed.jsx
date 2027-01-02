@@ -25,7 +25,7 @@ export default function TrenchActivityFeed({ addresses = [], tokenIndex = {}, on
     <section className="trench-activity trench-panel">
       <header className="trench-panel-head">
         <div className="tph-title-group">
-          <Activity size={12} className="text-pulse-purple" />
+          <Activity size={12} className="text-pulse-cyan" />
           <h2 className="tph-title font-mono">Live Trades</h2>
           {isFetching && !isLoading && (
             <span className="tph-live" title="Refreshing" aria-hidden="true" />

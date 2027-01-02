@@ -1054,12 +1054,12 @@
 
 /* The way to the trading desk, which the full-height board hides. */
 .trenches-live-page[hidden] { display: none; }
-.desk-anchor { scroll-margin-top: 175px; min-height: 60px; padding: 0 14px; }
+.desk-anchor { scroll-margin-top: 175px; min-height: 60px; padding: 0 20px; }
 .desk-jumps { display: flex; gap: 8px; }
+.desk-jump { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid var(--act-quiet-edge); border-radius: var(--radius-md); background: var(--act-quiet); color: var(--text-primary); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; box-shadow: var(--act-quiet-shadow); }
 .desk-jump.is-launch { border-color: var(--act-on-edge); background: var(--act-on); color: var(--act-on-ink); }
-.desk-jump { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border: 1px solid var(--act-quiet-edge); border-radius: var(--radius-sm); background: var(--act-quiet); color: var(--text-primary); font: 600 12px var(--font-sans); white-space: nowrap; cursor: pointer; box-shadow: var(--act-quiet-shadow); }
 @media (max-width: 900px) {
   .desk-anchor { padding: 0 12px var(--dock-room); }
   .desk-jumps { margin: 10px 12px 0; }
-  .desk-jump { flex: 1; min-height: 40px; justify-content: center; background: var(--act-quiet); border-color: var(--act-quiet-edge); box-shadow: var(--act-quiet-shadow); color: var(--text-primary); }
+  .desk-jump { flex: 1; min-height: 42px; justify-content: center; }
 }

@@ -209,7 +209,7 @@ export default function TokenInsights({ token, holders = [], trades = [] }) {
       {/* ---- Deployer ---- */}
       <section className="tmi-panel">
         <header className="tmi-head">
-          <TrendingUp size={14} className="text-pulse-purple" />
+          <TrendingUp size={14} className="text-pulse-cyan" />
           <h4>Deployer</h4>
         </header>
 

@@ -369,11 +369,6 @@
   color: var(--text-muted);
 }
 
-.dash-module-state svg {
-  color: var(--text-muted);
-  opacity: 0.7;
-}
-
 .dash-module-state-error svg {
   color: var(--pulse-red);
   opacity: 1;
@@ -897,17 +892,8 @@ select.dash-input {
   padding: 64px 20px;
   text-align: center;
   background: rgba(255, 255, 255, 0.02);
-  border: 1px dashed var(--border-subtle);
+  border: 1px solid var(--act-quiet-edge);
   border-radius: var(--radius-lg);
-}
-
-.dash-empty h2 {
-  font: 600 17px/1.2 var(--font-sans);
-}
-
-.dash-empty p {
-  font-size: var(--fs-body);
-  color: var(--text-muted);
 }
 
 /* ---------------------------------------------------------------- selectors */

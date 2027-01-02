@@ -286,7 +286,7 @@ export default function TradeHistory({ pair, isPairLoading = false }) {
                 <th>Time</th>
                 <th>Type</th>
                 <th title={`Valued at the current ${quoteSymbol} price`}>USD &asymp;</th>
-                <th>Amount ({baseSymbol})</th>
+                <th title={`In ${baseSymbol}`}>Amount</th>
                 <th>Price</th>
                 <th title="The address that paid into the pool. A router address when the swap was routed rather than sent directly.">
                   From
