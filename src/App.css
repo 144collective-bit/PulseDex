@@ -1922,19 +1922,6 @@
   gap: 12px;
 }
 
-.empty-title {
-  font-size: 20px;
-  font-weight: 700;
-  font-family: var(--font-mono);
-  letter-spacing: 1px;
-}
-
-.empty-desc {
-  font-size: 12px;
-  color: var(--text-muted);
-  max-width: 440px;
-}
-
 .suggestions-box {
   margin-top: 20px;
   width: 100%;
@@ -3393,7 +3380,7 @@
 
 .skeleton-line {
   height: 20px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 75%);
+  background: var(--wait-fill);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: 4px;
@@ -5960,10 +5947,6 @@
     flex-wrap: wrap;
   }
 
-  .empty-hero-title {
-    font-size: 18px;
-  }
-
   .empty-hero-actions {
     flex-direction: column;
     width: 100%;
@@ -6443,39 +6426,12 @@
   text-align: center;
   border-radius: var(--radius-xl);
   background: rgba(14, 18, 26, 0.7);
-  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border: 1px solid var(--act-quiet-edge);
   margin-top: 8px;
 }
 
-.empty-hero-icon-box {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: rgba(0, 255, 157, 0.08);
-  border: 1px solid rgba(0, 255, 157, 0.25);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 16px;
-  box-shadow: 0 0 30px rgba(0, 255, 157, 0.15);
-}
-
-.empty-hero-title {
-  font-size: 20px;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 8px;
-}
-
-.empty-hero-desc {
-  font-size: 13px;
-  color: var(--text-muted);
-  max-width: 520px;
-  line-height: 1.5;
-  margin-bottom: 24px;
-}
-
 .empty-hero-actions {
+  margin-top: 12px;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -13374,23 +13330,6 @@ a.wallet-option-item {
   min-height: 55vh;
 }
 
-.tab-loading-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: var(--radius-full);
-  background: var(--pulse-cyan);
-  animation: tab-loading-pulse 1.1s ease-in-out infinite;
-}
-
-@keyframes tab-loading-pulse {
-  0%, 100% { opacity: 0.25; transform: scale(0.82); }
-  50% { opacity: 1; transform: scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tab-loading-dot { animation: none; opacity: 0.7; }
-}
-
 /* A panel waiting for its own code, sized so the column does not jump. */
 .panel-loading {
   display: flex;
@@ -13399,12 +13338,6 @@ a.wallet-option-item {
   gap: 10px;
   min-height: 220px;
   color: var(--text-muted);
-}
-
-.panel-loading-label {
-  font-size: var(--fs-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* The way from profile settings to the page they produce. */

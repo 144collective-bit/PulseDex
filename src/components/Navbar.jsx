@@ -15,6 +15,7 @@ import {
   UserPlus,
   Sparkles,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import { useSlimHeader } from '../hooks/useSlimHeader'
 import { useHomeStyle } from '../hooks/useHomeStyle'
 import { searchPulsePairs, getNativePlsPrice, getPulseGasPrice } from '../services/dexscreener'
@@ -202,7 +203,9 @@ export default function Navbar({
             <div className="search-dropdown glass-panel">
               {searchResults.length === 0 ? (
                 <div className="search-empty">
-                  {isSearching ? 'Scanning PulseChain...' : 'No PulseChain pairs found for query'}
+                  {isSearching
+                    ? <Waiting small label="Searching PulseChain" />
+                    : <Blank small icon={Search} title="No pairs found for that" />}
                 </div>
               ) : (
                 searchResults.map((pair) => {
@@ -415,11 +418,15 @@ export default function Navbar({
           <div className="mobile-search-results">
             {searchResults.length === 0 ? (
               <div className="search-empty">
-                {searchQuery.trim()
-                  ? isSearching
-                    ? 'Searching PulseChain...'
-                    : 'No matching tokens found'
-                  : 'Type a token symbol (e.g. WPLS, PLSX, HEX, INC) or contract address...'}
+                {!searchQuery.trim() ? (
+                  <Blank small icon={Search} title="Find any PulseChain token">
+                    <p>Type a symbol such as PLSX or HEX, or paste a contract address.</p>
+                  </Blank>
+                ) : isSearching ? (
+                  <Waiting label="Searching PulseChain" />
+                ) : (
+                  <Blank small icon={Search} title="No matching tokens found" />
+                )}
               </div>
             ) : (
               searchResults.map((pair) => {

@@ -15,6 +15,7 @@ import {
   Flame,
   ShieldCheck,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import {
   fetchPulseTokens,
   searchPulseScan,
@@ -252,13 +253,11 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
               ) : tokens.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="table-empty-cell">
-                    <div className="empty-state-box">
-                      <Layers size={32} className="text-muted" />
-                      <p>No tokens matched your search query on PulseScan.</p>
-                      <button className="btn-secondary" onClick={handleClearSearch}>
+                    <Blank icon={Layers} title="No tokens matched on PulseScan">
+                      <button type="button" className="btn-secondary" onClick={handleClearSearch}>
                         Reset Search
                       </button>
-                    </div>
+                    </Blank>
                   </td>
                 </tr>
               ) : (
@@ -451,12 +450,11 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
             <div className="holders-modal-body">
               {isLoadingHolders ? (
                 <div className="holders-loading">
-                  <RefreshCw size={24} className="animate-spin text-pulse-green" />
-                  <p className="font-mono">Auditing top wallet addresses on PulseScan...</p>
+                  <Waiting label="Reading the top wallets from PulseScan" />
                 </div>
               ) : holdersList.length === 0 ? (
-                <div className="holders-empty font-mono">
-                  <p>No holder records available for this token contract.</p>
+                <div className="holders-empty">
+                  <Blank small icon={Layers} title="No holder records for this token" />
                 </div>
               ) : (
                 <div className="holders-table-wrapper">

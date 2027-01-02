@@ -771,12 +771,7 @@
 .sk {
   display: block;
   border-radius: var(--radius-sm);
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.04) 25%,
-    rgba(255, 255, 255, 0.08) 37%,
-    rgba(255, 255, 255, 0.04) 63%
-  );
+  background: var(--wait-fill);
   background-size: 400% 100%;
   animation: skShimmer 1.3s ease-in-out infinite;
 }
@@ -2345,20 +2340,6 @@
   color: var(--text-secondary);
 }
 
-.token-page-state.is-empty svg { color: var(--text-muted); }
-
-.token-page-state.is-empty h2 {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.token-page-state.is-empty p {
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--text-muted);
-}
-
 .token-page-state.is-empty code {
   font-family: var(--font-instrument);
   font-size: 12px;
@@ -2375,6 +2356,7 @@
 }
 
 .token-page-state-actions .btn-sm {
+  color: var(--text-primary);
   display: inline-flex;
   align-items: center;
   gap: 6px;

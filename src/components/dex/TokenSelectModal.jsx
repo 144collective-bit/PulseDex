@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { X, Search, ShieldCheck, AlertTriangle, Loader2, Droplets } from 'lucide-react'
+import { Waiting } from '../States'
 import TokenLogo from '../TokenLogo'
 import { CURATED_TOKENS } from '../../config/dex'
 import { fetchTokenMeta } from '../../services/dex'
@@ -276,7 +277,7 @@ export default function TokenSelectModal({ open, onClose, onSelect, excludeAddre
             </div>
           )}
 
-          {isLoading && !listed.length && <p className="dex-token-empty">Loading tokens…</p>}
+          {isLoading && !listed.length && <div className="dex-token-empty"><Waiting label="Loading tokens" /></div>}
 
           {!isLoading && !listed.length && !remote.length && !custom && !searching && (
             <p className="dex-token-empty">

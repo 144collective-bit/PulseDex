@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Waiting } from '../States'
 import { loadWithRetry } from '../../utils/lazyRetry'
 
 const TradingDesk = lazy(() => loadWithRetry(() => import('./TradingDesk')))
@@ -14,7 +15,7 @@ export default function DeskMount({ onConnect }) {
   }, [])
   return (
     <div id="trading-desk" className="desk-anchor" ref={anchor}>
-      {near && <Suspense fallback={<p className="desk-note">Loading the trading desk…</p>}><TradingDesk onConnect={onConnect} /></Suspense>}
+      {near && <Suspense fallback={<div className="desk-wait"><Waiting label="Loading the trading desk" /></div>}><TradingDesk onConnect={onConnect} /></Suspense>}
     </div>
   )
 }

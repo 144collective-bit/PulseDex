@@ -1,4 +1,5 @@
 import PulseChart from './PulseChart'
+import { Waiting } from '../States'
 
 /** A row of choices with a light that slides to the chosen one. */
 export function Segments({ label, options, value, onChange }) {
@@ -28,10 +29,7 @@ export default function ChartFrame({ id, data, pending, ...chart }) {
   return (
     <div className="hb-chart">
       {data?.length > 1 ? <PulseChart key={id} data={data} {...chart} /> : pending ? (
-        <div className="hb-chart-wait" role="status">
-          <svg viewBox="0 0 240 60" aria-hidden="true"><path pathLength="100" d="M0 32h70l8-14 12 34 14-48 16 52 10-24h110" /></svg>
-          <span>Loading the chart</span>
-        </div>
+        <div className="hb-chart-wait"><Waiting label="Loading the chart" /></div>
       ) : (
         <p className="hb-chart-none">The history is not available right now.</p>
       )}

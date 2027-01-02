@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, Search, SlidersHorizontal, Star, RotateCcw, X } from 'lucide-react'
+import { Blank } from './States'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { DEFAULT_FILTERS, activeFilterCount } from '../utils/trenchBoard'
 
@@ -236,9 +237,8 @@ export default function TrenchFilterBar({
  */
 export function FilteredEmpty({ onReset, onClearQuality, byQuality }) {
   return (
-    <div className="trench-panel-state font-mono">
-      <X size={15} />
-      <span>{byQuality ? 'Quality filters hid every row' : 'No rows match the filters'}</span>
+    <div className="trench-panel-state">
+      <Blank small icon={SlidersHorizontal} title={byQuality ? 'Quality filters hid every row' : 'No coins match the filters'}>
       <button
         type="button"
         className="btn-sm"
@@ -246,6 +246,7 @@ export function FilteredEmpty({ onReset, onClearQuality, byQuality }) {
       >
         {byQuality ? 'Turn quality filters off' : 'Clear filters'}
       </button>
+      </Blank>
     </div>
   )
 }

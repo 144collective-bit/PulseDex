@@ -21,6 +21,7 @@ import {
   Layers,
   Sparkles,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import { fetchWalletPortfolio, fetchTokenMetadata } from '../services/portfolio'
 import TokenLogo from './TokenLogo'
 import PulseTokenExplorer from './PulseTokenExplorer'
@@ -534,12 +535,9 @@ export default function PortfolioView({ onSelectTokenForChart }) {
 
           {/* Portfolio Pro Dashboard or Clean Empty State */}
           {!currentWallet?.address ? (
-            <div className="portfolio-empty-hero glass-panel font-mono">
-              <div className="empty-hero-icon-box">
-                <Wallet size={40} className="text-pulse-green" />
-              </div>
-              <h3 className="empty-hero-title">PulseChain Portfolio Tracker</h3>
-              <p className="empty-hero-desc">
+            <div className="portfolio-empty-hero glass-panel">
+              <Blank icon={Wallet} heading="h3" title="PulseChain Portfolio Tracker">
+              <p>
                 Connect your Web3 wallet (Rabby, Internet Money, OKX, ZKX) or track any watch-only PulseChain address (0x...) to automatically discover on-chain token holdings, live valuations, and 24h PnL.
               </p>
               <div className="empty-hero-actions">
@@ -558,6 +556,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
                   <span>Watch Pulse Address (0x...)</span>
                 </button>
               </div>
+              </Blank>
             </div>
           ) : (
             <>
@@ -815,16 +814,17 @@ export default function PortfolioView({ onSelectTokenForChart }) {
                       {isLoading ? (
                         <tr>
                           <td colSpan="7" className="text-center py-8">
-                            <div className="flex items-center justify-center gap-2">
-                              <RefreshCw size={18} className="animate-spin text-pulse-cyan" />
-                              <span>Scanning PulseChain on-chain balances...</span>
-                            </div>
+                            <Waiting label="Reading this wallet's balances" />
                           </td>
                         </tr>
                       ) : processedTokens.length === 0 ? (
                         <tr>
                           <td colSpan="7" className="text-center py-8 text-muted">
-                            {tokenSearch ? 'No matching tokens found' : 'No PRC-20 token holdings found for this wallet address.'}
+                            <Blank
+                              small
+                              icon={tokenSearch ? Search : Wallet}
+                              title={tokenSearch ? 'No matching tokens found' : 'No token holdings found for this wallet'}
+                            />
                           </td>
                         </tr>
                       ) : (

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeftRight, Droplets, ChevronDown } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import SwapPanel from './dex/SwapPanel'
 import PoolsPanel from './dex/PoolsPanel'
 import PoolPage from './pools/PoolPage'
@@ -209,11 +210,9 @@ export default function DexTerminal({ pairs = [], isLoadingPairs, onSelectPair }
               <TradingChart key={pair.pairAddress} pair={pair} />
             ) : (
               <div className="dex-chart-empty">
-                <span>
-                  {isLoading || isLoadingPairs
-                    ? 'Finding the deepest pool…'
-                    : `No pool found for ${subject.symbol}.`}
-                </span>
+                {isLoading || isLoadingPairs
+                  ? <Waiting label="Finding the deepest pool" />
+                  : <Blank small icon={Droplets} title={`No pool found for ${subject.symbol}`} />}
               </div>
             )}
           </div>

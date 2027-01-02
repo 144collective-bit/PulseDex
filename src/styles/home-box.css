@@ -181,9 +181,6 @@ html:has(.hb[open]) { overflow: hidden; }
 .pc-tip b { font: 700 13.5px var(--font-numeric); color: var(--text-primary); }
 
 .hb-chart-wait, .hb-chart-none { display: grid; place-content: center; justify-items: center; gap: 10px; height: 100%; margin: 0; font-size: 14px; color: var(--text-secondary); }
-.hb-chart-wait svg { width: 240px; }
-.hb-chart-wait path { fill: none; stroke: #00f0c0; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26 100; animation: hb-beat 1.4s linear infinite; }
-@keyframes hb-beat { from { stroke-dashoffset: 26; } to { stroke-dashoffset: -100; } }
 .hb-note { margin: 10px 0 2px; font-size: 13px; line-height: 1.45; color: var(--text-secondary); }
 .hb-note.is-centred { font-size: 14px; text-align: center; }
 .hb-note b { color: var(--text-primary); }

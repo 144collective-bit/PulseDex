@@ -9,6 +9,7 @@ import { getPulsePair, getTopPulsePairs } from './services/dexscreener'
 import { TrendingUp, Zap, Layers, Flame } from 'lucide-react'
 
 import HomeView from './components/HomeView'
+import { Waiting } from './components/States'
 import { useTokenRoute } from './hooks/useTokenRoute'
 import { useLaunchRoute } from './hooks/useLaunchRoute'
 import { useProfileRoute } from './hooks/useProfileRoute'
@@ -144,18 +145,16 @@ const queryClient = new QueryClient({
  */
 function PanelLoading({ label }) {
   return (
-    <div className="panel-loading glass-panel" role="status" aria-live="polite">
-      <span className="tab-loading-dot" />
-      <span className="panel-loading-label font-mono">{label}</span>
+    <div className="panel-loading glass-panel">
+      <Waiting label={label} />
     </div>
   )
 }
 
 function TabLoading() {
   return (
-    <div className="tab-loading" role="status" aria-live="polite">
-      <span className="tab-loading-dot" />
-      <span className="sr-only">Loading</span>
+    <div className="tab-loading">
+      <Waiting label="Loading" hideLabel />
     </div>
   )
 }
@@ -520,7 +519,7 @@ function MainApp() {
                 </div>
                 <div className={mobileScreenerTab === 'trades' ? 'mobile-show' : 'mobile-hide-on-mobile'}>
                   <Suspense fallback={<PanelLoading label="Loading trades" />}>
-                    <TradeHistory pair={currentPair} />
+                    <TradeHistory pair={currentPair} isPairLoading={isLoadingTopPairs} />
                   </Suspense>
                 </div>
               </div>
@@ -532,6 +531,7 @@ function MainApp() {
               >
                 <TokenDetails
                   pair={currentPair}
+                  isPairLoading={isLoadingTopPairs}
                   allPairs={topPairs}
                   onSelectPair={handleSelectPair}
                   isStarred={isCurrentPairStarred}

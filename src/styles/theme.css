@@ -22,6 +22,8 @@
   --pulse-cyan: #3cc2bd;
   /* Price lines are data and keep the brighter cyan. */
   --line-cyan: #00e5ff;
+  /* Placeholder bars while something loads. */
+  --wait-fill: linear-gradient(90deg, rgba(96, 190, 200, 0.11) 25%, rgba(110, 215, 212, 0.25) 37%, rgba(96, 190, 200, 0.11) 63%);
   --pulse-cyan-bg: rgba(60, 194, 189, 0.12);
   --pulse-red: #f43f5e;
   --pulse-red-bg: rgba(244, 63, 94, 0.12);
