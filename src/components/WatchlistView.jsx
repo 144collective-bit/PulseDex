@@ -1,4 +1,5 @@
 import { Star, TrendingUp, TrendingDown, ArrowUpRight } from 'lucide-react'
+import { Blank } from './States'
 import TokenLogo from './TokenLogo'
 import { formatCryptoPrice } from '../utils/formatters'
 import { selectTickerItems } from '../utils/tickerItems'
@@ -32,15 +33,13 @@ export default function WatchlistView({
 
       {watchedPairs.length === 0 ? (
         <div className="watchlist-empty glass-panel">
-          <Star size={36} className="text-muted" />
-          <h3 className="empty-title font-mono">Your Watchlist is Empty</h3>
-          <p className="empty-desc">
-            Star your favorite PulseChain tokens and pairs in the Screener to track them here.
-          </p>
+          <Blank icon={Star} heading="h3" title="Your watchlist is empty">
+            <p>Star a pair in the Screener to track it here, or start with one of these.</p>
+          </Blank>
 
           {/* Quick suggestions */}
           <div className="suggestions-box">
-            <span className="suggestions-label font-mono">Popular PulseChain Pairs:</span>
+            <span className="suggestions-label font-mono">Popular pairs</span>
             <div className="suggestions-grid">
               {/* One pool per token: the deepest four were all WPLS. */}
               {selectTickerItems(pairs, 4).map(({ pair: p }) => (

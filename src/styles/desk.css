@@ -157,3 +157,4 @@
   .desk-coins .desk-chips { gap: 4px; }
   .desk-coins .desk-chip { padding: 0 7px; font-size: 11.5px; }
 }
+.desk-wait { padding-block: 44px; }

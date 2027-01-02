@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Waiting } from '../States'
 import { useAccount } from 'wagmi'
 import DeskBags from './DeskBags'
 import DeskCoins from './DeskCoins'
@@ -61,7 +62,7 @@ export default function TradingDesk({ onConnect }) {
           />
         </>
       ) : (
-        <p className="desk-panel desk-market desk-note">Loading coins…</p>
+        <div className="desk-panel desk-market desk-wait"><Waiting label="Loading coins" /></div>
       )}
       <DeskBags bags={bags} connected={Boolean(address)} usdOf={usdOf} onSell={(c, amt) => choose(c, 'sell', amt)} />
     </div>

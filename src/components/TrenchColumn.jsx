@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { Inbox, AlertTriangle } from 'lucide-react'
+import { Blank } from './States'
 import TrenchTokenCard from './TrenchTokenCard'
 import TrenchSortMenu from './TrenchSortMenu'
 import TrenchQualityMenu from './TrenchQualityMenu'
@@ -252,9 +253,8 @@ export default function TrenchColumn({
         )}
 
         {!isLoading && !isError && tokens.length === 0 && (
-          <div className="trench-panel-state font-mono">
-            <Inbox size={15} />
-            <span>{search ? 'No matches' : 'Nothing here yet'}</span>
+          <div className="trench-panel-state">
+            <Blank small icon={Inbox} title={search ? 'No matches' : 'Nothing here yet'} />
           </div>
         )}
 

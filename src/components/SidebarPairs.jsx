@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { BadgeCheck, ChevronLeft, Search, Star, X } from 'lucide-react'
+import { BadgeCheck, ChevronLeft, CloudOff, Search, Star, X } from 'lucide-react'
+import { Blank } from './States'
 import Glow from './pools/Glow'
 import RollingFigure from './RollingFigure'
 import Sparkline from './Sparkline'
@@ -154,19 +155,22 @@ export default function SidebarPairs({
         </ul>
       ) : waiting ? (
         <ul className="sidebar-list pl-list" aria-hidden="true">
-          {Array.from({ length: 9 }, (_, i) => <li key={i} className="pl-row is-waiting" />)}
+          {Array.from({ length: 9 }, (_, i) => <li key={i} className="pl-row is-waiting"><i className="wait-bar" /><i className="wait-bar" /><i className="wait-bar" /></li>)}
         </ul>
       ) : (
         <div className="sidebar-list pl-empty">
           {narrowed ? (
-            <>
-              <p>No pairs here match that.</p>
-              <button type="button" onClick={() => { setText(''); setExchange('all') }}>Show all pairs</button>
-            </>
+            <Blank small icon={Search} title="No pairs here match that">
+              <button type="button" className="btn-sm" onClick={() => { setText(''); setExchange('all') }}>Show all pairs</button>
+            </Blank>
           ) : saved ? (
-            <p>No saved pairs yet. Press the star beside a pair to keep it here.</p>
+            <Blank small icon={Star} title="No saved pairs yet">
+              <p>Press the star beside a pair to keep it here.</p>
+            </Blank>
           ) : (
-            <p>The pairs could not be loaded. They are tried again every 20 seconds.</p>
+            <Blank small icon={CloudOff} title="The pairs could not be loaded">
+              <p>They are tried again every 20 seconds.</p>
+            </Blank>
           )}
         </div>
       )}

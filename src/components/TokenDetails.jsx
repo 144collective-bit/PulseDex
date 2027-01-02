@@ -13,6 +13,7 @@ import {
   ChevronUp,
   Layers,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import TokenLogo from './TokenLogo'
 import SwapPanel from './dex/SwapPanel'
 import VenueLinks from './dex/VenueLinks'
@@ -45,6 +46,7 @@ const NO_COUNT = 'The wallets could not be counted just now'
 
 export default function TokenDetails({
   pair,
+  isPairLoading = false,
   allPairs = [],
   onSelectPair,
   isStarred = false,
@@ -79,7 +81,9 @@ export default function TokenDetails({
     return (
       <div className="dex-sidebar-card">
         <div className="dex-empty-state">
-          <p>Select a token pair to view live details</p>
+          {isPairLoading
+            ? <Waiting label="Loading token" />
+            : <Blank small icon={Layers} title="Choose a pair to see its details" />}
         </div>
       </div>
     )

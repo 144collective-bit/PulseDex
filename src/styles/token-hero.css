@@ -323,6 +323,8 @@
 .token-page-loading { display: grid; justify-items: center; gap: 22px; padding: 110px 20px; font-size: 14px; color: var(--text-secondary); }
 .token-page-loading-mark { position: relative; width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, rgba(60, 194, 189, 0.16), rgba(167, 139, 250, 0.07)); }
 .token-page-loading-mark .glow { padding: 3px; }
+/* The beat runs across the ring, and the words sit under it. */
+.token-page-loading .wait { margin-top: -105px; gap: 60px; }
 
 @media (max-width: 1000px) { #root .trench-modal .tm-stat { flex-basis: 30%; } }
 @media (max-width: 768px) {

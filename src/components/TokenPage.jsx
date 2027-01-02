@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { ArrowLeft, SearchX, ExternalLink } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import TrenchTokenModal from './TrenchTokenModal'
 import Glow from './pools/Glow'
 import { useTokenDetail } from '../hooks/usePumpTires'
@@ -36,9 +37,9 @@ export default function TokenPage({ address, plsPrice, onBack }) {
       </button>
 
       {isLoading && !token && (
-        <div className="token-page-loading" role="status">
+        <div className="token-page-loading">
           <span className="token-page-loading-mark"><Glow /></span>
-          <span>Loading token…</span>
+          <Waiting label="Loading token" />
         </div>
       )}
 
@@ -54,8 +55,7 @@ export default function TokenPage({ address, plsPrice, onBack }) {
           this branch the page rendered blank apart from the back button. */}
       {!isLoading && !isError && !token && (
         <div className="token-page-state is-empty">
-          <SearchX size={22} />
-          <h2>No launchpad token at this address</h2>
+          <Blank icon={SearchX} heading="h2" title="No launchpad token at this address">
           <p>
             This page covers tokens launched on the pump.tires bonding curve.
             {address ? ' ' : ''}
@@ -78,6 +78,7 @@ export default function TokenPage({ address, plsPrice, onBack }) {
               </a>
             )}
           </div>
+          </Blank>
         </div>
       )}
 

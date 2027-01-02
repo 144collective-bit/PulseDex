@@ -6,6 +6,7 @@ import {
   AreaSeries,
 } from 'lightweight-charts'
 import {
+  ChartCandlestick,
   X,
   ExternalLink,
   Copy,
@@ -16,6 +17,7 @@ import {
   Filter,
   Maximize2,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import TrenchTokenLogo from './TrenchTokenLogo'
 import RollingFigure from './RollingFigure'
 import TokenBanner from './TokenBanner'
@@ -659,10 +661,10 @@ export default function TrenchTokenModal({
               <div className="tm-chart" ref={containerRef} />
 
               {candlesLoading && !candles?.length && (
-                <div className="tm-chart-state font-mono">Loading candles…</div>
+                <div className="tm-chart-state"><Waiting label="Loading candles" /></div>
               )}
               {!candlesLoading && candles?.length === 0 && (
-                <div className="tm-chart-state font-mono">No trades on this interval yet</div>
+                <div className="tm-chart-state"><Blank small icon={ChartCandlestick} title="No trades on this interval yet" /></div>
               )}
             </>
           )}

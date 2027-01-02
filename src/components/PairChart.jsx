@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { createChart, CrosshairMode } from 'lightweight-charts'
 import {
-  AlertTriangle, Bell, ChevronDown, ChevronsRight, CircleDot, Droplets, Loader2, PencilRuler, RefreshCw, X,
+  AlertTriangle, Bell, ChartCandlestick, ChevronDown, ChevronsRight, CircleDot, Droplets, PencilRuler, RefreshCw, X,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import { getPoolCandles, CHART_INTERVALS, INTERVAL_SECONDS } from '../services/geckoterminal'
 import { usePoolDepth } from '../services/poolDepth'
 import { useSwapHistory } from '../services/poolSwaps'
@@ -1192,8 +1193,7 @@ export default function PairChart({
 
         {isLoading && (
           <div className="pair-chart-state">
-            <Loader2 size={17} className="dex-spin" />
-            <span>Loading chart…</span>
+            <Waiting label="Loading chart" />
           </div>
         )}
 
@@ -1217,7 +1217,7 @@ export default function PairChart({
 
         {empty && (
           <div className="pair-chart-state">
-            <span>No price history for this pool yet.</span>
+            <Blank small icon={ChartCandlestick} title="No price history for this pool yet" />
           </div>
         )}
         </div>

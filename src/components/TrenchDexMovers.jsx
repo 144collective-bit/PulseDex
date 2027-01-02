@@ -1,4 +1,5 @@
 import { Rocket, AlertTriangle } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import { TrenchMoverRow } from './TrenchTokenCard'
 import { useGraduatedMovers } from '../hooks/usePumpTires'
 
@@ -35,9 +36,8 @@ export default function TrenchDexMovers({ onSelectToken }) {
 
       <div className="trench-panel-scroll">
         {isLoading && (
-          <div className="trench-panel-state font-mono">
-            <span className="tph-live" aria-hidden="true" />
-            <span>Indexing pairs…</span>
+          <div className="trench-panel-state">
+            <Waiting small label="Finding pairs" />
           </div>
         )}
 
@@ -49,8 +49,8 @@ export default function TrenchDexMovers({ onSelectToken }) {
         )}
 
         {!isLoading && !rows.length && !isError && (
-          <div className="trench-panel-state font-mono">
-            <span>No graduated pairs indexed</span>
+          <div className="trench-panel-state">
+            <Blank small icon={Rocket} title="No graduated pairs found" />
           </div>
         )}
 

@@ -186,21 +186,6 @@
   color: var(--pulse-red);
 }
 
-.trades-spin {
-  animation: trades-spin 0.9s linear infinite;
-}
-
-@keyframes trades-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .trades-spin {
-    animation-duration: 3s;
-  }
-}
 
 /* --------------------------------------------------------------------------
    What is not checked

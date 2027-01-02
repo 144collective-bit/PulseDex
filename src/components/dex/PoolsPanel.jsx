@@ -1,4 +1,5 @@
 import { Droplets, Plus, Info } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import TokenLogo from '../TokenLogo'
 import { formatUsd } from '../../utils/formatters'
 
@@ -43,7 +44,7 @@ export default function PoolsPanel({ pairs = [], isLoading, onSelectPair }) {
 
       <div className="pools-list">
         {isLoading && !pools.length && (
-          <p className="pools-empty">Loading pools…</p>
+          <div className="pools-empty"><Waiting label="Loading pools" /></div>
         )}
 
         {pools.map((p) => {
@@ -82,7 +83,7 @@ export default function PoolsPanel({ pairs = [], isLoading, onSelectPair }) {
         })}
 
         {!isLoading && !pools.length && (
-          <p className="pools-empty">No pools indexed right now.</p>
+          <div className="pools-empty"><Blank small icon={Droplets} title="No pools found right now" /></div>
         )}
       </div>
     </section>

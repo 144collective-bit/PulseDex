@@ -28,3 +28,12 @@ The desk's Buy stays green and Sell stays red, in the same lit-to-dark finish.
 dots, badges, progress bars and focus rings all take it from there. Price lines are data, so they have
 `--line-cyan` and keep the brighter colour, as do the chart's drawing and indicator colours. The logo,
 avatars, token art and share card pictures keep theirs as well.
+
+## Loading and empty screens
+
+They had grown a dozen looks: spinners, bare text, grey browser buttons. `src/components/States.jsx` has
+two pieces. `Waiting` is the logo's heartbeat with a line saying what is on its way. `Blank` is a teal
+medallion with what is missing and, where there is one, the way out. Placeholder bars share `--wait-fill`.
+
+A panel whose question has not been asked yet is waiting, not empty: Live Trades and the swaps table used
+to say there were no trades before they had anything to look up. Errors keep their red.

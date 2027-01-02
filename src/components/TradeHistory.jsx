@@ -8,11 +8,12 @@ import {
   Droplets,
   Copy,
   Check,
-  Loader2,
+  ArrowLeftRight,
   AlertTriangle,
   HelpCircle,
   Zap,
 } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import { usePoolSwaps } from '../services/poolSwaps'
 import { useTokenSafety } from '../services/tokenSafety'
 import { formatAddress, formatCryptoPrice, formatTimeAgo, formatTradeTime } from '../utils/formatters'
@@ -45,7 +46,7 @@ function quoteUsdPrice(pair) {
   return usd / native
 }
 
-export default function TradeHistory({ pair }) {
+export default function TradeHistory({ pair, isPairLoading = false }) {
   const [activeTab, setActiveTab] = useState('trades') // 'trades' | 'liquidity' | 'security'
   const [filter, setFilter] = useState('all') // 'all' | 'buys' | 'sells'
   const [minSize, setMinSize] = useState(0)
@@ -248,10 +249,9 @@ export default function TradeHistory({ pair }) {
           {/* States, in the order they can happen. A tape that is loading, one
               that failed and one that is genuinely quiet used to look
               identical: an empty table with a header. */}
-          {isLoading && !swaps ? (
-            <div className="trades-state font-mono">
-              <Loader2 size={15} className="trades-spin" aria-hidden="true" />
-              <span>Reading swaps from PulseScan</span>
+          {(isLoading && !swaps) || (!pair && isPairLoading) ? (
+            <div className="trades-state">
+              <Waiting label="Reading swaps from PulseScan" />
             </div>
           ) : null}
 
@@ -266,13 +266,17 @@ export default function TradeHistory({ pair }) {
             </div>
           ) : null}
 
-          {!isLoading && !isError && filteredTrades.length === 0 ? (
-            <div className="trades-state font-mono">
-              <span>
-                {trades.length === 0
-                  ? 'No swaps found in this pool’s recent transfers'
-                  : 'No swaps match these filters'}
-              </span>
+          {!isLoading && !isError && !(!pair && isPairLoading) && filteredTrades.length === 0 ? (
+            <div className="trades-state">
+              <Blank
+                small
+                icon={ArrowLeftRight}
+                title={!pair
+                  ? 'Choose a pair to see its swaps'
+                  : trades.length === 0
+                    ? 'No swaps found in this pool’s recent transfers'
+                    : 'No swaps match these filters'}
+              />
             </div>
           ) : null}
 
@@ -427,8 +431,7 @@ function ContractPanel({ pair, baseSymbol }) {
     <div className="security-tab-content font-mono">
       {isLoading ? (
         <div className="trades-state">
-          <Loader2 size={15} className="trades-spin" aria-hidden="true" />
-          <span>Reading the contract from PulseScan</span>
+          <Waiting label="Reading the contract from PulseScan" />
         </div>
       ) : null}
 

@@ -1,4 +1,5 @@
 import { Activity, AlertTriangle } from 'lucide-react'
+import { Blank, Waiting } from './States'
 import TrenchTokenLogo from './TrenchTokenLogo'
 import { useGlobalActivity } from '../hooks/usePumpTires'
 import { formatUsd, formatTimeAgo, formatAddress } from '../utils/formatters'
@@ -13,6 +14,8 @@ import { formatUsd, formatTimeAgo, formatAddress } from '../utils/formatters'
 export default function TrenchActivityFeed({ addresses = [], tokenIndex = {}, onSelectToken }) {
   const { data: trades, isLoading, isError, isFetching } = useGlobalActivity(addresses)
   const rows = trades || []
+  // With no coins loaded yet there is nothing to ask about, which is not the same as no trades.
+  const waiting = isLoading || !addresses.length
 
   // Buy/sell split across the tape, shown as a pressure bar in the header.
   const buys = rows.filter((t) => t.type === 'buy').length
@@ -48,10 +51,9 @@ export default function TrenchActivityFeed({ addresses = [], tokenIndex = {}, on
       </div>
 
       <div className="trench-panel-scroll is-tape">
-        {isLoading && !rows.length && (
-          <div className="trench-panel-state font-mono">
-            <span className="tph-live" aria-hidden="true" />
-            <span>Listening…</span>
+        {waiting && !rows.length && (
+          <div className="trench-panel-state">
+            <Waiting small label="Listening for trades" />
           </div>
         )}
 
@@ -62,9 +64,9 @@ export default function TrenchActivityFeed({ addresses = [], tokenIndex = {}, on
           </div>
         )}
 
-        {!isLoading && !rows.length && !isError && (
-          <div className="trench-panel-state font-mono">
-            <span>No trades yet</span>
+        {!waiting && !rows.length && !isError && (
+          <div className="trench-panel-state">
+            <Blank small icon={Activity} title="No trades yet" />
           </div>
         )}
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowDown, ArrowLeftRight, ArrowUp, Check, Layers, Scale, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, CloudOff, Layers, Scale, Search, X } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import { usePriceAlerts } from '../../hooks/usePriceAlerts'
 import { useRatioFavourites } from '../../hooks/useRatioFavourites'
 import { useTokenPools } from '../../hooks/useTokenPools'
@@ -367,17 +368,15 @@ export default function PoolPage({ token, known, fixed = false, title, current, 
                 </ul>
 
                 {!shown.length && !(ratio && !other) && (
-                  <p className="pp-empty">
-                    {loading
-                      ? 'Finding pools…'
-                      : text || exchange
+                  <div className="pp-empty">
+                    {loading ? <Waiting label="Finding pools" /> : <Blank small icon={failed ? CloudOff : Layers} title={text || exchange
                         ? 'No pools match. Try another search or exchange.'
                         : failed
                           ? 'The pools could not be loaded.'
                           : ratio
                             ? 'These two have no pool of their own. A swap between them goes through another coin, usually PLS.'
-                            : 'No pools found for this token.'}
-                  </p>
+                            : 'No pools found for this token.'} />}
+                  </div>
                 )}
                 {failed && <button type="button" className="pp-more" onClick={() => retry()}>Try loading the pools again</button>}
                 {(hidden > 0 || !hideTiny) && (

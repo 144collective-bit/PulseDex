@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Search, ShieldCheck } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import { WPLS } from '../../config/dex'
 import { useTokenSearch, useTradableTokens } from '../../hooks/useTradableTokens'
 import { fetchTokenPairs } from '../../services/poolDepth'
@@ -85,7 +86,7 @@ export default function TokenPicker({ label, against, onSelect, onBack }) {
           </ul>
         </>
       )}
-      {!rest.length && !partners.length && <p className="pp-empty">{isLoading || isFetching ? 'Looking…' : 'No token found. Try its contract address.'}</p>}
+      {!rest.length && !partners.length && <div className="pp-empty">{isLoading || isFetching ? <Waiting label="Looking" /> : <Blank small icon={Search} title="No token found. Try its contract address." />}</div>}
     </div>
   )
 }
