@@ -67,3 +67,11 @@ to say there were no trades before they had anything to look up. Errors keep the
   and candle lengths stay compact.
 - Buy stays green and sell stays red. The chart and the launchpads' colours are
   as they were.
+
+## The Trenches board
+
+- The star sits on the coin's picture, so figures reach the panel's edge.
+  On phones it keeps its own column, sized for a thumb.
+- No dash where a coin has not traded in five minutes.
+- Buttons and figures use the app's face. The typewriter face stays on small
+  caps labels and addresses.

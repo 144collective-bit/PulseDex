@@ -308,7 +308,7 @@ export default function TrenchesView({ onOpenTokenPage, onOpenWalletModal, onOpe
           <input
             type="text"
             className="tlh-search-input font-mono"
-            placeholder="Search name, symbol or address…"
+            placeholder="Name, symbol or address"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search launchpad tokens"

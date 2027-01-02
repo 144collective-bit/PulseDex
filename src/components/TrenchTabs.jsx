@@ -66,7 +66,7 @@ export default function TrenchTabs({ tabs, active, counts = {}, onChange }) {
         lives on the tabs inside; the list only relays their arrow keys. */}
     <div
       ref={listRef}
-      className={`trench-tabs font-mono ${stuck ? 'is-stuck' : ''}`}
+      className={`trench-tabs ${stuck ? 'is-stuck' : ''}`}
       role="tablist"
       aria-label="Board panels"
       onKeyDown={onKeyDown}
