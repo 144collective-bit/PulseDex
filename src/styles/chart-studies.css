@@ -114,13 +114,14 @@
   min-height: 30px;
   font-size: 12px;
   font-weight: 700;
-  color: #04121a;
-  background: var(--pulse-cyan);
+  color: var(--act-main-ink);
+  background: var(--act-main);
   border: none;
   border-radius: 7px;
   cursor: pointer;
+  box-shadow: var(--act-main-shadow);
 }
-.cmp-apply:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); cursor: default; }
+.cmp-apply:disabled { color: var(--text-muted); background: rgba(255, 255, 255, 0.07); box-shadow: none; cursor: default; }
 
 /* Where the plot is narrow, the main figures. The rest opens with the chip. */
 .pair-chart-stage { container: plot / inline-size; }
@@ -212,7 +213,7 @@
   cursor: pointer;
   pointer-events: auto;
 }
-.study-fold:hover { color: #fff; border-color: rgba(0, 229, 255, 0.4); }
+.study-fold:hover { color: #fff; border-color: rgba(60, 194, 189, 0.4); }
 .study-fold:focus-visible { outline: 2px solid var(--pulse-cyan); outline-offset: 1px; }
 .study-fold i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 6px var(--ink); }
 .study-fold i + span { margin-left: 2px; }

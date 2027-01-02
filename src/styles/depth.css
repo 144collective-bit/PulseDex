@@ -113,7 +113,7 @@ body::before {
 }
 
 #root .trench-panel.accent-cyan .trench-panel-head {
-  background: linear-gradient(100deg, rgba(0, 229, 255, 0.13), rgba(255, 255, 255, 0.015) 62%);
+  background: linear-gradient(100deg, rgba(60, 194, 189, 0.13), rgba(255, 255, 255, 0.015) 62%);
 }
 
 #root .trench-panel.accent-yellow .trench-panel-head {
@@ -355,7 +355,7 @@ body::before {
 }
 
 #root .trench-modal .tmi-bar {
-  background: linear-gradient(100deg, rgba(0, 229, 255, 0.13), rgba(255, 255, 255, 0.015) 62%);
+  background: linear-gradient(100deg, rgba(60, 194, 189, 0.13), rgba(255, 255, 255, 0.015) 62%);
 }
 
 #root .trench-modal :is(.tmi-panel, .tmi-metric) { background-color: transparent; }

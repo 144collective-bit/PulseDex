@@ -103,7 +103,7 @@ function StyledInput({ icon: Icon, rightSlot, ...props }) {
           border: '1px solid rgba(255,255,255,0.09)', color: '#f0f4f8',
           fontFamily: 'var(--font-mono)', fontSize: 12.5, outline: 'none', transition: 'all 0.2s ease',
         }}
-        onFocus={e => { e.target.style.borderColor = 'var(--pulse-cyan)'; e.target.style.boxShadow = '0 0 0 3px rgba(0,229,255,0.1)' }}
+        onFocus={e => { e.target.style.borderColor = 'var(--pulse-cyan)'; e.target.style.boxShadow = '0 0 0 3px rgba(60,194,189,0.14)' }}
         onBlur={e => { e.target.style.borderColor = 'rgba(255,255,255,0.09)'; e.target.style.boxShadow = 'none' }}
         {...props}
       />

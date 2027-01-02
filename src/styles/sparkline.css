@@ -16,7 +16,7 @@
   height: 100%;
   /* Its own line colour, so a variant or a state can re-tint the whole thing
      - fill, stroke and dot - by changing one value. */
-  --spark: var(--pulse-cyan);
+  --spark: var(--line-cyan);
   pointer-events: none;
 }
 

@@ -112,7 +112,7 @@
   gap: 8px;
   padding: 18px;
   background:
-    radial-gradient(120% 70% at 100% 0%, rgba(0, 229, 255, 0.05), transparent 60%),
+    radial-gradient(120% 70% at 100% 0%, rgba(60, 194, 189, 0.05), transparent 60%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 26%),
     var(--dx-surface);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -223,7 +223,7 @@
   outline: none;
 }
 
-.swap-slip-input:focus { border-color: rgba(0, 229, 255, 0.45); }
+.swap-slip-input:focus { border-color: rgba(60, 194, 189, 0.45); }
 
 /* Fields */
 .swap-field {
@@ -237,7 +237,7 @@
   transition: border-color 0.16s ease;
 }
 
-.swap-field:focus-within { border-color: rgba(0, 229, 255, 0.35); }
+.swap-field:focus-within { border-color: rgba(60, 194, 189, 0.35); }
 
 .swap-field-top {
   display: flex;
@@ -328,7 +328,7 @@
 }
 
 .swap-flip:hover {
-  border-color: rgba(0, 229, 255, 0.45);
+  border-color: rgba(60, 194, 189, 0.45);
   transform: rotate(180deg);
 }
 
@@ -488,7 +488,7 @@
   outline: none;
 }
 
-.dex-search-input:focus { border-color: rgba(0, 229, 255, 0.4); }
+.dex-search-input:focus { border-color: rgba(60, 194, 189, 0.4); }
 
 .dex-lookup-btn {
   position: absolute;
@@ -781,7 +781,7 @@
   background: linear-gradient(
     180deg,
     var(--pulse-cyan) 0%,
-    rgba(0, 229, 255, 0.35) 28%,
+    rgba(60, 194, 189, 0.35) 28%,
     transparent 72%
   );
   opacity: 0.85;
@@ -1075,7 +1075,7 @@
   padding: 12px 16px;
   text-align: left;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(0, 229, 255, 0.07), transparent 62%),
+    radial-gradient(120% 140% at 0% 0%, rgba(60, 194, 189, 0.07), transparent 62%),
     var(--dx-surface);
   -webkit-backdrop-filter: blur(14px) saturate(130%);
   backdrop-filter: blur(14px) saturate(130%);
@@ -1086,7 +1086,7 @@
 }
 
 .dex-subject:hover {
-  border-color: rgba(0, 229, 255, 0.32);
+  border-color: rgba(60, 194, 189, 0.32);
 }
 
 .dex-subject-text {
@@ -1121,7 +1121,7 @@
   color: var(--pulse-cyan);
   vertical-align: middle;
   background: var(--pulse-cyan-bg);
-  border: 1px solid rgba(0, 229, 255, 0.26);
+  border: 1px solid rgba(60, 194, 189, 0.26);
   border-radius: var(--radius-full);
 }
 
@@ -1163,7 +1163,7 @@
 .dex-stat.is-group-start {
   margin-left: 6px;
   border-left-width: 2px;
-  border-left-color: rgba(0, 229, 255, 0.28);
+  border-left-color: rgba(60, 194, 189, 0.28);
 }
 
 /* --------------------------------------------------------------------------
@@ -1230,11 +1230,11 @@
   transition: all 0.16s ease;
 }
 
-.dex-route-leg:hover { border-color: rgba(0, 229, 255, 0.3); }
+.dex-route-leg:hover { border-color: rgba(60, 194, 189, 0.3); }
 
 .dex-route-leg.active {
   background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.45);
+  border-color: rgba(60, 194, 189, 0.45);
 }
 
 .dex-route-leg-pair {
@@ -1264,7 +1264,7 @@
 }
 
 .dex-subject.is-open {
-  border-color: rgba(0, 229, 255, 0.4);
+  border-color: rgba(60, 194, 189, 0.4);
 }
 
 .dex-subject.is-open .dex-subject-caret {
@@ -1620,7 +1620,7 @@
   cursor: pointer;
 }
 
-.cmp-reset:hover { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.35); }
+.cmp-reset:hover { color: var(--pulse-cyan); border-color: rgba(60, 194, 189, 0.35); }
 
 .cmp-note { font-size: 9.5px; color: var(--text-muted); }
 
@@ -1728,7 +1728,7 @@
   font-size: 10px;
   color: var(--pulse-cyan);
   background: transparent;
-  border: 1px solid rgba(0, 229, 255, 0.35);
+  border: 1px solid rgba(60, 194, 189, 0.35);
   border-radius: var(--radius-full);
   cursor: pointer;
 }
@@ -1787,13 +1787,13 @@
 .swap-warning.is-info {
   color: var(--pulse-cyan);
   background: var(--pulse-cyan-bg);
-  border-color: rgba(0, 229, 255, 0.28);
+  border-color: rgba(60, 194, 189, 0.28);
 }
 
 .swap-warning.is-success {
   color: var(--pulse-green);
   background: var(--pulse-green-bg);
-  border-color: rgba(0, 229, 255, 0.28);
+  border-color: rgba(60, 194, 189, 0.28);
 }
 
 /* The action button had no display of its own, so a spinner beside a label had
@@ -1877,7 +1877,7 @@
   text-transform: uppercase;
   color: var(--pulse-cyan);
   background: var(--pulse-cyan-bg);
-  border: 1px solid rgba(0, 229, 255, 0.3);
+  border: 1px solid rgba(60, 194, 189, 0.3);
   border-radius: var(--radius-sm);
   cursor: pointer;
 }
@@ -2043,8 +2043,8 @@
   font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--pulse-cyan, #00e5ff);
-  background: rgba(0, 229, 255, 0.1);
+  color: var(--pulse-cyan);
+  background: rgba(60, 194, 189, 0.1);
   border-radius: 4px;
 }
 

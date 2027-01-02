@@ -107,7 +107,7 @@
 
 .home-tile {
   --tile-accent: var(--pulse-cyan);
-  --tile-accent-soft: rgba(0, 229, 255, 0.07);
+  --tile-accent-soft: rgba(60, 194, 189, 0.07);
 
   position: relative;
   display: flex;
@@ -146,7 +146,7 @@
 /* Accent per metric, so the row is scannable by colour as well as by label. */
 /* Accent survives as a soft corner wash only - dialled well back from the
    original so it reads as a tint on glass rather than a glow. */
-.home-tile.accent-cyan { --tile-accent: var(--pulse-cyan); --tile-accent-soft: rgba(0, 229, 255, 0.07); }
+.home-tile.accent-cyan { --tile-accent: var(--pulse-cyan); --tile-accent-soft: rgba(60, 194, 189, 0.07); }
 .home-tile.accent-purple { --tile-accent: var(--pulse-purple); --tile-accent-soft: rgba(217, 70, 239, 0.07); }
 .home-tile.accent-blue { --tile-accent: #3b9dff; --tile-accent-soft: rgba(59, 157, 255, 0.07); }
 .home-tile.accent-green { --tile-accent: var(--hc-up); --tile-accent-soft: rgba(0, 255, 157, 0.08); }
@@ -210,7 +210,7 @@
   flex-direction: column;
   gap: 0;
   background:
-    radial-gradient(130% 90% at 0% 0%, rgba(0, 229, 255, 0.04), transparent 62%),
+    radial-gradient(130% 90% at 0% 0%, rgba(60, 194, 189, 0.04), transparent 62%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 30%),
     var(--hc-surface);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
@@ -232,13 +232,13 @@
 }
 
 .core-card:hover {
-  border-color: rgba(0, 229, 255, 0.22);
+  border-color: rgba(60, 194, 189, 0.22);
   transform: translateY(-4px);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 4px 14px rgba(0, 0, 0, 0.3),
     0 26px 60px rgba(0, 0, 0, 0.42),
-    0 0 0 1px rgba(0, 229, 255, 0.06);
+    0 0 0 1px rgba(60, 194, 189, 0.06);
 }
 
 /* Direction accent along the top edge, brightening on hover. */
@@ -299,14 +299,14 @@
   position: absolute;
   inset: -9px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(0, 229, 255, 0.16), transparent 70%);
+  background: radial-gradient(circle, rgba(60, 194, 189, 0.16), transparent 70%);
   pointer-events: none;
 }
 
 .cc-logo-wrap img,
 .cc-logo-wrap > div {
-  border: 1px solid rgba(0, 229, 255, 0.28) !important;
-  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.06);
+  border: 1px solid rgba(60, 194, 189, 0.28) !important;
+  box-shadow: 0 0 0 3px rgba(60, 194, 189, 0.06);
 }
 
 .cc-ident {

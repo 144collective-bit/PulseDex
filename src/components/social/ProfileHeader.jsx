@@ -218,7 +218,7 @@ function bannerStyle(address) {
   return {
     background:
       `linear-gradient(120deg, hsl(${a} 55% 22%), hsl(${b} 60% 16%)),` +
-      ' radial-gradient(120% 140% at 15% 0%, rgba(0, 229, 255, 0.25), transparent 60%)',
+      ' radial-gradient(120% 140% at 15% 0%, rgba(60, 194, 189, 0.25), transparent 60%)',
   }
 }
 

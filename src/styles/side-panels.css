@@ -56,13 +56,13 @@
 .side-tab.is-left { left: 0; border-left: none; border-radius: 0 11px 11px 0; }
 .side-tab.is-left span { rotate: 180deg; }
 .side-tab.is-right { right: 0; border-right: none; border-radius: 11px 0 0 11px; }
-.side-tab:hover { color: #fff; border-color: rgba(0, 229, 255, 0.5); box-shadow: 0 0 18px rgba(0, 229, 255, 0.24); }
+.side-tab:hover { color: #fff; border-color: rgba(60, 194, 189, 0.5); box-shadow: 0 0 18px rgba(60, 194, 189, 0.24); }
 .side-tab svg { color: var(--pulse-cyan); }
 :is(.side-tab, .sidebar-collapse-btn, .panel-close-btn, .chart-focus-btn):focus-visible {
   outline: 2px solid var(--pulse-cyan);
   outline-offset: 1px;
 }
-.chart-focus-btn.is-active { color: var(--pulse-cyan); border-color: rgba(0, 229, 255, 0.45); }
+.chart-focus-btn.is-active { color: var(--pulse-cyan); border-color: rgba(60, 194, 189, 0.45); }
 
 /* Between both panels the chart's own bar has no room for the words. */
 @media (max-width: 1600px) {

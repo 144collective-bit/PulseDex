@@ -21,3 +21,10 @@ lost their purple as well.
 
 **Kept.** Price green and red, token and exchange colours, the logo, the page background, and warnings.
 The desk's Buy stays green and Sell stays red, in the same lit-to-dark finish.
+
+## Links, icons and small marks
+
+`--pulse-cyan` is now a teal (`#3cc2bd`), bright enough to read as text on the dark panels. Links, icons,
+dots, badges, progress bars and focus rings all take it from there. Price lines are data, so they have
+`--line-cyan` and keep the brighter colour, as do the chart's drawing and indicator colours. The logo,
+avatars, token art and share card pictures keep theirs as well.
