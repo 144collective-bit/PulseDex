@@ -2971,7 +2971,6 @@
    PORTFOLIO VIEW SWITCHER & PULSESCAN TOKEN EXPLORER
    ========================================================================== */
 .portfolio-nav-switcher {
-  margin-bottom: 16px;
   padding: 8px 12px;
   display: flex;
   align-items: center;
@@ -3020,17 +3019,6 @@
   border-radius: 12px;
 }
 
-.live-api-chip {
-  background: rgba(0, 255, 157, 0.15);
-  color: var(--pulse-green);
-  border: 1px solid rgba(0, 255, 157, 0.3);
-  font-size: 10px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
 /* Explorer Layout */
 .pulse-token-explorer-container {
   display: flex;
@@ -3067,9 +3055,8 @@
 
 .explorer-main-title {
   font-size: 22px;
-  font-weight: 800;
-  font-family: var(--font-mono);
-  letter-spacing: 1px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -3324,10 +3311,11 @@
 }
 
 .btn-action-sm {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
+  background: var(--act-quiet);
+  border: 1px solid var(--act-quiet-edge);
+  box-shadow: var(--act-quiet-shadow);
+  color: var(--text-primary);
+  border-radius: 8px;
   padding: 5px 10px;
   font-size: 11px;
   font-weight: 700;
@@ -3339,21 +3327,8 @@
 }
 
 .btn-action-sm:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.btn-action-add:hover {
-  background: rgba(0, 255, 157, 0.15);
-  color: var(--pulse-green);
-  border-color: rgba(0, 255, 157, 0.35);
-}
-
-.btn-action-chart:hover {
-  background: rgba(60, 194, 189, 0.15);
-  color: var(--pulse-cyan);
-  border-color: rgba(60, 194, 189, 0.35);
+  background: var(--act-quiet-hover);
+  border-color: var(--act-on-edge);
 }
 
 /* Pagination Bar */
@@ -5953,6 +5928,7 @@
   }
 
   .empty-hero-actions button {
+    justify-content: center;
     width: 100%;
   }
 }

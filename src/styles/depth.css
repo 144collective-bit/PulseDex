@@ -219,7 +219,6 @@ body::before {
   }
 
   #root .btn-portfolio-tab svg { flex: 0 0 auto; }
-  #root .btn-portfolio-tab .live-api-chip,
   #root .btn-portfolio-tab .tab-extra { display: none; }
 
   #root .portfolio-wallets-bar .text-xs { font-size: 14px; line-height: 1.5; }

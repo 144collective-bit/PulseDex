@@ -332,7 +332,7 @@
 }
 
 .cc-verified {
-  color: #3b9dff;
+  color: var(--pulse-cyan);
   flex-shrink: 0;
 }
 
@@ -569,9 +569,9 @@
 
 .cc-burn-note {
   font-family: var(--font-numeric);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
-  color: var(--pulse-purple);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
 /* --------------------------------------------------------------------------

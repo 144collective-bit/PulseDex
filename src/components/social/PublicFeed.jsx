@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import FeedPanel from './FeedPanel'
 import { fetchFollowing } from '../../services/follows'
 import { useSiweAuth } from '../../context/SiweAuthContext'
@@ -72,17 +73,15 @@ export default function PublicFeed({ onOpenProfile }) {
       </nav>
 
       {loadingFollowing ? (
-        <p className="chat-notice">
-          <Loader2 size={15} className="chat-spin" />
-          <span>Loading your feed</span>
-        </p>
+        <div className="chat-notice"><Waiting label="Loading your feed" /></div>
       ) : active === 'following' && following.length === 0 ? (
         /* Said rather than shown as an empty list, because an empty feed and
            a feed of nobody look identical and only one has an answer. */
-        <p className="chat-empty">
-          You are not following anyone yet. Open somebody&apos;s profile from the feed
-          and follow them, and their posts will show up here.
-        </p>
+        <div className="chat-empty">
+          <Blank small icon={UserPlus} title="You are not following anyone yet">
+            <p>Open somebody&apos;s profile from the feed and follow them, and their posts will show up here.</p>
+          </Blank>
+        </div>
       ) : (
         <FeedPanel
           /* Keyed, so switching tabs rebuilds rather than merging one feed's

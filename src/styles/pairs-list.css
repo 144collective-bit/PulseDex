@@ -106,7 +106,7 @@
 .pl-price { grid-area: price; justify-self: end; z-index: 0; position: relative; font-size: 14.5px; font-weight: 650; color: #fff; white-space: nowrap; }
 /* What does not fit wraps out of sight, whole, rather than being cut. */
 .pl-meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 0 9px; max-height: 1.5em; line-height: 1.5; overflow: hidden; font-size: 11.5px; color: #8495b1; white-space: nowrap; }
-.pl-meta em { font-style: normal; color: #b9a8f5; }
+.pl-meta em { font-style: normal; color: #7fb3b8; }
 .pl-move { grid-area: move; justify-self: end; font-size: 12.5px; font-weight: 650; }
 .pl .is-up { color: var(--pulse-green); }
 .pl .is-down { color: #ff5c78; }

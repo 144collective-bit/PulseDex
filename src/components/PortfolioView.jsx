@@ -360,7 +360,6 @@ export default function PortfolioView({ onSelectTokenForChart }) {
           >
             <Compass size={16} className="text-pulse-cyan" />
             <span><span className="tab-extra">PulseScan PRC-20 </span>Explorer</span>
-            <span className="live-api-chip">REST v2 API</span>
           </button>
         </div>
       </div>
@@ -372,14 +371,13 @@ export default function PortfolioView({ onSelectTokenForChart }) {
         />
       ) : (
         <>
-          {/* Wallet Selector Bar */}
+          {/* Wallet Selector Bar. With no wallet there is nothing to refresh or
+              export, and the panel below already asks for one. */}
+          {wallets.length > 0 && (
           <div className="portfolio-header glass-panel">
             <div className="portfolio-wallets-bar">
               <div className="wallet-chips-list font-mono">
-                {wallets.length === 0 ? (
-                  <span className="text-muted text-xs">No wallet connected or tracked. Connect wallet or add address.</span>
-                ) : (
-                  wallets.map((w, idx) => (
+                {wallets.map((w, idx) => (
                     <div
                       key={w.address}
                       className={`wallet-pill ${activeWalletIndex === idx ? 'active' : ''}`}
@@ -400,8 +398,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
                         </button>
                       )}
                     </div>
-                  ))
-                )}
+                ))}
               </div>
 
               <div className="wallet-actions">
@@ -449,6 +446,7 @@ export default function PortfolioView({ onSelectTokenForChart }) {
               </div>
             </div>
           </div>
+          )}
 
           {/* Add Wallet Modal */}
           {showAddWalletModal && (

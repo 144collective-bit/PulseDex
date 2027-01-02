@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Loader2, Search, Users } from 'lucide-react'
+import { AlertTriangle, Search, Users } from 'lucide-react'
+import { Blank, Waiting } from '../States'
 import PersonCard from './PersonCard'
 import { searchProfiles, fetchActiveProfiles } from '../../services/discover'
 import { useFollowSet } from '../../hooks/useFollowSet'
@@ -117,10 +118,11 @@ export default function DiscoverPanel({ onOpenProfile }) {
             /* Said rather than shown as emptiness, and it names the reason:
                only handles are searched, so somebody who never set one cannot
                be found this way. */
-            <p className="chat-empty">
-              Nobody by that name. Only accounts that have set a display name can
-              be found here.
-            </p>
+            <div className="chat-empty">
+              <Blank small icon={Search} title="Nobody by that name">
+                <p>Only accounts that have set a display name can be found here.</p>
+              </Blank>
+            </div>
           ) : (
             results.map((profile) => (
               <PersonCard
@@ -143,10 +145,7 @@ export default function DiscoverPanel({ onOpenProfile }) {
           </h2>
 
           {status === 'loading' && (
-            <p className="chat-notice">
-              <Loader2 size={15} className="chat-spin" />
-              <span>Looking for people</span>
-            </p>
+            <div className="chat-notice"><Waiting label="Looking for people" /></div>
           )}
 
           {status === 'failed' && (
@@ -157,9 +156,11 @@ export default function DiscoverPanel({ onOpenProfile }) {
           )}
 
           {status === 'ready' && active.length === 0 && (
-            <p className="chat-empty">
-              Nobody has posted yet. Be the first and you will show up here.
-            </p>
+            <div className="chat-empty">
+              <Blank small icon={Users} title="Nobody has posted yet">
+                <p>Be the first and you will show up here.</p>
+              </Blank>
+            </div>
           )}
 
           {status === 'ready' &&

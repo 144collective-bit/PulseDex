@@ -12,7 +12,6 @@ import {
   AlertCircle,
   X,
   Plus,
-  Flame,
   ShieldCheck,
 } from 'lucide-react'
 import { Blank, Waiting } from './States'
@@ -161,11 +160,11 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
         <div className="explorer-header-left">
           <div className="explorer-title-badge">
             <Sparkles size={16} className="text-pulse-cyan animate-pulse" />
-            <span>PulseScan v2 API Live Token Feed</span>
+            <span>Live from PulseScan</span>
           </div>
-          <h2 className="explorer-main-title">PulseChain PRC-20 Token Directory</h2>
+          <h2 className="explorer-main-title">PulseChain token directory</h2>
           <p className="explorer-desc">
-            Browse, search, and audit all tokens, PRC-20 meme coins, and verified contracts directly from the Blockscout-powered PulseScan REST API.
+            Search every token on PulseChain and see its holders, supply and contract.
           </p>
         </div>
 
@@ -342,7 +341,7 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
                       </td>
 
                       {/* Price */}
-                      <td className="font-mono text-pulse-cyan font-bold">
+                      <td className={`font-mono font-bold ${Number(token.exchange_rate) ? 'text-pulse-cyan' : 'text-muted'}`}>
                         {formatPrice(token.exchange_rate)}
                       </td>
 
@@ -383,6 +382,7 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
                               title="Open in Screener"
                             >
                               <TrendingUp size={13} />
+                              <span>Chart</span>
                             </button>
                           )}
                         </div>
@@ -406,12 +406,11 @@ export default function PulseTokenExplorer({ onSelectTokenForChart, onAddCustomT
               {isLoadingMore ? (
                 <>
                   <RefreshCw size={15} className="animate-spin" />
-                  <span>Fetching Next Page from PulseScan...</span>
+                  <span>Loading more tokens</span>
                 </>
               ) : (
                 <>
-                  <span>Load More Tokens</span>
-                  <Flame size={15} className="text-pulse-yellow" />
+                  <span>Load more tokens</span>
                 </>
               )}
             </button>

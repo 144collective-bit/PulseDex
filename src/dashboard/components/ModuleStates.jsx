@@ -1,4 +1,5 @@
-import { AlertTriangle, Inbox, Loader2, PlugZap } from 'lucide-react'
+import { AlertTriangle, Inbox, PlugZap } from 'lucide-react'
+import { Blank, Waiting } from '../../components/States'
 
 /**
  * The four states every module body can be in.
@@ -10,9 +11,8 @@ import { AlertTriangle, Inbox, Loader2, PlugZap } from 'lucide-react'
 
 export function ModuleLoading({ label = 'Loading' }) {
   return (
-    <div className="dash-module-state" role="status" aria-live="polite">
-      <Loader2 size={16} className="dash-spin" aria-hidden="true" />
-      <span>{label}</span>
+    <div className="dash-module-state">
+      <Waiting small label={label} />
     </div>
   )
 }
@@ -20,9 +20,7 @@ export function ModuleLoading({ label = 'Loading' }) {
 export function ModuleEmpty({ label = 'No data available', hint }) {
   return (
     <div className="dash-module-state">
-      <Inbox size={16} aria-hidden="true" />
-      <span>{label}</span>
-      {hint ? <p className="dash-module-state-hint">{hint}</p> : null}
+      <Blank small icon={Inbox} title={label}>{hint ? <p>{hint}</p> : null}</Blank>
     </div>
   )
 }
@@ -59,9 +57,7 @@ export function ModuleError({ label = 'Unable to load data', onRetry, detail }) 
 export function ModuleUnavailable({ reason }) {
   return (
     <div className="dash-module-state">
-      <PlugZap size={16} aria-hidden="true" />
-      <span>Not connected</span>
-      <p className="dash-module-state-hint">{reason}</p>
+      <Blank small icon={PlugZap} title="Not connected"><p>{reason}</p></Blank>
     </div>
   )
 }

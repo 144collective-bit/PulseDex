@@ -1,3 +1,5 @@
+import { Wallet } from 'lucide-react'
+import { Blank } from '../States'
 import TrenchTokenLogo from '../TrenchTokenLogo'
 import { priceInQuote } from '../../hooks/useDesk'
 import { profitPct } from '../../services/deskLedger'
@@ -20,8 +22,8 @@ export default function DeskBags({ bags, connected, usdOf, onSell }) {
   return (
     <section className="desk-panel desk-bags" aria-label="My bags">
       <h3>My bags</h3>
-      {!connected && <p className="desk-note">Connect a wallet to see the coins you hold.</p>}
-      {connected && !rows.length && <p className="desk-note">You hold none of the coins listed here.</p>}
+      {!connected && <div className="desk-wait"><Blank small icon={Wallet} title="Connect a wallet to see the coins you hold" /></div>}
+      {connected && !rows.length && <div className="desk-wait"><Blank small icon={Wallet} title="You hold none of the coins listed here" /></div>}
       {rows.length > 0 && (
         <ul>
           {rows.map(({ coin, raw, balance, worth, pnl }) => (
