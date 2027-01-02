@@ -44,10 +44,10 @@ const STATUS = {
   failed: (s) => s.message,
 }
 
-function Field({ label, hint, error, children }) {
+function Field({ label, hint, error, grow = false, children }) {
   const id = useId()
   return (
-    <div className="launch-field">
+    <div className={`launch-field ${grow ? 'is-tall' : ''}`}>
       <label htmlFor={id}>{label}{hint && <small>{hint}</small>}</label>
       {children({ id, 'aria-invalid': Boolean(error), 'aria-describedby': error ? `${id}-error` : undefined })}
       {error && <p id={`${id}-error`} className="is-bad">{error}</p>}
@@ -85,9 +85,16 @@ function Preview({ value, image, coins, plsPrice }) {
       </div>
       <figure className="launch-curve">
         <svg viewBox={`0 0 ${CURVE.width} ${CURVE.height}`} preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="launch-curve-line"><stop stopColor="#1f8f9b" /><stop offset="1" stopColor="#25b98d" /></linearGradient>
+            <linearGradient id="launch-curve-fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#25b98d" stopOpacity="0.2" /><stop offset="1" stopColor="#1f8f9b" stopOpacity="0" /></linearGradient>
+          </defs>
+          <polygon className="is-whole" points={`0,${CURVE.height} ${WHOLE_CURVE} ${CURVE.width},${CURVE.height}`} />
           {sold > 0 && <polygon points={`0,${CURVE.height} ${curveTo(sold)} ${((sold / GRADUATES_AT) * CURVE.width).toFixed(1)},${CURVE.height}`} />}
           <polyline points={WHOLE_CURVE} />
           {sold > 0 && <polyline className="is-yours" points={curveTo(sold)} />}
+          {/* A line with no length is a round dot that the stretched box cannot squash. */}
+          <path className={sold > 0 ? 'is-yours' : ''} d={`M${curvePoint(sold)}h0.01`} />
         </svg>
         <figcaption>
           <span>Opens at<b>{price(0) || '…'}</b></span>
@@ -238,6 +245,7 @@ export default function LaunchView({ onBack, onOpenToken, onOpenWalletModal }) {
     <div className="launch-page">
       <button type="button" className="token-page-back" onClick={onBack}><ArrowLeft size={15} /><span>Back to the board</span></button>
       <header>
+        <span className="launch-eyebrow"><i aria-hidden="true" />Launchpad</span>
         <h1>Launch a coin</h1>
         <p>One billion coins on the pump.tires curve, from your own wallet.</p>
       </header>
@@ -258,9 +266,9 @@ export default function LaunchView({ onBack, onOpenToken, onOpenWalletModal }) {
           </div>
           {imageError && <p className="is-bad" role="alert">{imageError}</p>}
           {twins > 0 && <p className="desk-note">{twins >= 50 ? '50 or more' : twins} {twins === 1 ? 'coin' : 'coins'} on pump.tires already {twins === 1 ? 'uses' : 'use'} this symbol.</p>}
-          <Field label="Description" hint={draft.description.length > 200 ? `${300 - draft.description.length} left` : 'Optional'} error={shown('description')}>{(p) => <textarea {...input('description', p)} rows={3} maxLength={300} />}</Field>
-          <Field label="Website" hint="Optional" error={shown('website')}>{(p) => <input {...input('website', p)} inputMode="url" placeholder="https://" />}</Field>
-          <div className="launch-pair">
+          <Field label="Description" grow hint={draft.description.length > 200 ? `${300 - draft.description.length} left` : 'Optional'} error={shown('description')}>{(p) => <textarea {...input('description', p)} rows={3} maxLength={300} />}</Field>
+          <div className="launch-links">
+            <Field label="Website" hint="Optional" error={shown('website')}>{(p) => <input {...input('website', p)} inputMode="url" placeholder="https://" />}</Field>
             <Field label="X" hint="Optional" error={shown('twitter')}>{(p) => <input {...input('twitter', p)} placeholder="@handle" />}</Field>
             <Field label="Telegram" hint="Optional" error={shown('telegram')}>{(p) => <input {...input('telegram', p)} placeholder="t.me/group" />}</Field>
           </div>
