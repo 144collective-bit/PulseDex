@@ -124,7 +124,15 @@ export const wagmiConfig = createConfig({
             metadata: {
               ...dappMetadata,
               description: 'PulseChain DEX screener and portfolio tracker',
-              icons: [`${dappMetadata.url}/favicon.ico`],
+              // Shown in the wallet beside the request. There is no
+              // favicon.ico; that address answers with the page's own HTML.
+              icons: [`${dappMetadata.url}/icon-192.png`],
+            },
+            // Over our own wallet list, which sits at 9999. Its default is
+            // lower, so it opened behind the list that launched it.
+            qrModalOptions: {
+              themeMode: 'dark',
+              themeVariables: { '--wcm-z-index': '10001' },
             },
           }),
         ]

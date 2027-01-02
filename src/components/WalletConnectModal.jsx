@@ -1,12 +1,12 @@
-import { useState, useEffect } from 'react'
-import { useAccount, useConnect, useDisconnect, useChainId, useSwitchChain } from 'wagmi'
+import { useState, useEffect, useRef } from 'react'
+import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi'
 import {
   X,
   ShieldCheck,
   ExternalLink,
   Check,
+  Copy,
   AlertCircle,
-  Sparkles,
   ArrowRight,
   Zap,
   Lock,
@@ -15,12 +15,17 @@ import {
 import { pulsechain } from '../config/pulsechain'
 import { hasWalletConnect } from '../config/wagmi'
 import { useEscapeKey } from '../hooks/useEscapeKey'
+import { useSiweAuth, AUTH_STATUS } from '../context/SiweAuthContext'
+import { isRejection } from '../utils/walletErrors'
+import '../styles/desk.css'
 import {
   matchesWallet,
   detectWallet,
   walletHandoffLink,
   providerIsWallet,
   otherInjectedWallets,
+  isPhoneBrowser,
+  hasWalletOnPage,
 } from '../utils/walletTargets'
 
 // Curated supported wallet definitions with detection checks, official download links & SVGs
@@ -115,95 +120,101 @@ const SUPPORTED_WALLETS = [
 ]
 
 /**
- * Is this a phone or tablet browser rather than a desktop one?
- *
- * Asked because the entire wallet list above is browser extensions, and a
- * phone browser cannot run any of them. Coarse pointer plus a narrow viewport
- * catches touch laptops correctly (they are desktops and keep the desktop
- * list) and does not depend on parsing a user agent string.
- */
-function isMobileBrowser() {
-  if (typeof window === 'undefined') return false
-  const coarse = window.matchMedia?.('(pointer: coarse)')?.matches
-  return Boolean(coarse) && window.innerWidth < 1024
-}
-
-/** Has some wallet already put a provider on the page? */
-function hasInjectedProvider() {
-  return typeof window !== 'undefined' && Boolean(window.ethereum)
-}
-
-/**
  * Wallets that can open this page inside their own browser.
  *
- * The last resort, and the only one that needs nothing installed and no
- * account of ours: a universal link that hands the current URL to the wallet
- * app, which opens it in its in-app browser - where a provider does exist and
- * the ordinary injected connector works. Every one of these is the wallet's
- * own documented link format.
+ * Needs nothing installed by us and no account of ours: a universal link hands
+ * the current address to the wallet app, which opens it where a provider does
+ * exist and the ordinary injected connector works. Every one is the wallet's
+ * own documented format; see `walletHandoffLink`.
  */
 const MOBILE_HANDOFF = [
-  {
-    id: 'okx-app',
-    name: 'OKX Wallet',
-    desc: 'Opens this page inside the OKX app.',
-    /*
-     * Two encodings, and both are needed. The inner one protects the page URL
-     * as a parameter of the okx:// link; the outer protects that whole link as
-     * a parameter of the https one. Skipping either truncates the address at
-     * its first query separator and the wallet opens on its home screen.
-     */
-    link: () => walletHandoffLink('okx-app', window.location.href),
-  },
-  {
-    id: 'metamask-app',
-    name: 'MetaMask',
-    desc: 'Opens this page inside the MetaMask app.',
-    link: () => walletHandoffLink('metamask-app', window.location.href),
-  },
+  { id: 'okx-app', name: 'OKX Wallet', icon: SUPPORTED_WALLETS.find((w) => w.id === 'okx').icon },
+  { id: 'metamask-app', name: 'MetaMask', icon: <Wallet size={22} className="text-pulse-cyan" /> },
 ]
+
+/** One sentence for a failed connection, or nothing when it was declined. */
+const describeConnectError = (err) =>
+  !err || isRejection(err) ? '' : err.shortMessage || err.message || 'Could not connect. Please try again.'
 
 export default function WalletConnectModal({ isOpen, onClose }) {
   useEscapeKey(isOpen, onClose)
 
-  const { address, isConnected } = useAccount()
+  // The wallet's own chain, which `useChainId` does not report: that one is
+  // wagmi's setting, and reads PulseChain while the wallet is elsewhere.
+  const { address, isConnected, chainId, connector: activeConnector } = useAccount()
   const { connectors, connect, isPending, error } = useConnect()
   const { disconnect } = useDisconnect()
-  const chainId = useChainId()
   const { switchChain } = useSwitchChain()
 
   const [connectingWalletId, setConnectingWalletId] = useState(null)
   const [copiedAddr, setCopiedAddr] = useState(false)
   const [connectError, setConnectError] = useState('')
+  const [linkCopied, setLinkCopied] = useState(false)
+  const [linkShown, setLinkShown] = useState(false)
+
+  /*
+   * Opened by somebody signing in, as opposed to only connecting. Kept from
+   * the moment of opening, because signing in again clears the flag.
+   */
+  const { needsWallet, signIn, status, isSignedIn, isBusy, error: authError } = useSiweAuth()
+  const [wantsSignIn] = useState(needsWallet)
+  const settled = useRef(false)
 
   /*
    * Measured on open rather than at module load, so a rotated tablet or a
    * resized window is judged as it is now.
    */
-  const [isMobile, setIsMobile] = useState(false)
-  const [injectedPresent, setInjectedPresent] = useState(true)
+  const [isMobile, setIsMobile] = useState(() => isPhoneBrowser())
+  const [injectedPresent, setInjectedPresent] = useState(() => hasWalletOnPage())
 
   // Reset states when opened
   useEffect(() => {
     if (isOpen) {
       setConnectError('')
       setConnectingWalletId(null)
-      setIsMobile(isMobileBrowser())
-      setInjectedPresent(hasInjectedProvider())
+      setIsMobile(isPhoneBrowser())
+      setInjectedPresent(hasWalletOnPage())
     }
   }, [isOpen])
 
-  // Clear pending state when connected or errored
+  /*
+   * Some wallet browsers add their provider a few seconds after the page has
+   * loaded. Read once, the list went on saying there was no wallet to somebody
+   * already inside one.
+   */
   useEffect(() => {
-    if (isConnected) {
-      setConnectingWalletId(null)
-      onClose()
+    if (!isOpen || injectedPresent) return undefined
+    const look = () => hasWalletOnPage() && setInjectedPresent(true)
+    const timer = setInterval(look, 500)
+    window.addEventListener('ethereum#initialized', look)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('ethereum#initialized', look)
     }
-    if (error) {
-      setConnectError(error.message || 'Connection request rejected or failed.')
-      setConnectingWalletId(null)
-    }
-  }, [isConnected, error, onClose])
+  }, [isOpen, injectedPresent])
+
+  useEffect(() => {
+    if (!error) return
+    setConnectError(describeConnectError(error))
+    setConnectingWalletId(null)
+  }, [error])
+
+  /*
+   * Connected. Somebody who was signing in is taken on to the signature, so
+   * they do not have to find the button again.
+   *
+   * Only from a wallet on this page. Over WalletConnect the signature opens
+   * another app, and a phone browser allows that only from a tap - asked for
+   * here it would be blocked without a word - so that route gets a button.
+   */
+  const viaApp = activeConnector?.type === 'walletConnect'
+  const finishHere = isConnected && wantsSignIn && viaApp && !isSignedIn
+  useEffect(() => {
+    if (!isConnected || settled.current || finishHere) return
+    settled.current = true
+    onClose()
+    if (wantsSignIn && !isSignedIn) signIn()
+  }, [isConnected, finishHere, wantsSignIn, isSignedIn, onClose, signIn])
 
   if (!isOpen) return null
 
@@ -254,7 +265,7 @@ export default function WalletConnectModal({ isOpen, onClose }) {
       }
     } catch (err) {
       console.error('Wallet connection error:', err)
-      setConnectError(err?.message || 'Failed to establish connection. Please check your wallet extension.')
+      setConnectError(describeConnectError(err))
       setConnectingWalletId(null)
     }
   }
@@ -278,8 +289,23 @@ export default function WalletConnectModal({ isOpen, onClose }) {
       await connect({ connector })
     } catch (err) {
       console.error('Wallet connection error:', err)
-      setConnectError(err?.shortMessage || err?.message || `Could not reach ${label}.`)
+      setConnectError(describeConnectError(err))
       setConnectingWalletId(null)
+    }
+  }
+
+  /*
+   * For every wallet with a browser of its own and no link of its own, which
+   * is most of them. If the clipboard is refused the address is shown instead,
+   * to be copied by hand.
+   */
+  const copyPageLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2500)
+    } catch {
+      setLinkShown(true)
     }
   }
 
@@ -300,14 +326,65 @@ export default function WalletConnectModal({ isOpen, onClose }) {
    * and offered to install browser extensions to a browser that cannot have
    * any. There was no way to connect, from inside a wallet.
    */
-  const discovered = otherInjectedWallets(connectors, { hasInjected: injectedPresent })
+  const isDetected = (w) =>
+    // `w.detect()` only sees whichever wallet currently owns
+    // `window.ethereum`. Also trust EIP-6963 auto-discovered connectors (their
+    // id is the wallet's dotted rdns, e.g. "io.rabby") since their presence in
+    // `connectors` means that wallet genuinely announced itself, regardless of
+    // which extension is dominant.
+    w.detect() || connectors.some((c) => c.id?.includes('.') && matchesWallet(c, w.id.toLowerCase()))
+
+  const walletHere = injectedPresent || hasWalletOnPage(connectors)
+
+  // Inside a wallet's browser the others cannot be installed, so "Get" would
+  // lead away from the one wallet that works.
+  const named = isMobile ? SUPPORTED_WALLETS.filter(isDetected) : SUPPORTED_WALLETS
+  const discovered = otherInjectedWallets(connectors, {
+    hasInjected: walletHere && !(isMobile && named.length),
+  })
 
   const isWrongChain = isConnected && chainId !== pulsechain.id
+
+  const walletConnectRow = hasWalletConnect && (
+    <button
+      type="button"
+      className={`wallet-option-item ${connectingWalletId === 'walletConnect' ? 'is-connecting' : ''}`}
+      onClick={() => connectVia('walletConnect', 'WalletConnect')}
+      disabled={connectingWalletId === 'walletConnect'}
+    >
+      <div className="wallet-option-left">
+        <div className="wallet-option-icon">
+          <Zap size={22} className="text-pulse-cyan" />
+        </div>
+        <div className="wallet-option-meta">
+          <div className="wallet-option-name-row">
+            <span className="wallet-option-name">{isMobile ? 'Any wallet app' : 'A wallet on your phone'}</span>
+            <span className="wallet-badge badge-blue">WalletConnect</span>
+          </div>
+          <span className="wallet-option-desc">
+            {isMobile
+              ? 'Rabby, Internet Money, Trust, Rainbow and most others.'
+              : 'Scan a code with Rabby, Internet Money, Trust and most others.'}
+          </span>
+        </div>
+      </div>
+      <div className="wallet-option-right">
+        {connectingWalletId === 'walletConnect' ? (
+          <div className="wallet-spin-loader"></div>
+        ) : (
+          <span className="wallet-connect-cta-btn">Connect</span>
+        )}
+      </div>
+    </button>
+  )
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="wallet-modal-card glass-panel font-mono"
+        className="wallet-modal-card glass-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Connect a wallet"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -318,20 +395,20 @@ export default function WalletConnectModal({ isOpen, onClose }) {
             </div>
             <div>
               <h2 className="wallet-modal-title">
-                {isConnected ? 'Wallet Connected' : 'Connect PulseChain Wallet'}
+                {isConnected ? 'Wallet connected' : 'Connect a wallet'}
               </h2>
               <span className="wallet-modal-sub">
-                {isConnected ? 'PulseChain Mainnet (369)' : 'Select your verified Web3 provider'}
+                {finishHere ? 'One step left' : isConnected ? 'PulseChain Mainnet (369)' : isMobile && !walletHere ? 'Pick the app you use' : 'Pick the wallet you use'}
               </span>
             </div>
           </div>
-          <button className="wallet-modal-close-btn" onClick={onClose}>
+          <button type="button" className="wallet-modal-close-btn" onClick={onClose} aria-label="Close">
             <X size={18} />
           </button>
         </div>
 
         {/* Wrong Chain Alert */}
-        {isWrongChain && (
+        {isWrongChain && !finishHere && (
           <div className="wallet-chain-warning">
             <div className="warning-text-group">
               <AlertCircle size={16} className="text-pulse-yellow" />
@@ -346,8 +423,23 @@ export default function WalletConnectModal({ isOpen, onClose }) {
           </div>
         )}
 
-        {/* Connected Wallet Profile View */}
-        {isConnected ? (
+        {finishHere ? (
+          <div className="wallet-connected-body">
+            {authError && (
+              <div className="wallet-error-banner">
+                <AlertCircle size={14} />
+                <span>{authError}</span>
+              </div>
+            )}
+            <p className="wallet-finish-note">
+              Sign a message in your wallet to finish. It is free and is not a transaction.
+            </p>
+            <button type="button" className="desk-go" onClick={signIn} disabled={isBusy}>
+              {status === AUTH_STATUS.signing ? 'Check your wallet…' : isBusy ? 'One moment…' : 'Sign in'}
+            </button>
+          </div>
+        ) : /* Connected Wallet Profile View */
+        isConnected ? (
           <div className="wallet-connected-body">
             <div className="wallet-profile-chip">
               <div className="wallet-pulse-avatar">
@@ -410,74 +502,52 @@ export default function WalletConnectModal({ isOpen, onClose }) {
               so it is replaced rather than added to. Offering "Get Rabby" on a
               phone is offering a browser add-on to a browser that has none.
             */}
-            {isMobile && !injectedPresent ? (
+            {isMobile && !walletHere ? (
               <div className="wallet-options-list">
+                {walletConnectRow}
 
-                {hasWalletConnect && (
-                  <button
-                    type="button"
-                    className={`wallet-option-item ${connectingWalletId === 'walletConnect' ? 'is-connecting' : ''}`}
-                    onClick={() => connectVia('walletConnect', 'WalletConnect')}
-                    disabled={connectingWalletId === 'walletConnect'}
-                  >
-                    <div className="wallet-option-left">
-                      <div className="wallet-option-icon">
-                        <Zap size={22} className="text-pulse-cyan" />
-                      </div>
-                      <div className="wallet-option-meta">
-                        <div className="wallet-option-name-row">
-                          <span className="wallet-option-name">Any other wallet</span>
-                          <span className="wallet-badge badge-blue">WalletConnect</span>
-                        </div>
-                        <span className="wallet-option-desc">
-                          Rabby, Internet Money, Trust, Rainbow and most other mobile wallets.
-                        </span>
-                      </div>
-                    </div>
-                    <div className="wallet-option-right">
-                      {connectingWalletId === 'walletConnect' ? (
-                        <div className="wallet-spin-loader"></div>
-                      ) : (
-                        <span className="wallet-connect-cta-btn">Connect</span>
-                      )}
-                    </div>
-                  </button>
-                )}
-
-                {/* "Or" only when there is something to be an alternative
-                    to. With no WalletConnect project id configured this list
-                    is the entire offering, and the word read as though an
-                    option above it had failed to render. */}
                 <p className="wallet-handoff-label">
-                  {hasWalletConnect
-                    ? 'Or open this page in your wallet'
-                    : 'Open this page in your wallet'}
+                  {hasWalletConnect ? 'Or open PulseDEX inside your wallet' : 'Open PulseDEX inside your wallet'}
                 </p>
 
                 {MOBILE_HANDOFF.map((w) => (
                   <a
                     key={w.id}
                     className="wallet-option-item"
-                    href={w.link()}
+                    href={walletHandoffLink(w.id, window.location.href)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
                     <div className="wallet-option-left">
+                      <div className="wallet-option-icon">{w.icon}</div>
                       <div className="wallet-option-meta">
-                        <div className="wallet-option-name-row">
-                          <span className="wallet-option-name">{w.name}</span>
-                        </div>
-                        <span className="wallet-option-desc">{w.desc}</span>
+                        <span className="wallet-option-name">{w.name}</span>
+                        <span className="wallet-option-desc">Opens this page in the app.</span>
                       </div>
                     </div>
                     <div className="wallet-option-right">
-                      <div className="wallet-install-link">
-                        <span>Open</span>
-                        <ExternalLink size={13} />
-                      </div>
+                      <span className="wallet-connect-cta-btn">Open</span>
                     </div>
                   </a>
                 ))}
+
+                <button type="button" className="wallet-option-item" onClick={copyPageLink}>
+                  <div className="wallet-option-left">
+                    <div className="wallet-option-icon">
+                      <Copy size={20} className="text-pulse-cyan" />
+                    </div>
+                    <div className="wallet-option-meta">
+                      <span className="wallet-option-name">Another wallet</span>
+                      <span className="wallet-option-desc">
+                        Copy the link, then paste it into the browser inside your wallet, such as Internet Money.
+                      </span>
+                      {linkShown && <span className="wallet-page-link">{window.location.href}</span>}
+                    </div>
+                  </div>
+                  <div className="wallet-option-right">
+                    <span className="wallet-connect-cta-btn" role="status">{linkCopied ? 'Copied' : 'Copy'}</span>
+                  </div>
+                </button>
               </div>
             ) : (
             <div className="wallet-options-list">
@@ -526,16 +596,10 @@ export default function WalletConnectModal({ isOpen, onClose }) {
                 )
               })}
 
-              {SUPPORTED_WALLETS.map((w) => {
-                // `w.detect()` only sees whichever wallet currently owns
-                // `window.ethereum`. Also trust EIP-6963 auto-discovered
-                // connectors (their id is the wallet's dotted rdns, e.g.
-                // "io.rabby") since their presence in `connectors` means that
-                // wallet genuinely announced itself, regardless of which
-                // extension is dominant.
-                const isDetected =
-                  w.detect() ||
-                  connectors.some((c) => c.id?.includes('.') && matchesWallet(c, w.id.toLowerCase()))
+              {!isMobile && walletConnectRow}
+
+              {named.map((w) => {
+                const detected = isDetected(w)
                 const isThisConnecting = isPending && connectingWalletId === w.id
 
                 return (
@@ -550,7 +614,7 @@ export default function WalletConnectModal({ isOpen, onClose }) {
                     onClick={() => handleConnect(w)}
                     disabled={isThisConnecting}
                     aria-label={
-                      isDetected ? `Connect ${w.name}` : `Install ${w.name}`
+                      detected ? `Connect ${w.name}` : `Install ${w.name}`
                     }
                   >
                     <div className="wallet-option-left">
@@ -563,7 +627,7 @@ export default function WalletConnectModal({ isOpen, onClose }) {
                               {w.badge}
                             </span>
                           )}
-                          {isDetected && (
+                          {detected && (
                             <span className="wallet-detected-pill">Detected</span>
                           )}
                         </div>
@@ -574,7 +638,7 @@ export default function WalletConnectModal({ isOpen, onClose }) {
                     <div className="wallet-option-right">
                       {isThisConnecting ? (
                         <div className="wallet-spin-loader"></div>
-                      ) : isDetected ? (
+                      ) : detected ? (
                         <span className="wallet-connect-cta-btn">Connect</span>
                       ) : (
                         <div className="wallet-install-link" title="Open official download site">
@@ -593,7 +657,7 @@ export default function WalletConnectModal({ isOpen, onClose }) {
             <div className="wallet-security-footnote">
               <Lock size={13} className="text-pulse-cyan" />
               <span>
-                Read-only connection for portfolio & swaps. We never request private keys or seed phrases.
+                We never ask for your private key or seed phrase.
               </span>
             </div>
           </div>

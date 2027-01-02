@@ -14,10 +14,6 @@ import { isRejection, describeTxError } from '../utils/walletErrors'
  * and is `undefined` when the wallet is on a chain the app does not list. That
  * `undefined` is a real state - it has to block, not pass - and only one of the
  * two hooks can express it.
- *
- * WalletConnectModal still uses `useChainId`. Left alone rather than changed
- * blind, but the two will disagree for a wallet parked on an unlisted chain,
- * and this is the one that must be trusted before anything is signed.
  */
 export function usePulsechainGuard() {
   const { isConnected, chainId } = useAccount()

@@ -71,6 +71,39 @@ export function detectWallet(walletId, win = typeof window !== 'undefined' ? win
   }
 }
 
+/**
+ * Is this a phone or tablet browser, where no extension can exist?
+ *
+ * Coarse pointer and a narrow viewport, rather than a user agent string: a
+ * touch laptop is a desktop and should keep the desktop list and advice.
+ */
+export function isPhoneBrowser(win = typeof window !== 'undefined' ? window : undefined) {
+  if (!win) return false
+  return Boolean(win.matchMedia?.('(pointer: coarse)')?.matches) && win.innerWidth < 1024
+}
+
+/**
+ * The connectors that can only answer if a wallet is on this page.
+ *
+ * WalletConnect is left out because it always answers: its provider is ours,
+ * not the wallet's. Asked "is there a wallet here?", it said yes on every
+ * phone, so sign-in skipped the list of ways in and went straight to it.
+ */
+export function onPageConnectors(connectors = []) {
+  return connectors.filter((c) => c?.type !== 'walletConnect' && c?.id !== 'walletConnect')
+}
+
+/**
+ * Has any wallet put itself on this page?
+ *
+ * Either way counts: the shared `window.ethereum`, or an EIP-6963
+ * announcement, which shows up as a connector with a reverse-DNS id. A wallet
+ * may do only the second.
+ */
+export function hasWalletOnPage(connectors = [], win = typeof window !== 'undefined' ? window : undefined) {
+  return Boolean(win?.ethereum) || connectors.some((c) => typeof c?.id === 'string' && c.id.includes('.'))
+}
+
 /** The wallets this app lists by name, so everything else can be found. */
 export const CURATED_WALLET_IDS = ['rabby', 'internetmoney', 'zkxwallet', 'okx']
 
@@ -184,7 +217,7 @@ export function walletHandoffLink(walletId, href) {
     case 'metamask-app': {
       // Scheme stripped: MetaMask takes host and path, and re-adds https.
       const bare = href.replace(/^https?:\/\//, '')
-      return `https://metamask.app.link/dapp/${bare}`
+      return `https://link.metamask.io/dapp/${bare}`
     }
 
     default:

@@ -79,6 +79,7 @@ import './styles/depth.css'
 import './styles/header.css'
 import './styles/nav-bars.css'
 import { pairPath, readPairPath } from './utils/pairPath'
+import { isPhoneBrowser } from './utils/walletTargets'
 import { readScoped, subscribeScoped, writeScoped } from './utils/profileStorage'
 
 /**
@@ -161,7 +162,7 @@ function TabLoading() {
 
 function MainApp() {
   // Storage below is scoped to the signed-in account.
-  const { account } = useSiweAuth()
+  const { account, needsWallet, clearNeedsWallet } = useSiweAuth()
   // Read here so the profile modal can be mounted only while it is open, which
   // is what keeps its code out of the first download.
   const { isProfileModalOpen } = useUserProfile()
@@ -246,6 +247,16 @@ function MainApp() {
   }
   const [mobileScreenerTab, setMobileScreenerTab] = useState(linkedPair ? 'chart' : 'pairs') // 'pairs' | 'chart' | 'trades' | 'details'
   const [showWalletModal, setShowWalletModal] = useState(false)
+
+  // Any sign-in button pressed on a phone with no wallet in the browser leads
+  // to the list of ways in, rather than to a message saying there is none.
+  useEffect(() => {
+    if (needsWallet && isPhoneBrowser()) setShowWalletModal(true)
+  }, [needsWallet])
+  const closeWalletModal = useCallback(() => {
+    setShowWalletModal(false)
+    clearNeedsWallet()
+  }, [clearNeedsWallet])
 
   /**
    * Watchlist: lowercase pair addresses, scoped to the signed-in account.
@@ -607,7 +618,7 @@ function MainApp() {
       {showWalletModal && (
         <RouteErrorBoundary resetKey="wallet-modal">
           <Suspense fallback={null}>
-            <WalletConnectModal isOpen onClose={() => setShowWalletModal(false)} />
+            <WalletConnectModal isOpen onClose={closeWalletModal} />
           </Suspense>
         </RouteErrorBoundary>
       )}
