@@ -1,5 +1,5 @@
 /* The launch page. Panels, chips and the button come from desk.css. */
-.launch-page { --well: linear-gradient(180deg, #080d16, #0b131d); --well-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35); max-width: var(--page-max); margin: 0 auto; padding: 16px 20px 40px; }
+.launch-page { max-width: var(--page-max); margin: 0 auto; padding: 16px 20px 40px; }
 .launch-page header { margin: 18px 0 20px; padding-bottom: 20px; border-bottom: 1px solid var(--lvl-line); }
 .launch-page h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.05; letter-spacing: -0.025em; }
 .launch-page header p { margin: 7px 0 0; font-size: 14px; color: var(--text-secondary); }
@@ -26,20 +26,13 @@
 .launch-picture:focus-within { outline: 2px solid var(--pulse-cyan); outline-offset: 2px; }
 .launch-field label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); }
 .launch-field small { font-size: 12px; opacity: 0.8; }
-.launch-field :is(input, textarea), .launch-hide input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid rgba(70, 130, 145, 0.24); border-radius: var(--radius-md); background: var(--well); box-shadow: var(--well-shadow); color: var(--text-primary); font: 14px var(--font-sans); outline: none; resize: vertical; transition: border-color 0.16s ease, box-shadow 0.16s ease; }
-.launch-field :is(input, textarea):hover:not(:disabled, :focus, [aria-invalid='true']) { border-color: rgba(60, 160, 165, 0.42); }
-.launch-field ::placeholder, .launch-page .desk-amount ::placeholder { color: #64768a; opacity: 1; }
-.launch-field :is(input, textarea):focus, .launch-hide input:focus { border-color: var(--pulse-cyan); box-shadow: var(--well-shadow), 0 0 0 3px rgba(60, 194, 189, 0.12); }
+.launch-field :is(input, textarea), .launch-hide input { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--well-edge); border-radius: var(--radius-md); background: var(--well); box-shadow: var(--well-shadow); color: var(--text-primary); font: 14px var(--font-sans); outline: none; resize: vertical; transition: border-color 0.16s ease, box-shadow 0.16s ease; }
+.launch-field :is(input, textarea):hover:not(:disabled, :focus, [aria-invalid='true']) { border-color: var(--well-edge-lit); }
+.launch-field ::placeholder { color: #64768a; opacity: 1; }
+.launch-field :is(input, textarea):focus, .launch-hide input:focus { border-color: var(--pulse-cyan); box-shadow: var(--well-focus); }
 .launch-field [aria-invalid='true'] { border-color: #ff7d92; }
 .launch-page .is-bad { margin: 6px 0 0; font-size: 12px; }
 .launch-page .desk-ticket .is-bad { margin: 0; }
-/* The amount, the chips and the promise, in the same well as the fields. */
-.launch-page .desk-ticket { gap: 14px; }
-.launch-page .desk-amount > div { border-color: rgba(70, 130, 145, 0.24); background: var(--well); box-shadow: var(--well-shadow); }
-.launch-page .desk-amount > div:focus-within { border-color: var(--pulse-cyan); box-shadow: var(--well-shadow), 0 0 0 3px rgba(60, 194, 189, 0.12); }
-.launch-page .desk-ticket .desk-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.launch-page .desk-ticket .desk-chip { min-height: 36px; justify-content: center; }
-.launch-page .desk-ticket .desk-chip:not([aria-pressed='true']) { border-color: var(--act-quiet-edge); background: var(--act-quiet); box-shadow: var(--act-quiet-shadow); }
 .launch-promise { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--lvl-line); display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.5; color: var(--text-secondary); cursor: pointer; }
 .launch-promise input { appearance: none; flex: none; display: grid; place-content: center; width: 20px; height: 20px; margin: 0; border: 1px solid rgba(60, 160, 165, 0.5); border-radius: 6px; background: var(--well); cursor: pointer; }
 .launch-promise input:checked { border-color: var(--act-tick); background: var(--act-tick); }
@@ -95,7 +88,6 @@
   .launch-grid > .desk-panel { padding: 16px; }
   .launch-links { grid-template-columns: 1fr 1fr; }
   .launch-links > :first-child { grid-column: 1 / -1; }
-  .launch-page .desk-ticket .desk-chip { min-height: 42px; }
   .launch-grid { grid-template-columns: minmax(0, 1fr); }
   /* The form comes first here, and the coin it makes right before the button. */
   .launch-form { order: 1; }
