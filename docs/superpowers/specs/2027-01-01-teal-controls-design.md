@@ -49,3 +49,12 @@ to say there were no trades before they had anything to look up. Errors keep the
 - Purple is left to token, exchange and logo colours. A link with no colour of
   its own is teal rather than the browser's default.
 - Chat and the dashboard use `Waiting` and `Blank`. Both are hidden today.
+
+## The launch page
+
+- Same edge, heading and divider as Portfolio. The two lower panels end on one
+  line: the description takes up the spare height.
+- Fields are dark wells with a faint teal edge that lights on focus. A box with
+  a mistake keeps its red edge under the pointer.
+- The curve is a faded teal line, and the buyer's own part stays bright green.
+- A switched-off `.desk-go` is quiet teal, here and on the trading desk.
